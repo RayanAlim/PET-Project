@@ -1,7 +1,7 @@
 """Status of flexdp SageMaker jobs (+ tail of each running job's job.log from S3) and billed time so far."""
 import sys, time, boto3
 BUCKET = "flexdp-track1-182102543876"
-PRICE = {"ml.g6e.xlarge": 2.61, "ml.g6e.2xlarge": 2.80, "ml.g6e.4xlarge": 3.62, "ml.g6e.8xlarge": 6.64}
+PRICE = {"ml.g6e.xlarge": 2.61, "ml.g6e.2xlarge": 2.80, "ml.g6e.4xlarge": 3.76, "ml.g6e.8xlarge": 5.66, "ml.g5.2xlarge": 1.515, "ml.g6.2xlarge": 1.222, "ml.g7e.2xlarge": 4.204, "ml.g7.2xlarge": 3.15, "ml.g5.xlarge": 1.41, "ml.g6.xlarge": 1.01}
 s = boto3.Session(profile_name="10k", region_name="us-east-1"); sm = s.client("sagemaker"); s3 = s.client("s3")
 tail = int(sys.argv[1]) if len(sys.argv) > 1 else 3
 jobs = sm.list_training_jobs(NameContains="flexdp", MaxResults=50, SortBy="CreationTime", SortOrder="Descending")["TrainingJobSummaries"]
