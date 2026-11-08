@@ -8,7 +8,7 @@ dp:
   target_eps: 8.0
   delta: null            # -> min(1e-6, 1/(10 N))
   max_grad_norm: 1.0
-  logical_batch: 512
+  logical_batch: 256
   physical_batch: 32
-train: {epochs: 3, lr: 1.0e-3, router_lr: 1.0e-3, log_every: 5, warmup_frac: 0.05}
+train: {epochs: 2, lr: 1.0e-3, router_lr: 1.0e-3, log_every: 5, warmup_frac: 0.05}
 hyperparam_source: "a priori (Li et al. 2022 defaults); not tuned on owner data"
