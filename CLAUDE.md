@@ -10,7 +10,7 @@ You are the implementation agent for **Track 1** of a three-person course resear
 
 **AWS (profile `10k`, ~$10k credits, region us-east-1).**
 - **Ask Kai before creating anything that costs money** (instances, volumes, snapshots, S3 buckets, endpoints, etc.). A standing pre-approval only counts if Kai gave it explicitly, with a dollar cap and an expiry. Log each one here and in `NOTES.md`.
-  - Pre-approval 1: up to $200, use conservatively, expires 2026-11-09 09:00 local (overnight Gate 1 / DP-verification run).
+  - Pre-approval 1 (2026-11-08): up to $200, use conservatively, expires **2026-11-09 09:00 America/Toronto = 14:00 UTC** (overnight Gate 1 / DP-verification run). Covers: SageMaker training jobs (ml.g6e.*), S3 bucket `flexdp-track1-182102543876`, IAM role `flexdp-track1-sagemaker`, EC2 GPU/CPU instances if the quota lands.
 - **No infrastructure runs longer than necessary.** Every instance gets an OS-level auto-shutdown timer and `InstanceInitiatedShutdownBehavior=terminate`. Terminate it as soon as its job batch is done and the results are copied back. No orphaned EBS volumes, snapshots or key pairs.
 - Tag everything `Project=flexdp-track1`. Never modify or delete resources without that tag.
 - Free actions (quota requests, describe/list calls) are fine. Mention them in `NOTES.md`.

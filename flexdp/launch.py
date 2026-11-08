@@ -50,7 +50,7 @@ def base_meta(cfg, run_id, info=None):
                  "data_stats": info.get("data"), "standin": str(cfg.get("data", {}).get("train", "")).startswith("standin:")},
         "hyperparam_source": cfg.get("hyperparam_source", "dev defaults; non-private, stand-in data"),
         "git_commit": git_commit(), "gpu_hours": info.get("gpu_hours", 0.0), "hardware": hardware(),
-        "wall_s": info.get("wall_s"), "extra": {k: v for k, v in info.items() if k.startswith(("init_gap", "final_"))},
+        "wall_s": info.get("wall_s"), "extra": {k: v for k, v in info.items() if k.startswith(("init_gap", "final_", "router_update", "bias_init_values"))},
     }
 
 

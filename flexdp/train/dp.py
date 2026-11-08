@@ -50,6 +50,7 @@ def train_dp(cfg, model, train_ds, pad, lora_p, router_p, tracker, rdir, info, d
     ropt = torch.optim.AdamW(nonpriv, lr=float(T.get("router_lr", T["lr"])), betas=(0.9, 0.95)) if nonpriv else None
     g = torch.Generator().manual_seed(T.get("seed", 0))
     loader = DataLoader(train_ds, batch_size=logical, shuffle=True, collate_fn=make_collate(pad), generator=g)
+    router_init_w = [p.detach().clone() for p in router_p]
     pe = PrivacyEngine(accountant="rdp", secure_mode=bool(D.get("secure_mode", False)))
     model.train()
     gs_model, dp_opt, dp_loader = pe.make_private(module=model, optimizer=opt, data_loader=loader,
@@ -78,6 +79,12 @@ def train_dp(cfg, model, train_ds, pad, lora_p, router_p, tracker, rdir, info, d
                     tokens_seen += int(attn.sum())
                 n_phys += 1
                 dp_opt.step()
+                # Must run after EVERY physical batch: clears grad_sample; DPOptimizer keeps summed_grad while the
+                # logical step is being accumulated (BatchMemoryManager skip). Non-private (R1 router) params also
+                # get grad_sample from the hooks; drop it (their ordinary p.grad keeps accumulating).
+                dp_opt.zero_grad(set_to_none=True)
+                for p in nonpriv:
+                    p.grad_sample = None
                 if dp_opt._is_last_step_skipped:
                     continue
                 # a real logical step happened
@@ -86,9 +93,6 @@ def train_dp(cfg, model, train_ds, pad, lora_p, router_p, tracker, rdir, info, d
                         if p.grad is not None:
                             p.grad /= max(1, n_phys)
                     ropt.step(); ropt.zero_grad(set_to_none=True)
-                for p in nonpriv:
-                    p.grad_sample = None
-                dp_opt.zero_grad(set_to_none=True)
                 sched.step()
                 for m in moe_modules(model):
                     m.project_bias()
@@ -105,6 +109,7 @@ def train_dp(cfg, model, train_ds, pad, lora_p, router_p, tracker, rdir, info, d
                 if step >= steps:
                     break
     model.eval()
+    info["router_update_norm"] = float(sum(((p.detach() - p0) ** 2).sum() for p, p0 in zip(router_p, router_init_w)) ** 0.5) if router_p else 0.0
     eps = pe.get_epsilon(delta)
     info.update({"steps": step, "tokens": tokens_seen, "epochs": step * q, "wall_s": time.time() - t0,
                  "logical_batch": logical, "dp_eps": eps, "dp_delta": delta, "noise_multiplier": sigma,

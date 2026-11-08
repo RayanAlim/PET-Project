@@ -3,11 +3,11 @@ wandb-key.txt
 .venv/
 __pycache__/
 *.pyc
-data/
-wandb/
+/data/
+/wandb/
 results/runs/*/ckpt/
-releases/
-public_routers/
+/releases/
+/public_routers/
 *.safetensors
 .pytest_cache/
 .hf_cache/
