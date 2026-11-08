@@ -67,6 +67,12 @@ Source: github.com/allenai/FlexOlmo @ main (pushed 2026-04-20). The HF model is 
 
 ## AWS / infra log
 - 2026-11-08 22:20 UTC: requested EC2 quota "Running On-Demand G and VT instances" 0 → 8 vCPU in us-east-1 (request id 7fe09b6b20fc4d868f20f587c0137ef8plVoP06r). The status went PENDING → CASE_OPENED (manual review). It is free.
+- 2026-11-08 23:00 UTC: **switched to SageMaker Training Jobs** (Kai approved). Default quota is 1 instance per ml.g* type, with an account cap of 4 concurrent training instances.
+  - Created S3 bucket `flexdp-track1-182102543876` (public access blocked, tagged) and IAM role `flexdp-track1-sagemaker` (inline policy: that bucket + DLC ECR pull + SageMaker log groups only).
+  - Image: `pytorch-training:2.10.0-gpu-py313-cu130-ubuntu22.04-sagemaker-v2.5`. In-container: torch 2.10.0+cu130, transformers 5.22.2, opacus 1.6.0.
+  - Tooling: `scripts/sm/submit.py` (preflight import check, hard MaxRuntime), `status.py`, `fetch.py`, `race.py`.
+- 2026-11-08 23:15–23:40 UTC: every ml.g6e size in us-east-1 sat in "waiting for capacity" for 20+ minutes. Workaround: queue the same job on several GPU types and stop the losers (`race.py`). Pending jobs are not billed.
+- 2026-11-08 23:45 UTC: requested SageMaker quota "Number of instances across all training jobs" (L-00C91CB5) 4 → 8 (request id 0ec738d167f74f5abdb9faa4d82de2d8X7icZelK). It is free.
 
 ## Compute log
 - Cumulative Track 1 GPU-hours: 0
