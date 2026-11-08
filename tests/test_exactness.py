@@ -150,3 +150,24 @@ def test_freezing(model_kind):
         ptrs = {mm.router_pub.weight.data_ptr()}
         for r in mm.routers:
             assert r.weight.data_ptr() not in ptrs
+
+
+# ---- router init scaling (regression: r_pub must not be scaled twice) ---------------------------
+def test_router_init_scaling():
+    from flexdp.model.router_init import set_router_rows, midpoint_bias
+    base = make_model("tiny-olmo2")
+    m = upcycle(copy.deepcopy(base), ["public", "a"], LORA, GatingCfg(top_k=-1, bias_mode="fixed"))
+    L, h = len(moe_modules(m)), base.config.hidden_size
+    g = torch.Generator().manual_seed(0)
+    mu_pub, mu_i = torch.randn(L, h, generator=g), torch.randn(L, h, generator=g)
+    scales = torch.rand(L, generator=g) + 0.5
+    r_pub_scaled = mu_pub * scales.unsqueeze(1)
+    set_router_rows(m, r_pub_scaled, {1: mu_i}, scales)
+    b = midpoint_bias(r_pub_scaled, mu_i * scales.unsqueeze(1), scales)
+    for l, mm in enumerate(moe_modules(m)):
+        assert torch.allclose(mm.router_pub.weight[0], mu_pub[l] * scales[l])
+        assert torch.allclose(mm.routers[0].weight[0], mu_i[l] * scales[l])
+        # midpoint: gap(mu_pub) = -gap(mu_i)  (boundary halfway between the means)
+        gp = (mm.routers[0].weight[0] - mm.router_pub.weight[0]) @ mu_pub[l] + b[l]
+        gi = (mm.routers[0].weight[0] - mm.router_pub.weight[0]) @ mu_i[l] + b[l]
+        assert torch.allclose(gp, -gi, atol=1e-4) and gi > 0

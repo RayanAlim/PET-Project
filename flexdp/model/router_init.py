@@ -91,11 +91,12 @@ def layer_scales(public_sqnorm: torch.Tensor, router_init_scale: float) -> torch
 
 
 @torch.no_grad()
-def set_router_rows(model, r_pub: Optional[torch.Tensor], owner_rows: dict, scales: torch.Tensor):
-    """r_pub: [L,h]; owner_rows: {slot(1-based): [L,h]}; scales: [L]."""
+def set_router_rows(model, r_pub_scaled: Optional[torch.Tensor], owner_rows: dict, scales: torch.Tensor):
+    """r_pub_scaled: [L,h] router_pub rows EXACTLY as stored in the public-router artifact (already scaled);
+    owner_rows: {slot(1-based): raw mean vectors [L,h]} -> multiplied by the public scales [L] here."""
     for l, m in enumerate(moe_modules(model)):
-        if r_pub is not None:
-            m.router_pub.weight.copy_((r_pub[l] * scales[l]).unsqueeze(0))
+        if r_pub_scaled is not None:
+            m.router_pub.weight.copy_(r_pub_scaled[l].unsqueeze(0))
         for slot, rows in owner_rows.items():
             m.routers[slot - 1].weight.copy_((rows[l] * scales[l]).unsqueeze(0))
 

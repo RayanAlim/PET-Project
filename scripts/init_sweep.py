@@ -15,8 +15,8 @@ from flexdp.train.trainer import tokenizer_for
 ap = argparse.ArgumentParser()
 ap.add_argument("--base", default="HuggingFaceTB/SmolLM2-135M")
 ap.add_argument("--seq_len", type=int, default=256)
-ap.add_argument("--n_init", type=int, default=256)
-ap.add_argument("--n_eval", type=int, default=32)
+ap.add_argument("--n_init", type=int, default=128)
+ap.add_argument("--n_eval", type=int, default=16)
 ap.add_argument("--owners", default="math,code")
 a = ap.parse_args()
 dev = "cuda" if torch.cuda.is_available() else "cpu"
@@ -39,7 +39,7 @@ for owner in a.owners.split(","):
     own_ev = bat(load_docs(f"standin:{owner}", "heldout", tok, a.seq_len), a.n_eval)
     print(owner, "cos(mu_i, mu_pub) per layer:",
           np.round(torch.nn.functional.cosine_similarity(mu_i, mu_pub, dim=1).numpy(), 3)[::4].tolist())
-    for c in [1, 10, 30, 100, 300]:
+    for c in [float(x) for x in os.environ.get("SCALES", "1,10,100").split(",")]:
         scales = c / sq
         for bmode in ["zero", "midpoint"]:
             set_router_rows(model, mu_pub * scales.unsqueeze(1), {1: mu_i}, scales)

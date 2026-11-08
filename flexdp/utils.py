@@ -43,6 +43,8 @@ def load_config(path, overrides=()):
 
 
 def git_commit():
+    if os.environ.get("GIT_COMMIT"):
+        return os.environ["GIT_COMMIT"]
     try:
         c = subprocess.check_output(["git", "-C", ROOT, "rev-parse", "HEAD"], text=True).strip()
         dirty = subprocess.call(["git", "-C", ROOT, "diff", "--quiet", "HEAD", "--", "flexdp", "configs", "scripts"]) != 0

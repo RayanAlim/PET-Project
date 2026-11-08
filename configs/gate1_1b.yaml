@@ -1,0 +1,8 @@
+_base: dev_base.yaml
+kind: gate1
+tag: olmo1b
+base_model: allenai/OLMo-2-0425-1B
+data: {seq_len: 1024, max_train_docs: 10000}
+router_init: {scale: 10.0, public_router: public_routers/allenai__OLMo-2-0425-1B_c10.safetensors}
+train: {epochs: 1, batch_size: 8, grad_accum: 2, lr: 2.0e-4, router_lr: 1.0e-3, eval_batch_size: 8}
+eval: {n_docs: 500, batch_size: 8}

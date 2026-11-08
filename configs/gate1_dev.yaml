@@ -1,0 +1,6 @@
+_base: dev_base.yaml
+kind: gate1
+tag: dev
+router_init: {scale: 10.0, public_router: public_routers/HuggingFaceTB__SmolLM2-135M_c10.safetensors}
+train: {epochs: 1, batch_size: 32, lr: 2.0e-4, router_lr: 1.0e-3}
+eval: {n_docs: 500, batch_size: 32}
