@@ -47,6 +47,19 @@ def sha(path):
     return h.hexdigest()[:16]
 
 
+def preflight(blob, job):
+    """Unpack the exact tarball in a temp dir and import every module + check the job script exists."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        with tarfile.open(fileobj=io.BytesIO(blob), mode="r:gz") as t:
+            t.extractall(d)
+        assert os.path.exists(os.path.join(d, "scripts/sm/jobs", job)), f"missing job script {job}"
+        mods = ["flexdp.launch", "flexdp.train.trainer", "flexdp.train.dp", "flexdp.data.loaders", "flexdp.eval.quick_eval",
+                "flexdp.merge.load", "flexdp.model.router_init"]
+        code = "import importlib,sys; sys.path.insert(0,'.'); [importlib.import_module(m) for m in %r]; print('preflight ok')" % mods
+        subprocess.check_call([sys.executable, "-c", code], cwd=d)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("job")
@@ -61,7 +74,9 @@ def main():
     commit = subprocess.check_output(["git", "-C", ROOT, "rev-parse", "HEAD"], text=True).strip()
     dirty = subprocess.call(["git", "-C", ROOT, "diff", "--quiet", "HEAD"]) != 0
     code_key = f"runs/{name}/code/code.tar.gz"
-    s3.put_object(Bucket=BUCKET, Key=code_key, Body=code_tar())
+    blob = code_tar()
+    preflight(blob, a.job)
+    s3.put_object(Bucket=BUCKET, Key=code_key, Body=blob)
     dt = data_tar_path(); dkey = f"data/{sha(dt)}/data.tar"
     try:
         s3.head_object(Bucket=BUCKET, Key=dkey)
