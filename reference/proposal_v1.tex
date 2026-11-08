@@ -1,0 +1,83 @@
+% Original proposal (v1), submitted Oct 2026. Superseded by proposal_v2.tex; kept for context on professor feedback.
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue]{hyperref}
+\usepackage{titlesec}
+
+\setlist{nosep,leftmargin=1.4em}
+\titlespacing*{\section}{0pt}{1.1ex}{0.6ex}
+\titlespacing*{\subsection}{0pt}{0.9ex}{0.4ex}
+
+\newcommand{\Di}{D_i}
+\newcommand{\Mpub}{M_{\text{pub}}}
+
+\title{\vspace{-2cm}\textbf{Private Contributions in Public Modular LLMs}\\[2pt]
+\large Differential Privacy in Distributed MoE Training\\[2pt]}
+\author{Kai Lo, Rayan Awad Alim, Sheza Munir}
+\date{}
+
+\begin{document}
+\maketitle
+\section{Background}
+FlexOlmo~\cite{flexolmo} describes a special approach to creating a Mixture of Expert LLM in which each expert is trained individually on its own data set (by a separate client).
+\begin{itemize}
+    \item Each client starts with its own dataset $D_i$, and a public model weights $M_{pub}$, which it then clones into $M_i$, which will be its expert.
+    \item \textbf{Initialization}: The client constructs a router with $r_{pub}$, initialized by the public model (and frozen), and $r_i$ which is initialized as an aggregate average over some embeddings of many sample documents. $r_i$ is meant to roughly point towards the domain of the expert model, and is refined during training ($r_{pub}$ is not).
+    \item \textbf{Training}: each client fine-tunes $M_i$ to learn what $M_{pub}$ is lacking, and updates $r_i$ to fire on the space where $M_i$ performs better
+    \item \textbf{Merging}: each client publishes $M_i$ and $r_i$, which can then be aggregated into one large MoE that has the router $r_{pub},r_1,...,r_n$ and the experts $M_{pub},M_1,...,M_n$.
+\end{itemize}
+
+\section{Candidates for PET Application (Motivation)}
+Potential places we could apply Differential Privacy to prevent different kinds of data leaking:
+\begin{itemize}
+    \item Expert Training: DP-SGD~\cite{dpsgd} (per-example clip/noise) on $M_i$
+    \item Router initialization: clip each document embedding and add noise to their aggregation
+    \item Merge/Release: Add noise to the released expert weights
+    \item Router Training: clip the router updates, or limit the router space
+\end{itemize}
+We will select some subset of these candidates (likely 1--3, based off of initial findings), and do the following:
+\begin{itemize}
+    \item Measure their impact alone, and in combination
+    \item Specifically: how much each choice reduces what a joining attacker can extract from the merged model, and what it costs in utility to the model, compared to a standard baseline.
+\end{itemize}
+
+\section{Research Questions}
+\begin{enumerate}[label=\textbf{RQ\arabic*.}]
+\item \textbf{How does training-DP affect performance of the merged model?} The individual routers' expressiveness would be hindered, but does the merged router in this architecture still perform effectively?
+\item \textbf{What must be privatized?} Which of the three data-dependent components (expert weights, router embedding, proxy-set selection) leak measurably, and what is a minimal complete DP recipe with one privacy budget per owner?
+\end{enumerate}
+
+\section{Methods}
+\begin{itemize}
+    \item We reproduce the experiment described in the paper at smaller scale as a baseline
+    \item We curate a $D_i$ with some canaries\cite{secretsharer} to check for leakage and train two, 2-expert MoEs and merge them.
+    \item Privacy evaluation: canary exposure\cite{secretsharer}, the paper's ``prefix-extraction'' attack\cite{extraction}, and membership inference~\cite{lira}.
+    \item Utility evaluation: replicate similar domain perplexity/general-knowledge subsets that evaluate routing accuracy as in the paper against our baseline.
+\end{itemize}
+
+\begin{thebibliography}{9}\small
+\bibitem{flexolmo} W.~Shi et al.
+  FlexOlmo: Open language models for flexible data use.
+  \emph{NeurIPS}, 2025. arXiv:2507.07024.
+\bibitem{dpsgd} M.~Abadi, A.~Chu, I.~Goodfellow, H.~B.~McMahan, I.~Mironov,
+  K.~Talwar, L.~Zhang. Deep learning with differential privacy.
+  \emph{ACM CCS}, 2016.
+\bibitem{secretsharer} N.~Carlini, C.~Liu, \'U.~Erlingsson, J.~Kos, D.~Song.
+  The Secret Sharer: Evaluating and testing unintended memorization in
+  neural networks. \emph{USENIX Security}, 2019.
+\bibitem{extraction} N.~Carlini, F.~Tram\`er, E.~Wallace, M.~Jagielski,
+  A.~Herbert-Voss, K.~Lee, A.~Roberts, T.~Brown, D.~Song, \'U.~Erlingsson,
+  A.~Oprea, C.~Raffel. Extracting training data from large language models.
+  \emph{USENIX Security}, 2021.
+\bibitem{lira} N.~Carlini, S.~Chien, M.~Nasr, S.~Song, A.~Terzis, F.~Tram\`er.
+  Membership inference attacks from first principles. \emph{IEEE S\&P}, 2022.
+\end{thebibliography}
+
+\end{document}
