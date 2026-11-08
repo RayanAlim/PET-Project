@@ -18,17 +18,22 @@ from flexdp.model.upcycle import moe_modules
 from flexdp.train.losses import per_sequence_loss
 
 
+# Extended RDP orders: Opacus' defaults stop at alpha=63, which floors certifiable eps at ~log(1/delta)/62
+# (~0.22 at delta=1e-6) -- too coarse for a small router-init budget share. Using more orders is still a valid bound.
+EXT_ALPHAS = [1 + x / 10.0 for x in range(1, 100)] + list(range(12, 64)) + [int(1.15 ** k) for k in range(30, 70)]
+
+
+def rdp_eps(history, delta):
+    from opacus.accountants import RDPAccountant
+    acc = RDPAccountant(); acc.history = list(history)
+    return acc.get_epsilon(delta, alphas=EXT_ALPHAS)
+
+
 def calibrate_sigma(target_eps, delta, sample_rate, steps, accountant="rdp", prior_history=()):
     """Noise multiplier for DP-SGD so that (prior mechanisms + DP-SGD) compose to target_eps under RDP.
     prior_history: [(noise_multiplier, sample_rate, steps)] e.g. the DP router init."""
-    from opacus.accountants.utils import get_noise_multiplier
-    if not prior_history:
-        return get_noise_multiplier(target_epsilon=target_eps, target_delta=delta, sample_rate=sample_rate,
-                                    steps=steps, accountant=accountant)
-    from opacus.accountants import RDPAccountant
     def eps_of(sig):
-        acc = RDPAccountant(); acc.history = list(prior_history) + [(sig, sample_rate, steps)]
-        return acc.get_epsilon(delta)
+        return rdp_eps(list(prior_history) + [(sig, sample_rate, steps)], delta)
     if eps_of(1e3) > target_eps:
         raise ValueError("prior mechanisms alone exceed the target epsilon")
     lo, hi = 0.1, 1e3
@@ -40,10 +45,8 @@ def calibrate_sigma(target_eps, delta, sample_rate, steps, accountant="rdp", pri
 
 def init_sigma_for(eps_init, delta, sample_rate, steps=1):
     """Noise multiplier for a (subsampled) Gaussian mechanism used `steps` times, alone reaching eps_init."""
-    from opacus.accountants import RDPAccountant
     def eps_of(sig):
-        acc = RDPAccountant(); acc.history = [(sig, sample_rate, steps)]
-        return acc.get_epsilon(delta)
+        return rdp_eps([(sig, sample_rate, steps)], delta)
     lo, hi = 0.05, 1e5
     if eps_of(hi) > eps_init:
         raise ValueError("eps_init unreachable")
@@ -130,7 +133,7 @@ def train_dp(cfg, model, train_ds, pad, lora_p, router_p, tracker, rdir, info, d
                 step += 1
                 n_phys = 0
                 if step % T.get("log_every", 5) == 0 or step == 1:
-                    eps_now = pe.get_epsilon(delta)
+                    eps_now = rdp_eps(pe.accountant.history, delta)
                     rec = {"loss": float(np.mean(loss_acc)) if loss_acc else float("nan"), "eps": eps_now,
                            "lr": sched.get_last_lr()[0], "tokens": tokens_seen, "tok_per_s": tokens_seen / (time.time() - t0),
                            "empty_batches": empty}
@@ -141,7 +144,7 @@ def train_dp(cfg, model, train_ds, pad, lora_p, router_p, tracker, rdir, info, d
                     break
     model.eval()
     info["router_update_norm"] = float(sum(((p.detach() - p0) ** 2).sum() for p, p0 in zip(router_p, router_init_w)) ** 0.5) if router_p else 0.0
-    eps = pe.get_epsilon(delta)
+    eps = rdp_eps(pe.accountant.history, delta)
     info.update({"steps": step, "tokens": tokens_seen, "epochs": step * q, "wall_s": time.time() - t0,
                  "logical_batch": logical, "dp_eps": eps, "dp_delta": delta, "noise_multiplier": sigma, "max_grad_norm": C,
                  "sample_rate": q, "accountant": "opacus_rdp_interim",
