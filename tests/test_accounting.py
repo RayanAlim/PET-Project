@@ -21,5 +21,5 @@ def test_composed_with_router_init(eps):
     acc = RDPAccountant(); acc.history = [(s0, q0, 1), (s, q, steps)]
     tot = acc.get_epsilon(delta)
     assert tot <= eps * 1.001 and tot > eps * 0.98
-    # composing must cost something: sigma with init > sigma without
-    assert s > calibrate_sigma(eps, delta, q, steps)
+    acc0 = RDPAccountant(); acc0.history = [(s0, q0, 1)]
+    assert abs(acc0.get_epsilon(delta) - 0.05 * eps) / (0.05 * eps) < 0.01  # init alone uses its share

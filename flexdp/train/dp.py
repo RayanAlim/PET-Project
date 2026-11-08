@@ -38,10 +38,19 @@ def calibrate_sigma(target_eps, delta, sample_rate, steps, accountant="rdp", pri
     return hi
 
 
-def init_sigma_for(eps_init, delta, sample_rate):
-    from opacus.accountants.utils import get_noise_multiplier
-    return get_noise_multiplier(target_epsilon=eps_init, target_delta=delta, sample_rate=sample_rate, steps=1,
-                                accountant="rdp")
+def init_sigma_for(eps_init, delta, sample_rate, steps=1):
+    """Noise multiplier for a (subsampled) Gaussian mechanism used `steps` times, alone reaching eps_init."""
+    from opacus.accountants import RDPAccountant
+    def eps_of(sig):
+        acc = RDPAccountant(); acc.history = [(sig, sample_rate, steps)]
+        return acc.get_epsilon(delta)
+    lo, hi = 0.05, 1e5
+    if eps_of(hi) > eps_init:
+        raise ValueError("eps_init unreachable")
+    for _ in range(100):
+        mid = (lo * hi) ** 0.5
+        lo, hi = (mid, hi) if eps_of(mid) > eps_init else (lo, mid)
+    return hi
 
 
 def train_dp(cfg, model, train_ds, pad, lora_p, router_p, tracker, rdir, info, dev, amp, t0):
