@@ -18,10 +18,30 @@ from flexdp.model.upcycle import moe_modules
 from flexdp.train.losses import per_sequence_loss
 
 
-def calibrate_sigma(target_eps, delta, sample_rate, steps, accountant="rdp"):
+def calibrate_sigma(target_eps, delta, sample_rate, steps, accountant="rdp", prior_history=()):
+    """Noise multiplier for DP-SGD so that (prior mechanisms + DP-SGD) compose to target_eps under RDP.
+    prior_history: [(noise_multiplier, sample_rate, steps)] e.g. the DP router init."""
     from opacus.accountants.utils import get_noise_multiplier
-    return get_noise_multiplier(target_epsilon=target_eps, target_delta=delta, sample_rate=sample_rate,
-                                steps=steps, accountant=accountant)
+    if not prior_history:
+        return get_noise_multiplier(target_epsilon=target_eps, target_delta=delta, sample_rate=sample_rate,
+                                    steps=steps, accountant=accountant)
+    from opacus.accountants import RDPAccountant
+    def eps_of(sig):
+        acc = RDPAccountant(); acc.history = list(prior_history) + [(sig, sample_rate, steps)]
+        return acc.get_epsilon(delta)
+    if eps_of(1e3) > target_eps:
+        raise ValueError("prior mechanisms alone exceed the target epsilon")
+    lo, hi = 0.1, 1e3
+    for _ in range(80):
+        mid = (lo * hi) ** 0.5
+        lo, hi = (mid, hi) if eps_of(mid) > target_eps else (lo, mid)
+    return hi
+
+
+def init_sigma_for(eps_init, delta, sample_rate):
+    from opacus.accountants.utils import get_noise_multiplier
+    return get_noise_multiplier(target_epsilon=eps_init, target_delta=delta, sample_rate=sample_rate, steps=1,
+                                accountant="rdp")
 
 
 def train_dp(cfg, model, train_ds, pad, lora_p, router_p, tracker, rdir, info, dev, amp, t0):
@@ -39,10 +59,11 @@ def train_dp(cfg, model, train_ds, pad, lora_p, router_p, tracker, rdir, info, d
     steps = int(D.get("steps") or math.ceil(epochs / q))
     delta = float(D.get("delta") or min(1e-6, 1.0 / (10 * N)))
     C = float(D.get("max_grad_norm", 1.0))
+    prior = [tuple(h) for h in info.get("router_init", {}).get("accountant_history", [])]
     if D.get("noise_multiplier") is not None:
         sigma = float(D["noise_multiplier"])
     else:
-        sigma = calibrate_sigma(float(D["target_eps"]), delta, q, steps)
+        sigma = calibrate_sigma(float(D["target_eps"]), delta, q, steps, prior_history=prior)
     groups = [{"params": lora_p, "lr": float(T["lr"])}]
     if router_private and router_p:
         groups.append({"params": router_p, "lr": float(T.get("router_lr", T["lr"]))})
@@ -56,6 +77,7 @@ def train_dp(cfg, model, train_ds, pad, lora_p, router_p, tracker, rdir, info, d
     gs_model, dp_opt, dp_loader = pe.make_private(module=model, optimizer=opt, data_loader=loader,
                                                   noise_multiplier=sigma, max_grad_norm=C, poisson_sampling=True,
                                                   loss_reduction="mean", grad_sample_mode=D.get("grad_sample_mode", "hooks"))
+    pe.accountant.history = prior + list(pe.accountant.history)  # compose DP router init (R3) into the same RDP ledger
     from flexdp.train.trainer import lr_lambda
     sched = torch.optim.lr_scheduler.LambdaLR(dp_opt.original_optimizer, lr_lambda(steps, int(T.get("warmup_frac", 0.03) * steps)))
     phys = int(D.get("physical_batch", T.get("batch_size", 8)))
@@ -112,12 +134,14 @@ def train_dp(cfg, model, train_ds, pad, lora_p, router_p, tracker, rdir, info, d
     info["router_update_norm"] = float(sum(((p.detach() - p0) ** 2).sum() for p, p0 in zip(router_p, router_init_w)) ** 0.5) if router_p else 0.0
     eps = pe.get_epsilon(delta)
     info.update({"steps": step, "tokens": tokens_seen, "epochs": step * q, "wall_s": time.time() - t0,
-                 "logical_batch": logical, "dp_eps": eps, "dp_delta": delta, "noise_multiplier": sigma,
+                 "logical_batch": logical, "dp_eps": eps, "dp_delta": delta, "noise_multiplier": sigma, "max_grad_norm": C,
                  "sample_rate": q, "accountant": "opacus_rdp_interim",
-                 "private_params": ["lora", "router"] if router_private else ["lora"],
-                 "complete": False if recipe in ("R1", "R2") else None,
+                 "private_params": (["router_init"] if prior else []) + (["lora", "router"] if router_private else ["lora"]),
+                 "accountant_history": [list(h) for h in pe.accountant.history[:len(prior)]] + [[sigma, q, step]],
+                 "complete": bool(prior) and router_private,
                  "recipe_note": {"R1": "incomplete by design: router trained non-privately",
-                                 "R2": "incomplete: router init non-private"}.get(recipe, "")})
+                                 "R2": "incomplete: router init non-private",
+                                 "R3": "complete (no router tuning); DP init = REFERENCE impl, Track 3 to replace"}.get(recipe, "")})
     # unwrap: drop Opacus hooks so the plain model can be released/evaluated
     try:
         gs_model._close()

@@ -67,23 +67,26 @@ def compute_router_vectors(base_model, docs, layers=None, return_stats=False):
 
 
 @torch.no_grad()
-def dp_router_vectors_reference(base_model, docs, layers, clip: float, sigma: float, m: float,
+def per_doc_stacked(model, docs, layers=None):
+    """[n_docs, L, h] per-doc mean MLP inputs."""
+    layers = layers or all_layers(model)
+    return torch.cat([m for m, _, _ in _per_doc_means(model, docs, layers)], 0)
+
+
+@torch.no_grad()
+def dp_router_vectors_reference(per_doc: torch.Tensor, center: torch.Tensor, clip: float, sigma: float, m: float,
                                 generator: Optional[torch.Generator] = None) -> Tuple[torch.Tensor, dict]:
-    """REFERENCE ONLY (Track 3 owns the real `dp_router_vectors` and sigma calibration).
-    Gaussian mechanism on the sum of per-doc stacked [L*h] vectors, each clipped JOINTLY to norm `clip`,
-    divided by the public constant m. Sensitivity (add/remove one doc) = clip."""
-    layers = layers or all_layers(base_model)
-    tot, n = None, 0
-    for means, _, _ in _per_doc_means(base_model, docs, layers):
-        flat = means.reshape(means.shape[0], -1)
-        scale = (clip / flat.norm(dim=1).clamp(min=1e-12)).clamp(max=1.0)
-        flat = flat * scale.unsqueeze(1)
-        tot = flat.sum(0) if tot is None else tot + flat.sum(0)
-        n += flat.shape[0]
+    """REFERENCE ONLY (Track 3 owns the real `dp_router_vectors` and its calibration).
+    Gaussian mechanism on the SUM over (already Poisson-subsampled) docs of the stacked [L*h] vector
+    (v_d - center), each clipped JOINTLY across layers to norm `clip`; divided by public constant m; center added
+    back. `center` must be public (we use mu_pub). Add/remove sensitivity of the sum = clip."""
+    flat = (per_doc - center.unsqueeze(0)).reshape(per_doc.shape[0], -1)
+    scale = (clip / flat.norm(dim=1).clamp(min=1e-12)).clamp(max=1.0)
+    tot = (flat * scale.unsqueeze(1)).sum(0)
     noise = torch.randn(tot.shape, generator=generator) * sigma * clip
-    vec = ((tot + noise) / m).reshape(len(layers), -1)
-    return vec, {"method": "public_hidden_mean", "private": True, "clip": clip, "sigma": sigma, "m": m,
-                 "eps": None, "note": "reference implementation; eps must come from Track 3 accountant"}
+    vec = ((tot + noise) / m).reshape(center.shape) + center
+    return vec, {"method": "dp_ref_centered_gaussian_mean", "private": True, "clip": clip, "sigma": sigma, "m": m,
+                 "n_sampled": int(per_doc.shape[0]), "frac_clipped": float((scale < 1).float().mean())}
 
 
 def layer_scales(public_sqnorm: torch.Tensor, router_init_scale: float) -> torch.Tensor:

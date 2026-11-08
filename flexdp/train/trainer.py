@@ -98,18 +98,43 @@ def build_two_expert_model(cfg, dev, dtype, tok, pad, train_ds):
         mu = compute_router_vectors(model, (col(sub[i:i + bs]) for i in range(0, len(sub), bs)))
         set_router_rows(model, r_pub, {1: mu}, scales)
         info.update({"method": "public_hidden_mean", "private": False, "n_docs": len(sub)})
-        if str(cfg["gating"].get("bias_init")) == "midpoint":
-            b = midpoint_bias(r_pub, mu * scales.unsqueeze(1), scales)
-            bmax = float(cfg["gating"].get("bias_max", 0.0))
-            with torch.no_grad():
-                for l, m in enumerate(moe_modules(model)):
-                    m.routers[0].bias.fill_(min(b[l].item(), bmax) if m.gating.bias_mode == "learned" else b[l].item())
-            info["bias_init_values"] = b.tolist()
+    elif ri["method"] == "dp_ref":
+        # R3 reference: Poisson-subsampled, centred (on public mu_pub), jointly-clipped Gaussian mean.
+        from flexdp.model.router_init import dp_router_vectors_reference, per_doc_stacked
+        from flexdp.train.dp import init_sigma_for
+        N = len(train_ds)
+        q_init = min(1.0, ri.get("n_docs", 1000) / N)
+        D = cfg["dp"]
+        delta = float(D.get("delta") or min(1e-6, 1.0 / (10 * N)))
+        eps_init = float(ri.get("eps_frac", 0.05)) * float(D["target_eps"])
+        sigma_i = float(ri["sigma"]) if ri.get("sigma") else init_sigma_for(eps_init, delta, q_init)
+        mu_pub = r_pub / scales.unsqueeze(1)  # public, unscaled
+        col = make_collate(pad)
+        bs = cfg["train"].get("eval_batch_size", 8)
+        # clip from PUBLIC docs: quantile of centred stacked norms
+        pub = load_docs(cfg["data"]["public"], "train", tok, cfg["data"]["seq_len"], max_docs=256)
+        pv = per_doc_stacked(model, (col([pub[i] for i in range(j, min(j + bs, len(pub)))]) for j in range(0, len(pub), bs)))
+        clip = float(torch.quantile((pv - mu_pub).reshape(len(pv), -1).norm(dim=1), float(ri.get("clip_quantile", 0.9))))
+        gen = torch.Generator().manual_seed(int(ri.get("seed", 0)) + 12345)
+        sel = (torch.rand(N, generator=gen) < q_init).nonzero().flatten().tolist()
+        sub = [train_ds[i] for i in sel]
+        ov = per_doc_stacked(model, (col(sub[j:j + bs]) for j in range(0, len(sub), bs))) if sub else torch.zeros(0, *mu_pub.shape)
+        mu, dinfo = dp_router_vectors_reference(ov, mu_pub, clip, sigma_i, m=q_init * N, generator=gen)
+        set_router_rows(model, r_pub, {1: mu}, scales)
+        info.update(dinfo); info.update({"eps_init_alone": eps_init, "q_init": q_init,
+                                         "accountant_history": [[sigma_i, q_init, 1]]})
     elif ri["method"] == "random":
         set_router_rows(model, r_pub, {}, scales)
         info.update({"method": "random", "private": True})
     else:
         raise ValueError(ri["method"])
+    if str(cfg["gating"].get("bias_init")) == "midpoint" and ri.get("method") in ("public_hidden_mean", "dp_ref"):
+        b = midpoint_bias(r_pub, mu * scales.unsqueeze(1), scales)  # post-processing of released r_i + public r_pub
+        bmax = float(cfg["gating"].get("bias_max", 0.0))
+        with torch.no_grad():
+            for l, m in enumerate(moe_modules(model)):
+                m.routers[0].bias.fill_(min(b[l].item(), bmax) if m.gating.bias_mode == "learned" else b[l].item())
+        info["bias_init_values"] = b.tolist()
     return model, info
 
 
