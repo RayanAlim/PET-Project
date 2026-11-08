@@ -17,7 +17,7 @@ ap.add_argument("--batches", default="4,8,16")
 ap.add_argument("--modes", default="nondp,dp")
 ap.add_argument("--rank", type=int, default=32)
 ap.add_argument("--steps", type=int, default=6)
-ap.add_argument("--dense", action="store_true", help="dense model, no MoE (reference)")
+ap.add_argument("--ckpt", action="store_true", help="gradient checkpointing (non-DP only)")
 a = ap.parse_args()
 out = open(os.path.join(ROOT, "results", "throughput.jsonl"), "a")
 for mode in a.modes.split(","):
@@ -26,6 +26,8 @@ for mode in a.modes.split(","):
         model = load_base(a.model, torch.bfloat16, "cuda")
         upcycle(model, ["public", "x"], LoraCfg(rank=a.rank, alpha=2 * a.rank), GatingCfg(top_k=-1))
         set_trainable(model, 1); model.train()
+        if a.ckpt:
+            model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
         params = [p for _, p in trainable_named_parameters(model)]
         opt = torch.optim.AdamW(params, lr=1e-4)
         fwd = model
@@ -36,7 +38,7 @@ for mode in a.modes.split(","):
             opt = DPOptimizer(opt, noise_multiplier=1.0, max_grad_norm=1.0, expected_batch_size=bs)
         ids = torch.randint(0, model.config.vocab_size, (bs, a.seq_len), device="cuda")
         attn = torch.ones_like(ids)
-        rec = {"model": a.model, "mode": mode, "batch": bs, "seq_len": a.seq_len, "rank": a.rank, "hardware": hardware()}
+        rec = {"model": a.model, "mode": mode + ("+ckpt" if a.ckpt else ""), "batch": bs, "seq_len": a.seq_len, "rank": a.rank, "hardware": hardware()}
         try:
             for i in range(a.steps + 2):
                 if i == 2:

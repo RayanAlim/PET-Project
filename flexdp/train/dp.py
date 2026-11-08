@@ -60,6 +60,9 @@ def train_dp(cfg, model, train_ds, pad, lora_p, router_p, tracker, rdir, info, d
     from opacus import PrivacyEngine
     from opacus.utils.batch_memory_manager import BatchMemoryManager
     D, T = cfg["dp"], cfg["train"]
+    if T.get("grad_checkpointing", False):
+        raise ValueError("gradient checkpointing breaks Opacus per-sample grads (tests/test_per_sample_grads.py); "
+                         "disable it in DP mode")
     recipe = cfg.get("recipe", "R2")
     router_private = recipe != "R1"
     priv = lora_p + (router_p if router_private else [])
