@@ -54,11 +54,35 @@ Source: github.com/allenai/FlexOlmo @ main (pushed 2026-04-20). The HF model is 
 - **docs/04 interface addition (proposal below):** `public_routers/<slug>.safetensors` additionally carries `layers.{l}.input_sqnorm` (public constant).
 
 ## Throughput
-- dev model: … GPU-h per run (pending GPU)
-- 1B: … GPU-h per run (pending GPU)
+- **dev (SmolLM2-135M), 2-expert MoE, LoRA r32, seq 512, bf16:**
+  - L40S (ml.g6e.2xlarge): ~30k tok/s non-DP at batch 32. One expert = 9.6M tokens (20k docs, 1 epoch) = 5.3 min = **0.09 GPU-h**. A full Gate 1 (2 experts + public router + eval) ≈ 15 min.
+  - L4: 12.3k tok/s non-DP and 11.0k tok/s DP (Opacus hooks + clip + noise) at batch 16. **DP overhead is only ~11%**, because per-sample grads exist only for the LoRA and router (tiny).
+  - Peak memory is high: 16 GB at batch 16 × 512 on dev. Dense 2-expert FFN activations plus fp32 CE over the 49k vocab dominate.
+- **1B (OLMo-2-0425-1B), seq 1024:** **OOM on a 24GB L4 even at batch 4** (non-DP and DP). Activation memory: 2 dense experts × 16 layers × 8192-wide FFN, plus 100k-vocab logits.
+  - Non-DP uses gradient checkpointing.
+  - **DP cannot use checkpointing:** HF gradient checkpointing + Opacus hooks yields `grad_sample=None` (verified, `tests/test_per_sample_grads.py::test_per_sample_grads_with_grad_checkpointing` is a strict xfail), and DP mode now refuses it.
+  - The 1B DP physical batch is therefore small; it is measured on the L40S (gpu_checks2).
 
 ## Gate results
-- Gate 1 (dev): …
+- **Gate 1 (dev, SmolLM2-135M, stand-in data, R0, c=10, learned bias init 0), 2026-11-08 23:50 UTC. PASS on perplexity; routing caveat.**
+  Held-out ppl (500 docs/domain, seq 512):
+
+  | model | public | math | code | top-1 routing acc |
+  |---|---|---|---|---|
+  | base | 15.425 | 6.975 | 4.928 | – |
+  | standalone math | 15.507 | **6.451** | 5.026 | pub 0.14, math 0.99 |
+  | standalone code | 15.502 | 7.120 | **4.408** | pub 0.15, code 1.00 |
+  | merged (pub+math+code) | 15.468 (+0.28%) | **6.511** (−6.7% vs base) | **4.452** (−9.7%) | pub **0.06**, math 0.72, code 0.97 |
+
+  - The merge gap is small: math +0.060 (0.9%), code +0.044 (1.0%). Public ppl is within 0.3% of base.
+  - Merged routing on math tokens is 72% math / 27% code (min layer acc 0.35). On code tokens it is 97% code.
+  - **Expert creep:** public tokens go to the experts (public 6%, math 34%, code 60%). Training only on owner data rewards using the expert everywhere, and nothing ever pushes the gate back toward public. The learned bias (projected ≤0) **pins at 0**, because its gradient always points up. The official `min(b,0)` parametrisation has the same failure. Router gaps on *public* held-out data went from −0.16 at init to +0.47 after training.
+  - Ppl barely suffers because the LoRA experts are small deltas on the public FFN. But this matters for routing accuracy, for opt-out semantics, for the routing-score MIA, and likely under DP. → Testing **fixed** negative bias variants (−2, midpoint) in dev_suite2.
+- **Init-only routing diagnostic** (`scripts/init_sweep.py`, held-out tokens, no training):
+  - Balanced top-1 acc at init is **0.84 (math), 0.93 (code)** from the per-layer hidden-mean init alone.
+  - Argmax acc is invariant to the scale c (as it must be); c only sets gate sharpness. Mean p(expert) owner/public: c=10 → 0.61/0.46 (math), 0.72/0.41 (code); c=100 → 0.86/0.26, 0.96/0.15.
+  - The midpoint bias trades owner recall for public precision (math: 0.89/0.80 → 0.77/0.92) with the same balanced acc.
+  - cos(μ_math, μ_pub) per layer is 0.74–0.98; cos(μ_code, μ_pub) is 0.54–0.93.
 - Gate 1 (1B): …
 
 ## Interface change proposals
