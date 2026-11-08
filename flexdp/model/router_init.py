@@ -98,3 +98,12 @@ def set_router_rows(model, r_pub: Optional[torch.Tensor], owner_rows: dict, scal
             m.router_pub.weight.copy_((r_pub[l] * scales[l]).unsqueeze(0))
         for slot, rows in owner_rows.items():
             m.routers[slot - 1].weight.copy_((rows[l] * scales[l]).unsqueeze(0))
+
+
+@torch.no_grad()
+def midpoint_bias(r_pub_scaled: torch.Tensor, r_i_scaled: torch.Tensor, scales: torch.Tensor) -> torch.Tensor:
+    """b_l = -(||r_i||^2 - ||r_pub||^2) / (2 s_l): puts the binary decision boundary r_i.x + b = r_pub.x halfway
+    between the two domain means (identity-covariance LDA). Rows are already scaled by s_l, so
+    ||r||^2 = s_l^2 ||mu||^2 and the midpoint bias is s_l(||mu_pub||^2 - ||mu_i||^2)/2 = (||r_pub||^2 - ||r_i||^2)/(2 s_l).
+    Pure post-processing of (released r_i, public r_pub) => no extra privacy cost."""
+    return (r_pub_scaled.pow(2).sum(-1) - r_i_scaled.pow(2).sum(-1)) / (2 * scales)

@@ -1,0 +1,121 @@
+"""DP-SGD wiring (Opacus). Same per-sequence loss as non-DP; only optimizer + sampler differ.
+
+ - Poisson sampling (DPDataLoader), loss_reduction="mean" (our loss is the mean of per-sequence means).
+ - ONE flat per-sample clip C over ALL private params jointly.
+ - BatchMemoryManager splits Poisson logical batches into physical ones.
+ - Empty Poisson batch: no forward; zero-length grad_samples so the optimizer still adds noise and steps.
+ - R1 (incomplete by design): only LoRA in the DP optimizer; router_i trained with a separate ordinary AdamW on
+   the plain summed p.grad (NOT clipped/noised). Labelled in meta.json.
+ - Accountant: Opacus RDP ("opacus_rdp_interim") until Track 3's budget.py lands.
+"""
+import math, time
+import numpy as np
+import torch
+from torch.utils.data import DataLoader
+
+from flexdp.data.loaders import make_collate
+from flexdp.model.upcycle import moe_modules
+from flexdp.train.losses import per_sequence_loss
+
+
+def calibrate_sigma(target_eps, delta, sample_rate, steps, accountant="rdp"):
+    from opacus.accountants.utils import get_noise_multiplier
+    return get_noise_multiplier(target_epsilon=target_eps, target_delta=delta, sample_rate=sample_rate,
+                                steps=steps, accountant=accountant)
+
+
+def train_dp(cfg, model, train_ds, pad, lora_p, router_p, tracker, rdir, info, dev, amp, t0):
+    from opacus import PrivacyEngine
+    from opacus.utils.batch_memory_manager import BatchMemoryManager
+    D, T = cfg["dp"], cfg["train"]
+    recipe = cfg.get("recipe", "R2")
+    router_private = recipe != "R1"
+    priv = lora_p + (router_p if router_private else [])
+    nonpriv = [] if router_private else router_p
+    N = len(train_ds)
+    logical = int(D.get("logical_batch", 1024))
+    q = logical / N
+    epochs = float(T.get("epochs", 1))
+    steps = int(D.get("steps") or math.ceil(epochs / q))
+    delta = float(D.get("delta") or min(1e-6, 1.0 / (10 * N)))
+    C = float(D.get("max_grad_norm", 1.0))
+    if D.get("noise_multiplier") is not None:
+        sigma = float(D["noise_multiplier"])
+    else:
+        sigma = calibrate_sigma(float(D["target_eps"]), delta, q, steps)
+    groups = [{"params": lora_p, "lr": float(T["lr"])}]
+    if router_private and router_p:
+        groups.append({"params": router_p, "lr": float(T.get("router_lr", T["lr"]))})
+    opt = torch.optim.AdamW(groups, weight_decay=float(T.get("weight_decay", 0.0)), betas=(0.9, 0.95))
+    ropt = torch.optim.AdamW(nonpriv, lr=float(T.get("router_lr", T["lr"])), betas=(0.9, 0.95)) if nonpriv else None
+    g = torch.Generator().manual_seed(T.get("seed", 0))
+    loader = DataLoader(train_ds, batch_size=logical, shuffle=True, collate_fn=make_collate(pad), generator=g)
+    pe = PrivacyEngine(accountant="rdp", secure_mode=bool(D.get("secure_mode", False)))
+    model.train()
+    gs_model, dp_opt, dp_loader = pe.make_private(module=model, optimizer=opt, data_loader=loader,
+                                                  noise_multiplier=sigma, max_grad_norm=C, poisson_sampling=True,
+                                                  loss_reduction="mean", grad_sample_mode=D.get("grad_sample_mode", "hooks"))
+    from flexdp.train.trainer import lr_lambda
+    sched = torch.optim.lr_scheduler.LambdaLR(dp_opt.original_optimizer, lr_lambda(steps, int(T.get("warmup_frac", 0.03) * steps)))
+    phys = int(D.get("physical_batch", T.get("batch_size", 8)))
+    step, tokens_seen, n_phys, empty = 0, 0, 0, 0
+    loss_acc = []
+    print(f"[dp] N={N} q={q:.5f} steps={steps} sigma={sigma:.4f} C={C} delta={delta:.2e} recipe={recipe}", flush=True)
+    while step < steps:
+        with BatchMemoryManager(data_loader=dp_loader, max_physical_batch_size=phys, optimizer=dp_opt) as mm_loader:
+            for ids, attn in mm_loader:
+                if ids.shape[0] == 0:  # empty Poisson batch
+                    empty += 1
+                    for p in priv:
+                        p.grad_sample = torch.zeros((0,) + tuple(p.shape), device=p.device, dtype=p.dtype)
+                else:
+                    ids, attn = ids.to(dev), attn.to(dev)
+                    with torch.autocast(device_type="cuda", dtype=torch.bfloat16, enabled=amp):
+                        logits = gs_model(input_ids=ids, attention_mask=attn).logits
+                    loss = per_sequence_loss(logits, ids, attn).mean()
+                    loss.backward()
+                    loss_acc.append(loss.item())
+                    tokens_seen += int(attn.sum())
+                n_phys += 1
+                dp_opt.step()
+                if dp_opt._is_last_step_skipped:
+                    continue
+                # a real logical step happened
+                if ropt is not None:
+                    for p in nonpriv:
+                        if p.grad is not None:
+                            p.grad /= max(1, n_phys)
+                    ropt.step(); ropt.zero_grad(set_to_none=True)
+                for p in nonpriv:
+                    p.grad_sample = None
+                dp_opt.zero_grad(set_to_none=True)
+                sched.step()
+                for m in moe_modules(model):
+                    m.project_bias()
+                step += 1
+                n_phys = 0
+                if step % T.get("log_every", 5) == 0 or step == 1:
+                    eps_now = pe.get_epsilon(delta)
+                    rec = {"loss": float(np.mean(loss_acc)) if loss_acc else float("nan"), "eps": eps_now,
+                           "lr": sched.get_last_lr()[0], "tokens": tokens_seen, "tok_per_s": tokens_seen / (time.time() - t0),
+                           "empty_batches": empty}
+                    loss_acc = []
+                    tracker.log(rec, step=step)
+                    print(f"[dp] step {step}/{steps} " + " ".join(f"{k}={v:.4g}" for k, v in rec.items()), flush=True)
+                if step >= steps:
+                    break
+    model.eval()
+    eps = pe.get_epsilon(delta)
+    info.update({"steps": step, "tokens": tokens_seen, "epochs": step * q, "wall_s": time.time() - t0,
+                 "logical_batch": logical, "dp_eps": eps, "dp_delta": delta, "noise_multiplier": sigma,
+                 "sample_rate": q, "accountant": "opacus_rdp_interim",
+                 "private_params": ["lora", "router"] if router_private else ["lora"],
+                 "complete": False if recipe in ("R1", "R2") else None,
+                 "recipe_note": {"R1": "incomplete by design: router trained non-privately",
+                                 "R2": "incomplete: router init non-private"}.get(recipe, "")})
+    # unwrap: drop Opacus hooks so the plain model can be released/evaluated
+    try:
+        gs_model._close()
+    except Exception:
+        pass
+    return model, info

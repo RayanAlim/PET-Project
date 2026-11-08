@@ -1,0 +1,9 @@
+_base: dev_base.yaml
+kind: gate1
+tag: smoke_cpu
+wandb: false
+data: {seq_len: 64, max_train_docs: 64}
+router_init: {n_docs: 32, public_router: public_routers/smoke_cpu.safetensors}
+train: {batch_size: 4, max_steps: 6, log_every: 2, eval_batch_size: 8}
+eval: {n_docs: 16, batch_size: 8}
+rebuild_public_router: true

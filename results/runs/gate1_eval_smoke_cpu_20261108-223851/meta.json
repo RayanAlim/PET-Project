@@ -1,0 +1,18 @@
+{
+  "run_id": "gate1_eval_smoke_cpu_20261108-223851",
+  "kind": "eval",
+  "releases": [
+    "/home/kai/csc2229/releases/train_expert_math_R0_smoke_cpu_20261108-223603",
+    "/home/kai/csc2229/releases/train_expert_code_R0_smoke_cpu_20261108-223724"
+  ],
+  "base_model": "HuggingFaceTB/SmolLM2-135M",
+  "git_commit": "9dd22f7616b710d021267169c71314a491356f3c-dirty",
+  "hardware": "cpu (x86_64, 2 threads)",
+  "wall_s": 54.13952422142029,
+  "gpu_hours": 0.0,
+  "merge": {
+    "top_k": -1,
+    "softmax_mode": "all_then_topk",
+    "renorm": false
+  }
+}

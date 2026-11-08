@@ -19,5 +19,8 @@ class LoRALinear(nn.Module):
 
     def forward(self, x):
         out = self.base(x)
-        d = self.lora_B(self.lora_A(x.to(self.lora_A.weight.dtype)))
+        # LoRA path always in fp32 with autocast OFF: keeps Opacus' captured activations/backprops and the
+        # per-sample grads in one dtype (fp32), and the adapter numerics stable under bf16 base weights.
+        with torch.autocast(device_type=x.device.type, enabled=False):
+            d = self.lora_B(self.lora_A(x.to(self.lora_A.weight.dtype)))
         return out + (self.scaling * d).to(out.dtype)

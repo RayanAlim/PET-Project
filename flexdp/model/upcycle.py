@@ -52,3 +52,17 @@ def set_trainable(model, expert_slot: int = 1, train_router: bool = True, train_
             r.weight.requires_grad_(True)
             if m.gating.bias_mode == "learned":
                 r.bias.requires_grad_(True)
+
+
+def add_dense_lora(model, lora: LoraCfg, layers: Union[str, Sequence[int]] = "all"):
+    """Dense-LoRA mode (no MoE): LoRA directly on each base MLP projection. For PATE teachers (Track 3)
+    and LiRA shadow models (Track 2). Release keys are identical to the MoE expert's lora.safetensors."""
+    for p in model.parameters():
+        p.requires_grad_(False)
+    L = decoder_layers(model)
+    idx = range(len(L)) if layers == "all" else layers
+    for i in idx:
+        mlp = L[i].mlp
+        for proj in lora.targets:
+            setattr(mlp, proj, LoRALinear(getattr(mlp, proj), lora.rank, lora.alpha))
+    return model

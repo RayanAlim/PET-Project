@@ -1,0 +1,241 @@
+"""Config-driven launcher.
+
+  python -m flexdp.launch configs/<x>.yaml [key.sub=value ...]
+
+kinds:
+  public_router  build public_routers/<slug>.safetensors from public docs
+  train_expert   train one owner's expert (moe or dense mode, DP or not) -> releases/<run_id>/ + meta.json
+  eval           evaluate base / standalone / merged models -> results.csv rows
+  gate1          public_router (if missing) -> train each owner -> eval base/standalone/merged -> Gate 1 summary
+Every run writes results/runs/<run_id>/meta.json and metrics.jsonl.
+"""
+import copy, json, os, sys, time
+import numpy as np
+import torch
+
+from flexdp.utils import (ROOT, Tracker, append_result, git_commit, hardware, load_config, n_gpus, new_run_id,
+                          run_dir, write_json)
+
+
+def base_meta(cfg, run_id, info=None):
+    info = info or {}
+    dp = cfg.get("dp", {}) or {}
+    T, L, G = cfg.get("train", {}), cfg.get("lora", {}), cfg.get("gating", {})
+    ri = info.get("router_init", {})
+    return {
+        "run_id": run_id, "track": 1, "kind": cfg.get("kind"), "mode": cfg.get("mode", "moe"),
+        "recipe": cfg.get("recipe", "R0"), "owner": cfg.get("owner"),
+        "base_model": cfg["base_model"], "base_revision": cfg.get("base_revision"),
+        "moe_layers": "all",
+        "lora": {"rank": L.get("rank"), "alpha": L.get("alpha"), "targets": L.get("targets"),
+                 "full_ffn": L.get("full_ffn", False)},
+        "gating": {"top_k_train": G.get("top_k_train", -1), "softmax_mode": G.get("softmax_mode", "all_then_topk"),
+                   "renorm": G.get("renorm", False), "bias_mode": G.get("bias_mode", "learned"),
+                   "bias_init": G.get("bias_init", 0.0), "bias_max": G.get("bias_max", 0.0)},
+        "router_init": {"method": ri.get("method", cfg.get("router_init", {}).get("method")),
+                        "private": ri.get("private", False), "m": ri.get("m", 0), "clip": ri.get("clip"),
+                        "sigma": ri.get("sigma"), "eps": ri.get("eps"), "n_docs": ri.get("n_docs"),
+                        "scale": ri.get("router_init_scale"), "public_router": ri.get("public_router")},
+        "dp": {"enabled": dp.get("enabled", False), "eps": info.get("dp_eps", dp.get("target_eps")),
+               "delta": info.get("dp_delta", dp.get("delta")), "noise_multiplier": info.get("noise_multiplier"),
+               "max_grad_norm": dp.get("max_grad_norm"), "sample_rate": info.get("sample_rate"),
+               "steps": info.get("steps"), "accountant": info.get("accountant"),
+               "private_params": info.get("private_params")},
+        "eps_total_per_owner": info.get("dp_eps", float("inf")) if dp.get("enabled") else float("inf"),
+        "train": {"seq_len": cfg.get("data", {}).get("seq_len"), "tokens": info.get("tokens"),
+                  "epochs": info.get("epochs"), "lr": T.get("lr"), "router_lr": T.get("router_lr"),
+                  "logical_batch": info.get("logical_batch"), "seed": T.get("seed", 0), "steps": info.get("steps")},
+        "data": {"train_shard": cfg.get("data", {}).get("train"), "train_shard_hash": info.get("train_shard_hash"),
+                 "canary_manifest_hash": None, "doc_subset": cfg.get("data", {}).get("doc_subset"),
+                 "data_stats": info.get("data"), "standin": str(cfg.get("data", {}).get("train", "")).startswith("standin:")},
+        "hyperparam_source": cfg.get("hyperparam_source", "dev defaults; non-private, stand-in data"),
+        "git_commit": git_commit(), "gpu_hours": info.get("gpu_hours", 0.0), "hardware": hardware(),
+        "wall_s": info.get("wall_s"), "extra": {k: v for k, v in info.items() if k.startswith(("init_gap", "final_"))},
+    }
+
+
+def run_public_router(cfg):
+    from flexdp.train.trainer import build_public_router
+    run_id = cfg.get("run_id") or new_run_id({**cfg, "kind": "public_router"})
+    rdir = run_dir(run_id)
+    t0 = time.time()
+    path, info = build_public_router(cfg)
+    info["wall_s"] = time.time() - t0
+    write_json(os.path.join(rdir, "meta.json"), {"run_id": run_id, "kind": "public_router", "path": path,
+                                                  "git_commit": git_commit(), "hardware": hardware(), **info})
+    print(f"public router -> {path}")
+    return path
+
+
+def run_train_expert(cfg):
+    from flexdp.merge.release import release_expert
+    from flexdp.train.trainer import train_expert
+    run_id = cfg.get("run_id") or new_run_id(cfg)
+    rdir = run_dir(run_id)
+    tracker = Tracker(run_id, cfg, rdir)
+    t0 = time.time()
+    model, info = train_expert(cfg, tracker, rdir)
+    info["gpu_hours"] = (time.time() - t0) / 3600 * n_gpus()
+    meta = base_meta(cfg, run_id, info)
+    rel_dir = os.path.join(ROOT, "releases", run_id)
+    if cfg.get("mode", "moe") == "moe":
+        release_expert(model, 1, rel_dir, meta)
+    else:
+        from flexdp.merge.release import save_file  # dense-LoRA release
+        from flexdp.model.lora import LoRALinear
+        os.makedirs(rel_dir, exist_ok=True)
+        t = {}
+        for l, layer in enumerate(model.model.layers):
+            for proj in ("gate_proj", "up_proj", "down_proj"):
+                m = getattr(layer.mlp, proj)
+                if isinstance(m, LoRALinear):
+                    t[f"layers.{l}.{proj}.lora_A.weight"] = m.lora_A.weight.detach().float().cpu().contiguous()
+                    t[f"layers.{l}.{proj}.lora_B.weight"] = m.lora_B.weight.detach().float().cpu().contiguous()
+        save_file(t, os.path.join(rel_dir, "lora.safetensors"))
+        write_json(os.path.join(rel_dir, "meta.json"), meta)
+    write_json(os.path.join(rdir, "meta.json"), {**meta, "release_dir": rel_dir})
+    tracker.summary({"gpu_hours": info["gpu_hours"], "wall_s": info.get("wall_s", 0)})
+    tracker.finish()
+    print(f"release -> {rel_dir}")
+    del model
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    return rel_dir, meta
+
+
+def run_eval(cfg, releases, standalone_ref=None, tag="eval", group=None):
+    """Evaluate base, each standalone release and the merged model on public/owner heldout sets."""
+    from flexdp.data.loaders import load_docs
+    from flexdp.eval.quick_eval import eval_model
+    from flexdp.merge.load import load_base, load_merged, read_meta
+    from flexdp.train.trainer import device_and_dtype, public_router_path, tokenizer_for
+    dev, dtype, amp = device_and_dtype(cfg)
+    tok, pad = tokenizer_for(cfg["base_model"])
+    E = cfg.get("eval", {})
+    n = E.get("n_docs", 500)
+    domains = {d: load_docs(spec, "heldout", tok, cfg["data"]["seq_len"], max_docs=n)
+               for d, spec in E.get("domains", {"public": cfg["data"]["public"]}).items()}
+    pub = public_router_path(cfg["base_model"], cfg.get("router_init", {}))
+    run_id = cfg.get("run_id") or new_run_id({"kind": tag, "tag": cfg.get("tag")})
+    rdir = run_dir(run_id)
+    tracker = Tracker(run_id, {**cfg, "group": group}, rdir)
+    kw = dict(device=dev, batch_size=E.get("batch_size", 8), amp=amp)
+    t0 = time.time()
+    results = {}
+    base = load_base(cfg["base_model"], dtype, dev)
+    results["base"] = eval_model(base, domains, pad, **kw)
+    del base
+    g = cfg.get("gating", {})
+    for rel in releases:
+        meta = read_meta(rel)
+        m = load_merged(cfg["base_model"], pub, [rel], top_k=g.get("top_k_train", -1),
+                        softmax_mode=g.get("softmax_mode", "all_then_topk"), renorm=g.get("renorm", False),
+                        dtype=dtype, device=dev)
+        results[f"standalone_{meta['owner']}"] = eval_model(m, domains, pad, expert_names=m.flexdp_expert_names, **kw)
+        del m
+    if len(releases) > 1:
+        mk = cfg.get("merge", {})
+        m = load_merged(cfg["base_model"], pub, releases, top_k=mk.get("top_k", -1),
+                        softmax_mode=mk.get("softmax_mode", "all_then_topk"), renorm=mk.get("renorm", False),
+                        dtype=dtype, device=dev)
+        names = m.flexdp_expert_names
+        results["merged"] = eval_model(m, domains, pad, expert_names=names, **kw)
+        del m
+    wall = time.time() - t0
+    summary = summarize(results, releases)
+    write_json(os.path.join(rdir, "eval.json"), {"results": results, "summary": summary, "releases": releases})
+    write_json(os.path.join(rdir, "meta.json"), {"run_id": run_id, "kind": "eval", "releases": releases,
+                                                  "base_model": cfg["base_model"], "git_commit": git_commit(),
+                                                  "hardware": hardware(), "wall_s": wall,
+                                                  "gpu_hours": wall / 3600 * n_gpus(), "merge": cfg.get("merge", {})})
+    tracker.log({k: v for k, v in flat(summary).items() if isinstance(v, (int, float))})
+    tracker.finish()
+    # results.csv rows
+    metas = [read_meta(r) for r in releases]
+    owners = [m["owner"] for m in metas]
+    def row(kind, res, owner="", merged_with="", extra=None):
+        r = {"run_id": run_id, "date": time.strftime("%Y-%m-%d"), "track": 1, "recipe": metas[0].get("recipe", "R0") if metas else "",
+             "owner": owner, "model_kind": kind, "merged_with": merged_with, "base_model": cfg["base_model"],
+             "eps": metas[0]["dp"]["eps"] if metas and metas[0]["dp"]["enabled"] else "inf", "seed": cfg.get("train", {}).get("seed", 0),
+             "gpu_hours": round(wall / 3600 * n_gpus(), 4), "notes": f"{tag}; standin data"}
+        for d in ("public", "math", "code"):
+            if d in res:
+                r[f"ppl_{d}"] = round(res[d]["ppl"], 4)
+        accs = [res[d]["routing_acc_mean"] for d in res if "routing_acc_mean" in res[d]]
+        if accs:
+            r["routing_acc_mean"] = round(float(np.mean(accs)), 4)
+        r.update(extra or {})
+        return r
+    append_result(row("dense", results["base"], notes := None) if False else row("base", results["base"]))
+    for o, rel in zip(owners, releases):
+        append_result(row("standalone", results[f"standalone_{o}"], owner=o))
+    if "merged" in results:
+        append_result(row("merged", results["merged"], owner="+".join(owners), merged_with="+".join(owners),
+                          extra={f"merge_gap_{o}": round(summary["merge_gap"][o], 4) for o in owners}))
+    print(json.dumps(summary, indent=1))
+    return results, summary
+
+
+def flat(d, pre=""):
+    out = {}
+    for k, v in d.items():
+        if isinstance(v, dict):
+            out.update(flat(v, f"{pre}{k}/"))
+        else:
+            out[f"{pre}{k}"] = v
+    return out
+
+
+def summarize(results, releases):
+    from flexdp.merge.load import read_meta
+    owners = [read_meta(r)["owner"] for r in releases]
+    s = {"ppl": {m: {d: r["ppl"] for d, r in res.items()} for m, res in results.items()},
+         "routing_acc_mean": {m: {d: r.get("routing_acc_mean") for d, r in res.items()} for m, res in results.items()
+                              if m != "base"}}
+    if "merged" in results:
+        s["merge_gap"] = {o: results["merged"][o]["ppl"] - results[f"standalone_{o}"][o]["ppl"] for o in owners if o in results["merged"]}
+        s["public_ppl_change_pct"] = 100 * (results["merged"]["public"]["ppl"] / results["base"]["public"]["ppl"] - 1)
+        s["in_domain_gain_vs_base_pct"] = {o: 100 * (1 - results["merged"][o]["ppl"] / results["base"][o]["ppl"]) for o in owners if o in results["merged"]}
+        acc = results["merged"]
+        s["merged_routing_acc_per_layer"] = {d: acc[d].get("routing_acc_per_layer") for d in acc}
+        E = len(owners) + 1
+        s["uniform_acc"] = 1.0 / E
+    return s
+
+
+def run_gate1(cfg):
+    from flexdp.train.trainer import public_router_path
+    group = cfg.get("group") or new_run_id({"kind": "gate1", "tag": cfg.get("tag")})
+    pub = public_router_path(cfg["base_model"], cfg.get("router_init", {}))
+    if not os.path.exists(pub) or cfg.get("rebuild_public_router", False):
+        run_public_router(cfg)
+    releases = list(cfg.get("reuse_releases", []) or [])
+    for owner in cfg["owners"] if not releases else []:
+        c = copy.deepcopy(cfg)
+        c.update({"kind": "train_expert", "owner": owner, "group": group, "run_id": None})
+        c["data"]["train"] = cfg["owner_shards"][owner]
+        rel, _ = run_train_expert(c)
+        releases.append(rel)
+    c = copy.deepcopy(cfg)
+    c["eval"]["domains"] = {"public": cfg["data"]["public"], **cfg["owner_shards"]}
+    c["run_id"] = None
+    return run_eval(c, releases, tag="gate1_eval", group=group)
+
+
+def main(argv):
+    cfg = load_config(argv[0], argv[1:])
+    kind = cfg["kind"]
+    if kind == "public_router":
+        run_public_router(cfg)
+    elif kind == "train_expert":
+        run_train_expert(cfg)
+    elif kind == "eval":
+        run_eval(cfg, cfg["releases"])
+    elif kind == "gate1":
+        run_gate1(cfg)
+    else:
+        raise ValueError(kind)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
