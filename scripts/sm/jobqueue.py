@@ -1,5 +1,5 @@
 """Submit queued jobs as SageMaker slots free up.
-  python scripts/sm/queue.py job.sh:ml.g6e.4xlarge:3 other.sh:ml.g6.2xlarge:2 ...
+  python scripts/sm/jobqueue.py job.sh:ml.g6e.4xlarge:3 other.sh:ml.g6.2xlarge:2 ...
 A job is submitted when (#active flexdp jobs < MAX_ACTIVE) and its instance type has no active job.
 Prints one line per submission; exits when the queue is empty. Hard stop: never submits after STOP_UTC."""
 import datetime, subprocess, sys, time, boto3
