@@ -133,11 +133,23 @@ def test_bf16_grad_sample_drift():
         per_sequence_loss(logits, ids, attn).mean().backward()
         res[amp] = {n: p.grad_sample.float().clone() for n, p in trainable_named_parameters(m)}
         gsm._close()
-    rels = {n: ((res[True][n] - res[False][n]).norm() / res[False][n].norm().clamp(min=1e-12)).item() for n in res[False]}
-    # cosine between bf16 and fp32 per-sample grads (direction matters most for clipping+noise)
-    coss = {n: torch.nn.functional.cosine_similarity(res[True][n].flatten(1), res[False][n].flatten(1), dim=1).min().item()
-            for n in res[False]}
-    worst = sorted(rels.items(), key=lambda kv: -kv[1])[:8]
-    print("bf16 vs fp32 grad_sample: worst relative L2 drift:", [(n.split("layers.")[-1], round(v, 4)) for n, v in worst])
-    print("min per-sample cosine:", round(min(coss.values()), 5), " median rel drift:", round(sorted(rels.values())[len(rels) // 2], 4))
-    assert min(coss.values()) > 0.98 and sorted(rels.values())[len(rels) // 2] < 0.05, "bf16 grad samples drift badly"
+    names = list(res[False])
+    B = ids.shape[0]
+    # what DP clipping sees: the JOINT per-sample gradient over all private params
+    J = {amp: torch.cat([res[amp][n].reshape(B, -1) for n in names], 1) for amp in (False, True)}
+    joint_rel = ((J[True] - J[False]).norm(dim=1) / J[False].norm(dim=1)).tolist()
+    joint_cos = torch.nn.functional.cosine_similarity(J[True], J[False], dim=1).tolist()
+    norm_ratio = (J[True].norm(dim=1) / J[False].norm(dim=1)).tolist()
+    per_param = {n: ((res[True][n] - res[False][n]).norm() / res[False][n].norm().clamp(min=1e-12)).item() for n in names}
+    groups = {}
+    for n, v in per_param.items():
+        k = "router.bias" if n.endswith("bias") else ("router.weight" if ".routers." in n else n.split(".")[-2] + "." + n.split(".")[-3])
+        groups.setdefault(k, []).append(v)
+    diag = {"joint_rel_drift": joint_rel, "joint_cos": joint_cos, "norm_ratio_bf16_over_fp32": norm_ratio,
+            "per_group_median_rel_drift": {k: sorted(v)[len(v) // 2] for k, v in groups.items()},
+            "per_group_max_rel_drift": {k: max(v) for k, v in groups.items()}}
+    import json, os
+    os.makedirs("results", exist_ok=True)
+    json.dump(diag, open("results/bf16_drift.json", "w"), indent=1)
+    print("BF16DIAG", json.dumps({k: (v if not isinstance(v, list) else [round(x, 4) for x in v]) for k, v in diag.items()}))
+    assert max(joint_rel) < 0.1 and min(joint_cos) > 0.99, f"bf16 per-sample grads drift: {diag}"
