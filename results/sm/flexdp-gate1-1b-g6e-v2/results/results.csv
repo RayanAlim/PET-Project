@@ -3,3 +3,7 @@ gate1_eval_olmo1b_c10_b0_20261109-011436,2026-11-09,1,R0,,base,,allenai/OLMo-2-0
 gate1_eval_olmo1b_c10_b0_20261109-011436,2026-11-09,1,R0,math,standalone,,allenai/OLMo-2-0425-1B,inf,,,0,,0.06,11.2784,5.565,4.5973,0.4726,,,gate1_eval; standin data
 gate1_eval_olmo1b_c10_b0_20261109-011436,2026-11-09,1,R0,code,standalone,,allenai/OLMo-2-0425-1B,inf,,,0,,0.06,11.2514,6.0439,4.1852,0.5609,,,gate1_eval; standin data
 gate1_eval_olmo1b_c10_b0_20261109-011436,2026-11-09,1,R0,math+code,merged,math+code,allenai/OLMo-2-0425-1B,inf,,,0,,0.06,11.2262,5.6081,4.2062,0.459,0.0432,0.021,gate1_eval; standin data
+gate1_eval_olmo1b_c10_mid_20261109-021159,2026-11-09,1,R0,,base,,allenai/OLMo-2-0425-1B,inf,,,0,,0.0599,11.2189,5.9711,4.5227,,,,gate1_eval; standin data
+gate1_eval_olmo1b_c10_mid_20261109-021159,2026-11-09,1,R0,math,standalone,,allenai/OLMo-2-0425-1B,inf,,,0,,0.0599,11.2776,5.5645,4.598,0.4743,,,gate1_eval; standin data
+gate1_eval_olmo1b_c10_mid_20261109-021159,2026-11-09,1,R0,code,standalone,,allenai/OLMo-2-0425-1B,inf,,,0,,0.0599,11.2532,6.0445,4.186,0.5848,,,gate1_eval; standin data
+gate1_eval_olmo1b_c10_mid_20261109-021159,2026-11-09,1,R0,math+code,merged,math+code,allenai/OLMo-2-0425-1B,inf,,,0,,0.0599,11.2312,5.597,4.2126,0.4963,0.0326,0.0266,gate1_eval; standin data
