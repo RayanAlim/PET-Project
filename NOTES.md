@@ -86,6 +86,10 @@ Source: github.com/allenai/FlexOlmo @ main (pushed 2026-04-20). The HF model is 
   | c=10, midpoint (learned) | 15.465 / 6.506 / 4.454 | 0.056 / 0.045 | +0.26% | 0.09 / 0.76 / 0.97 |
   | **c=100**, b=0 | 15.478 / 6.537 / 4.429 | 0.087 / 0.023 | +0.34% | **0.64** / 0.78 / 0.95 |
 
+  | c=10, **fixed b=−2** (bias not trained) | 15.469 / 6.506 / 4.475 | **0.032** / 0.047 | +0.28% | **0.96** / 0.27 / 0.76 |
+
+  **A fixed negative bias fixes creep**: public tokens stay public at 0.90–1.00 in every layer, and cross-expert confusion is small (math→code 0.07, code→math 0.005). In-domain ppl is unchanged even though top-1 owner routing drops to 0.27 (math): the soft all-expert gate still gives the expert substantial weight. → **Top-1 accuracy is a harsh metric for soft gating. Report gate-weight mass as well** (TODO in quick_eval). Perplexity is quite insensitive to routing in this LoRA regime.
+
   **Expert creep is governed by router lr relative to the router-init scale.** Adam moves each weight by about lr per step regardless of its magnitude, so a 10× larger init norm means 10× less relative drift. A learned midpoint bias barely helps because it pins at 0 again. → follow-up job: router_lr 1e-4. **Implication for DP:** DP noise adds router drift, so the router lr and init scale must be fixed a priori (on public/surrogate data).
 - **Init-only routing diagnostic** (`scripts/init_sweep.py`, held-out tokens, no training):
   - Balanced top-1 acc at init is **0.84 (math), 0.93 (code)** from the per-layer hidden-mean init alone.

@@ -11,3 +11,7 @@ gate1_eval_dev_c100_b0_20261109-001312,2026-11-09,1,R0,,base,,HuggingFaceTB/Smol
 gate1_eval_dev_c100_b0_20261109-001312,2026-11-09,1,R0,math,standalone,,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.009,15.4815,6.4501,5.0286,0.8026,,,gate1_eval; standin data
 gate1_eval_dev_c100_b0_20261109-001312,2026-11-09,1,R0,code,standalone,,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.009,15.4846,7.1112,4.4056,0.8995,,,gate1_eval; standin data
 gate1_eval_dev_c100_b0_20261109-001312,2026-11-09,1,R0,math+code,merged,math+code,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.009,15.4779,6.5366,4.4286,0.7897,0.0865,0.023,gate1_eval; standin data
+gate1_eval_dev_fixed_m2_20261109-002042,2026-11-09,1,R0,,base,,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.0212,15.4252,6.978,4.9281,,,,gate1_eval; standin data
+gate1_eval_dev_fixed_m2_20261109-002042,2026-11-09,1,R0,math,standalone,,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.0212,15.4838,6.4732,5.0268,0.6432,,,gate1_eval; standin data
+gate1_eval_dev_fixed_m2_20261109-002042,2026-11-09,1,R0,code,standalone,,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.0212,15.4508,7.0861,4.4277,0.871,,,gate1_eval; standin data
+gate1_eval_dev_fixed_m2_20261109-002042,2026-11-09,1,R0,math+code,merged,math+code,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.0212,15.469,6.5056,4.4752,0.6648,0.0324,0.0474,gate1_eval; standin data
