@@ -199,7 +199,12 @@ def train_expert(cfg, tracker, rdir):
 
     if cfg.get("dp", {}).get("enabled", False):
         from flexdp.train.dp import train_dp
-        return train_dp(cfg, model, train_ds, pad, lora_p, router_p, tracker, rdir, info, dev, amp, t0)
+        model, info = train_dp(cfg, model, train_ds, pad, lora_p, router_p, tracker, rdir, info, dev, amp, t0)
+        if moe_modules(model):
+            info["final_gap_owner"] = router_gap_stats(model, heldout, pad, dev)
+            info["final_gap_public"] = router_gap_stats(model, pub_heldout, pad, dev)
+            info["final_bias"] = [m.routers[0].bias.item() for m in moe_modules(model)]
+        return model, info
 
     groups = [{"params": lora_p, "lr": float(T["lr"])}]
     if router_p:
