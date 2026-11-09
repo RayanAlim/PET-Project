@@ -12,8 +12,7 @@ def main(name, status=True):
     if os.path.isdir(runs):
         for r in os.listdir(runs):
             t = os.path.join(ROOT, "results", "runs", r)
-            if not os.path.exists(t):
-                shutil.copytree(os.path.join(runs, r), t)
+            shutil.copytree(os.path.join(runs, r), t, dirs_exist_ok=True)  # refresh (runs may have been partial)
     src_csv = os.path.join(dst, "results", "results.csv")
     if os.path.exists(src_csv):
         main_csv = os.path.join(ROOT, "results", "results.csv")
