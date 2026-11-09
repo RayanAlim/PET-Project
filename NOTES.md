@@ -148,6 +148,11 @@ Source: github.com/allenai/FlexOlmo @ main (pushed 2026-04-20). The HF model is 
   - It keeps about 80% of the non-private init separation: router gap owner/public +0.417 / −0.132 vs +0.505 / −0.162.
   - Under RDP composition the init costs effectively zero at the DP-SGD level: σ_SGD = 0.5759 with or without the init.
   - For Track 3: centring on the public mean plus joint clipping make a cheap, effective DP router init. The 5% budget share can probably go lower.
+- **1B R2 ε=8** (accountant 7.88, σ=0.631, q=0.0256, **79 steps**, N=10k docs, 2 epochs, physical batch 4 × 1024, 0.69 GPU-h per expert on L40S):
+  - Merged ppl 11.227 / 5.963 / 4.495: **gain vs base only 0.1% (math) / 0.6% (code)** (non-DP 1B: 6.1% / 7.0%).
+  - Merge gap 0.014 / 0.011, public +0.07%. Routing pub 0.53 / math 0.41 / code 0.97 (gate mass 0.39 / 0.37 / 0.51).
+  - **The merge doesn't break, but at these a-priori settings the DP expert learns ~nothing at 1B.** Likely cause: too few DP steps / too little data per step (79 steps over 10k docs). DP-SGD is data- and step-hungry.
+  - Next: decide the knob from the dev sensitivity runs (more epochs vs larger batch) and use the full 20k docs.
   - DP sensitivity (exploratory, stand-in data, R2 ε=8, math only). **LoRA rank 8:** standalone math 6.882 vs rank 32 at 6.840. Fewer params (smaller noise norm) does **not** help here.
 
   **First RQ1 data point: DP at ε=8 removes most of the expert's utility gain, but does NOT break the merge.** The merge gap stays small, public ppl is unchanged, and routing is *healthier* than non-DP: the noisy router barely moves from its (non-private) init, which matches the frozen-router ablation (0.73 / 0.73 / 0.94), so there is no creep. The loss is expert-level, not merge-level.

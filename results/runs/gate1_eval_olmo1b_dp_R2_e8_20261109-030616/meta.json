@@ -1,0 +1,18 @@
+{
+  "run_id": "gate1_eval_olmo1b_dp_R2_e8_20261109-030616",
+  "kind": "eval",
+  "releases": [
+    "/opt/repo/releases/train_expert_math_R2_olmo1b_dp_R2_e8_20261109-014318",
+    "/opt/repo/releases/train_expert_code_R2_olmo1b_dp_R2_e8_20261109-022428"
+  ],
+  "base_model": "allenai/OLMo-2-0425-1B",
+  "git_commit": "6ca7253e269e0c67f57283623f045fb562001e1a",
+  "hardware": "1x NVIDIA L40S",
+  "wall_s": 216.18872356414795,
+  "gpu_hours": 0.06005242321226332,
+  "merge": {
+    "top_k": -1,
+    "softmax_mode": "all_then_topk",
+    "renorm": false
+  }
+}
