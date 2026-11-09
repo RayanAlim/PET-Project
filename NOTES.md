@@ -125,6 +125,17 @@ Source: github.com/allenai/FlexOlmo @ main (pushed 2026-04-20). The HF model is 
   - Cost: 0.45 GPU-h per 1B expert (L40S, grad checkpointing, ~4.9k tok/s).
   - Follow-ups queued: fixed b=−2 at 1B, and DP R2 ε=8 at 1B.
 
+## DP results (dev, stand-in data, a-priori hyperparameters: logical batch 256, 2 epochs, Adam lr 1e-3, C=1, c=10, learned b=0)
+- **R2, ε=8** (DP LoRA + DP router, non-private init). Accountant: ε=7.953 at δ=1e-6, σ=0.576, q=0.0128, 157 steps. 0.45 GPU-h per expert on A10G.
+
+  | | merged ppl pub / math / code | in-domain gain vs base | merge gap math / code | merged routing acc pub / math / code |
+  |---|---|---|---|---|
+  | R0 (non-DP, same c/bias) | 15.468 / 6.511 / 4.452 | 6.7% / 9.7% | 0.060 / 0.044 | 0.06 / 0.72 / 0.97 |
+  | **R2 ε=8** | 15.469 / 6.878 / 4.890 | **1.4% / 0.8%** | 0.038 / 0.036 | **0.73 / 0.75 / 0.93** |
+
+  **First RQ1 data point: DP at ε=8 removes most of the expert's utility gain, but does NOT break the merge.** The merge gap stays small, public ppl is unchanged, and routing is *healthier* than non-DP: the noisy router barely moves from its (non-private) init, which matches the frozen-router ablation (0.73 / 0.73 / 0.94), so there is no creep. The loss is expert-level, not merge-level.
+  Caveat: the hyperparameters are untuned a-priori defaults. Utility at ε=8 is likely improvable (more epochs / larger batch, lower LoRA rank, a different lr) by tuning on a public/surrogate domain.
+
 ## bf16 vs fp32 per-sample gradients (DP), 2026-11-09, SmolLM2-135M, L40S
 - Per sample, the joint gradient over all private params under bf16 autocast vs fp32 has **cosine ≥ 0.993** (6 samples) and norm ratio 0.95–1.06, so clip factors change by ≤6%. Joint relative L2 drift is 0.02–0.12.
 - LoRA params: median relative drift 3%.
