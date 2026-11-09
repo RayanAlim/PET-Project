@@ -78,6 +78,15 @@ Source: github.com/allenai/FlexOlmo @ main (pushed 2026-04-20). The HF model is 
   - Merged routing on math tokens is 72% math / 27% code (min layer acc 0.35). On code tokens it is 97% code.
   - **Expert creep:** public tokens go to the experts (public 6%, math 34%, code 60%). Training only on owner data rewards using the expert everywhere, and nothing ever pushes the gate back toward public. The learned bias (projected ≤0) **pins at 0**, because its gradient always points up. The official `min(b,0)` parametrisation has the same failure. Router gaps on *public* held-out data went from −0.16 at init to +0.47 after training.
   - Ppl barely suffers because the LoRA experts are small deltas on the public FFN. But this matters for routing accuracy, for opt-out semantics, for the routing-score MIA, and likely under DP. → Testing **fixed** negative bias variants (−2, midpoint) in dev_suite2.
+- **Dev scale/bias ablations (R0, learned bias):**
+
+  | variant | merged ppl pub / math / code | merge gap math / code | public ppl Δ vs base | merged routing acc pub / math / code |
+  |---|---|---|---|---|
+  | c=10, b=0 | 15.468 / 6.511 / 4.452 | 0.060 / 0.044 | +0.28% | 0.06 / 0.72 / 0.97 |
+  | c=10, midpoint (learned) | 15.465 / 6.506 / 4.454 | 0.056 / 0.045 | +0.26% | 0.09 / 0.76 / 0.97 |
+  | **c=100**, b=0 | 15.478 / 6.537 / 4.429 | 0.087 / 0.023 | +0.34% | **0.64** / 0.78 / 0.95 |
+
+  **Expert creep is governed by router lr relative to the router-init scale.** Adam moves each weight by about lr per step regardless of its magnitude, so a 10× larger init norm means 10× less relative drift. A learned midpoint bias barely helps because it pins at 0 again. → follow-up job: router_lr 1e-4. **Implication for DP:** DP noise adds router drift, so the router lr and init scale must be fixed a priori (on public/surrogate data).
 - **Init-only routing diagnostic** (`scripts/init_sweep.py`, held-out tokens, no training):
   - Balanced top-1 acc at init is **0.84 (math), 0.93 (code)** from the per-layer hidden-mean init alone.
   - Argmax acc is invariant to the scale c (as it must be); c only sets gate sharpness. Mean p(expert) owner/public: c=10 → 0.61/0.46 (math), 0.72/0.41 (code); c=100 → 0.86/0.26, 0.96/0.15.
