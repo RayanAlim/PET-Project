@@ -93,11 +93,14 @@ Source: github.com/allenai/FlexOlmo @ main (pushed 2026-04-20). The HF model is 
   | **c=100, router_lr 1e-4** | 15.468 / 6.593 / 4.424 | 0.133 / **0.016** | +0.27% | 0.72 / 0.74 / 0.94 (gate mass **0.65 / 0.66 / 0.91**) |
   | c=10, **fixed midpoint** bias | 15.468 / 6.505 / 4.459 | 0.055 / 0.050 | +0.28% | 0.15 / 0.81 / 0.96 |
   | c=10, **top-1 training** (official script's top_k=1, no renorm, no LB loss; merge = all experts) | 15.887 / 6.868 / 4.760 | 0.219 / 0.266 | **+3.0%** | 0.01 / 0.94 / 0.91 |
+  | c=10, **LoRA rank 8** (vs 32) | 15.439 / 6.570 / 4.573 | 0.045 / 0.038 | +0.09% | 0.07 / 0.72 / 0.97 |
   | c=10, **frozen router** (init only, never trained) | 15.468 / 6.567 / 4.530 | 0.088 / 0.092 | +0.28% | 0.73 / 0.73 / 0.94 |
 
   **Router lr 1e-4 at c=10 ≈ c=100 at 1e-3**, which confirms the lr/scale explanation of creep. **Gate mass reveals soft routing:** in the merged 3-expert model, public tokens put only 0.37 of their weight on the public expert (uniform = 0.33), and math tokens put 0.43 on the math expert. Top-1 accuracy overstates how decisive routing is. For RQ1 under DP, report both top-1 acc and gate mass.
 
   **Decisive vs soft routing trade-off.** c=100 with lr 1e-4 gives the most decisive routing (mass 0.65 / 0.66 / 0.91) and the best code merge gap (0.016), but the worst math gap (0.133): a third of math-token mass falls back to public, since math overlaps more with web text than code does. Soft routing (c=10, lr 1e-3) spreads mass and does better on math. **This is the RQ1 tension:** decisive routing isolates experts (good for opt-out and for limiting where a private expert acts) but costs utility on domains that overlap public data.
+
+  **Rank 8 keeps most of the gain** (5.8% / 7.2% vs 6.7% / 9.7% at r32) with 4× fewer LoRA params. That is attractive for DP, where the noise norm grows with √(#params). The full-FFN parity run failed on a dtype bug (fp32 FFN copy fed bf16 activations during router init; fixed plus regression test) and was requeued.
 
   **Top-1 training is clearly worse:** standalone public ppl is 17.1 / 19.5. Without renormalisation, top-1 scales the FFN output by p<1, which breaks the identity at init, and training then distorts the public path. This supports our all-experts-softmax default (= the released HF config).
 
