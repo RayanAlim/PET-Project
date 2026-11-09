@@ -1,0 +1,18 @@
+{
+  "run_id": "gate1_eval_dev_frozenrouter_20261109-003930",
+  "kind": "eval",
+  "releases": [
+    "/opt/repo/releases/train_expert_math_R0_dev_frozenrouter_20261109-000916",
+    "/opt/repo/releases/train_expert_code_R0_dev_frozenrouter_20261109-002420"
+  ],
+  "base_model": "HuggingFaceTB/SmolLM2-135M",
+  "git_commit": "89bd4569697e62e00a1231456846a7f9c45480e1-dirty",
+  "hardware": "1x NVIDIA L4",
+  "wall_s": 92.78151226043701,
+  "gpu_hours": 0.025772642294565835,
+  "merge": {
+    "top_k": -1,
+    "softmax_mode": "all_then_topk",
+    "renorm": false
+  }
+}
