@@ -141,6 +141,8 @@ Source: github.com/allenai/FlexOlmo @ main (pushed 2026-04-20). The HF model is 
 
   R1: the non-private router moves ~9× more than the DP router (update L2 norm 9.8 vs 1.1) and starts to creep (public routing 0.53). **In R1 the unprotected router is the component that adapts most to owner data**, i.e. exactly the channel R1 isolates for Track 2's routing-score MIA.
 
+  - DP sensitivity (exploratory, stand-in data, R2 ε=8, math only). **LoRA rank 8:** standalone math 6.882 vs rank 32 at 6.840. Fewer params (smaller noise norm) does **not** help here.
+
   **First RQ1 data point: DP at ε=8 removes most of the expert's utility gain, but does NOT break the merge.** The merge gap stays small, public ppl is unchanged, and routing is *healthier* than non-DP: the noisy router barely moves from its (non-private) init, which matches the frozen-router ablation (0.73 / 0.73 / 0.94), so there is no creep. The loss is expert-level, not merge-level.
   Caveat: the hyperparameters are untuned a-priori defaults. Utility at ε=8 is likely improvable (more epochs / larger batch, lower LoRA rank, a different lr) by tuning on a public/surrogate domain.
 

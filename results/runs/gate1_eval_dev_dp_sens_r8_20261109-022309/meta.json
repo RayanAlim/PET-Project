@@ -1,0 +1,17 @@
+{
+  "run_id": "gate1_eval_dev_dp_sens_r8_20261109-022309",
+  "kind": "eval",
+  "releases": [
+    "/opt/repo/releases/train_expert_math_R2_dev_dp_sens_r8_20261109-014938"
+  ],
+  "base_model": "HuggingFaceTB/SmolLM2-135M",
+  "git_commit": "c1de7506b3c01140cb4a6629ef8f73b7f1f3aaef-dirty",
+  "hardware": "1x NVIDIA L4",
+  "wall_s": 34.264901876449585,
+  "gpu_hours": 0.009518028299013773,
+  "merge": {
+    "top_k": -1,
+    "softmax_mode": "all_then_topk",
+    "renorm": false
+  }
+}
