@@ -46,6 +46,7 @@ class ExpertFFN(nn.Module):
     def __init__(self, base_mlp: nn.Module, lora: LoraCfg):
         super().__init__()
         self.act_fn = base_mlp.act_fn
+        self.full_ffn = lora.full_ffn
         for name in PROJS:
             base = getattr(base_mlp, name)
             if lora.full_ffn:
@@ -59,6 +60,9 @@ class ExpertFFN(nn.Module):
                 setattr(self, name, base)
 
     def forward(self, x):
+        if self.full_ffn:  # trainable fp32 copy: match its dtype (bf16 activations arrive when autocast is off)
+            h = x.to(self.gate_proj.weight.dtype)
+            return self.down_proj(self.act_fn(self.gate_proj(h)) * self.up_proj(h)).to(x.dtype)
         return self.down_proj(self.act_fn(self.gate_proj(x)) * self.up_proj(x))
 
 

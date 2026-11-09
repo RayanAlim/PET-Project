@@ -171,3 +171,14 @@ def test_router_init_scaling():
         gp = (mm.routers[0].weight[0] - mm.router_pub.weight[0]) @ mu_pub[l] + b[l]
         gi = (mm.routers[0].weight[0] - mm.router_pub.weight[0]) @ mu_i[l] + b[l]
         assert torch.allclose(gp, -gi, atol=1e-4) and gi > 0
+
+
+@pytest.mark.parametrize("full_ffn", [False, True])
+def test_bf16_base_forward(full_ffn):
+    """bf16 base weights + fp32 trainable params, no autocast (router-init path) must run (regression)."""
+    base = make_model("tiny-olmo2").to(torch.bfloat16)
+    m = upcycle(base, ["public", "a"], LoraCfg(rank=4, alpha=8, full_ffn=full_ffn), GatingCfg(top_k=-1))
+    ids, attn = rand_batch(base.config.vocab_size)
+    with torch.no_grad():
+        out = m(input_ids=ids, attention_mask=attn).logits
+    assert torch.isfinite(out.float()).all()
