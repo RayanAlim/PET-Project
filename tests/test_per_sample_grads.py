@@ -153,3 +153,5 @@ def test_bf16_grad_sample_drift():
     json.dump(diag, open("results/bf16_drift.json", "w"), indent=1)
     print("BF16DIAG", json.dumps({k: (v if not isinstance(v, list) else [round(x, 4) for x in v]) for k, v in diag.items()}))
     assert max(joint_rel) < 0.1 and min(joint_cos) > 0.99, f"bf16 per-sample grads drift: {diag}"
+
+
