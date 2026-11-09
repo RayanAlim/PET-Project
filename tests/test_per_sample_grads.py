@@ -155,3 +155,32 @@ def test_bf16_grad_sample_drift():
     assert max(joint_rel) < 0.1 and min(joint_cos) > 0.99, f"bf16 per-sample grads drift: {diag}"
 
 
+
+
+@pytest.mark.xfail(strict=True, reason="Opacus hooks + HF gradient checkpointing: grad_sample is None. DP mode forbids checkpointing.")
+@pytest.mark.parametrize("kind", ["tiny-olmo2"])
+def test_per_sample_grads_with_grad_checkpointing(kind):
+    """Gradient checkpointing recomputes forwards; Opacus grad_samples are NOT produced (verified: xfail strict)."""
+    torch.manual_seed(0)
+    m = setup_model(kind)
+    ids, attn = ragged_batch(m.config.vocab_size)
+    ref = reference_grads(m, ids, attn)
+    m.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+    m.train()
+    gsm = GradSampleModule(m, loss_reduction="mean")
+    loss = per_sequence_loss(gsm(input_ids=ids, attention_mask=attn).logits, ids, attn).mean()
+    loss.backward()
+    for n, p in trainable_named_parameters(m):
+        gs = p.grad_sample
+        assert gs is not None and gs.shape[0] == ids.shape[0], f"{n}: {None if gs is None else gs.shape}"
+        for j in range(ids.shape[0]):
+            r = ref[j][n]
+            assert torch.allclose(gs[j], r, rtol=1e-3, atol=1e-6 + 1e-3 * r.abs().max().item()), n
+    gsm._close()
+
+
+def test_dp_refuses_grad_checkpointing():
+    from flexdp.train.dp import train_dp
+    with pytest.raises(ValueError, match="checkpointing"):
+        train_dp({"dp": {"logical_batch": 4, "noise_multiplier": 1.0}, "train": {"lr": 1e-3, "grad_checkpointing": True}},
+                 None, [0] * 8, 0, [], [], None, None, {}, "cpu", False, 0.0)
