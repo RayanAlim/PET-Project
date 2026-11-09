@@ -15,7 +15,7 @@ from flexdp.train.losses import token_nll_sum
 def eval_domain(model, ds, pad_id, batch_size=8, expected_expert=None, device="cpu", amp=False):
     model.eval()
     is_moe = len(moe_modules(model)) > 0
-    nll, cnt, dist = 0.0, 0.0, None
+    nll, cnt, dist, mass = 0.0, 0.0, None, None
     for ids, attn in batches(ds, batch_size, pad_id):
         ids, attn = ids.to(device), attn.to(device)
         with torch.autocast(device_type="cuda", dtype=torch.bfloat16, enabled=amp):
@@ -29,6 +29,9 @@ def eval_domain(model, ds, pad_id, batch_size=8, expected_expert=None, device="c
                 oh = torch.nn.functional.one_hot(top1, E).float() * m.unsqueeze(-1)
                 d = oh.sum((1, 2)).cpu()  # [L,E]
                 dist = d if dist is None else dist + d
+                gw = torch.stack([mm.gate_weights(rl[l]) for l, mm in enumerate(moe_modules(model))])  # [L,B,T,E]
+                gm = (gw * attn.bool().unsqueeze(0).unsqueeze(-1)).sum((1, 2)).cpu()  # [L,E]
+                mass = gm if mass is None else mass + gm
             else:
                 out = model(input_ids=ids, attention_mask=attn)
         s, c = token_nll_sum(out.logits, ids, attn)
@@ -37,10 +40,13 @@ def eval_domain(model, ds, pad_id, batch_size=8, expected_expert=None, device="c
     if dist is not None:
         dist = dist / dist.sum(-1, keepdim=True)
         res["routing_dist"] = dist.tolist()  # [L][E]
+        mass = mass / mass.sum(-1, keepdim=True)  # gate weights sum to 1 per token (all-expert softmax) => per-token mean
+        res["gate_mass"] = mass.tolist()  # [L][E] mean gate weight per expert
         if expected_expert is not None:
             acc = dist[:, expected_expert]
             res["routing_acc_per_layer"] = acc.tolist()
             res["routing_acc_mean"] = acc.mean().item()
+            res["gate_mass_mean"] = mass[:, expected_expert].mean().item()
     return res
 
 

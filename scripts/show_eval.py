@@ -9,7 +9,7 @@ for f in sorted(glob.glob(pat)):
     doms = list(r["base"].keys())
     print(f"{'model':22s} " + " ".join(f"{d:>9s}" for d in doms) + "   routing_acc(top1 correct, per domain)")
     for m in r:
-        accs = " ".join(f"{d}={r[m][d].get('routing_acc_mean', float('nan')):.2f}" for d in doms if 'routing_acc_mean' in r[m][d])
+        accs = " ".join(f"{d}={r[m][d].get('routing_acc_mean', float('nan')):.2f}" + (f"(mass {r[m][d]['gate_mass_mean']:.2f})" if 'gate_mass_mean' in r[m][d] else "") for d in doms if 'routing_acc_mean' in r[m][d])
         print(f"{m:22s} " + " ".join(f"{r[m][d]['ppl']:9.3f}" for d in doms) + "   " + accs)
     if "merge_gap" in s:
         print("merge_gap:", {k: round(v, 3) for k, v in s["merge_gap"].items()},
