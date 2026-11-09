@@ -23,3 +23,11 @@ gate1_eval_dev_frozenrouter_20261109-003930,2026-11-09,1,R0,,base,,HuggingFaceTB
 gate1_eval_dev_frozenrouter_20261109-003930,2026-11-09,1,R0,math,standalone,,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.0258,15.4968,6.4786,5.0211,0.8246,,,gate1_eval; standin data
 gate1_eval_dev_frozenrouter_20261109-003930,2026-11-09,1,R0,code,standalone,,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.0258,15.4887,7.1049,4.4386,0.9201,,,gate1_eval; standin data
 gate1_eval_dev_frozenrouter_20261109-003930,2026-11-09,1,R0,math+code,merged,math+code,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.0258,15.4682,6.5667,4.5305,0.8003,0.0881,0.0918,gate1_eval; standin data
+gate1_eval_dev_c10_rlr1e-4_20261109-004646,2026-11-09,1,R0,,base,,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.009,15.426,6.9781,4.9282,,,,gate1_eval; standin data
+gate1_eval_dev_c10_rlr1e-4_20261109-004646,2026-11-09,1,R0,math,standalone,,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.009,15.4982,6.4725,5.0251,0.7949,,,gate1_eval; standin data
+gate1_eval_dev_c10_rlr1e-4_20261109-004646,2026-11-09,1,R0,code,standalone,,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.009,15.4906,7.1065,4.4301,0.8741,,,gate1_eval; standin data
+gate1_eval_dev_c10_rlr1e-4_20261109-004646,2026-11-09,1,R0,math+code,merged,math+code,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.009,15.4678,6.5541,4.511,0.7777,0.0816,0.0809,gate1_eval; standin data
+gate1_eval_dev_fixed_mid_20261109-004536,2026-11-09,1,R0,,base,,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.0212,15.4252,6.978,4.9281,,,,gate1_eval; standin data
+gate1_eval_dev_fixed_mid_20261109-004536,2026-11-09,1,R0,math,standalone,,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.0212,15.5097,6.4503,5.0291,0.6099,,,gate1_eval; standin data
+gate1_eval_dev_fixed_mid_20261109-004536,2026-11-09,1,R0,code,standalone,,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.0212,15.494,7.116,4.4088,0.6689,,,gate1_eval; standin data
+gate1_eval_dev_fixed_mid_20261109-004536,2026-11-09,1,R0,math+code,merged,math+code,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.0212,15.4681,6.5049,4.4592,0.6421,0.0545,0.0504,gate1_eval; standin data

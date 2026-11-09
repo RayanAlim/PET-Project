@@ -89,7 +89,11 @@ Source: github.com/allenai/FlexOlmo @ main (pushed 2026-04-20). The HF model is 
 
   | c=10, **fixed b=−2** (bias not trained) | 15.469 / 6.506 / 4.475 | **0.032** / 0.047 | +0.28% | **0.96** / 0.27 / 0.76 |
 
+  | c=10, router_lr **1e-4** (vs 1e-3) | 15.468 / 6.554 / 4.511 | 0.082 / 0.081 | +0.27% | 0.60 / 0.78 / 0.96 (gate mass 0.37 / 0.43 / 0.57) |
+  | c=10, **fixed midpoint** bias | 15.468 / 6.505 / 4.459 | 0.055 / 0.050 | +0.28% | 0.15 / 0.81 / 0.96 |
   | c=10, **frozen router** (init only, never trained) | 15.468 / 6.567 / 4.530 | 0.088 / 0.092 | +0.28% | 0.73 / 0.73 / 0.94 |
+
+  **Router lr 1e-4 at c=10 ≈ c=100 at 1e-3**, which confirms the lr/scale explanation of creep. **Gate mass reveals soft routing:** in the merged 3-expert model, public tokens put only 0.37 of their weight on the public expert (uniform = 0.33), and math tokens put 0.43 on the math expert. Top-1 accuracy overstates how decisive routing is. For RQ1 under DP, report both top-1 acc and gate mass.
 
   **The init alone yields a working merge** (frozen router): the gap is larger than with a trained router, but in-domain gains are still 5.9% / 8.1%. For DP this means router *training* can be dropped (no privacy cost beyond the init) at a modest utility loss. That is a candidate "minimal recipe" component.
 
