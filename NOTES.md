@@ -82,6 +82,7 @@ Source: github.com/allenai/FlexOlmo @ main (pushed 2026-04-20). The HF model is 
 
   | variant | merged ppl pub / math / code | merge gap math / code | public ppl Δ vs base | merged routing acc pub / math / code |
   |---|---|---|---|---|
+  | c=1, b=0 | 15.473 / 6.513 / 4.461 | 0.063 / 0.053 | +0.31% | 0.01 / 0.66 / 0.97 |
   | c=10, b=0 | 15.468 / 6.511 / 4.452 | 0.060 / 0.044 | +0.28% | 0.06 / 0.72 / 0.97 |
   | c=10, midpoint (learned) | 15.465 / 6.506 / 4.454 | 0.056 / 0.045 | +0.26% | 0.09 / 0.76 / 0.97 |
   | **c=100**, b=0 | 15.478 / 6.537 / 4.429 | 0.087 / 0.023 | +0.34% | **0.64** / 0.78 / 0.95 |
