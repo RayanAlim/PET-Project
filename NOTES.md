@@ -141,6 +141,13 @@ Source: github.com/allenai/FlexOlmo @ main (pushed 2026-04-20). The HF model is 
 
   R1: the non-private router moves ~9× more than the DP router (update L2 norm 9.8 vs 1.1) and starts to creep (public routing 0.53). **In R1 the unprotected router is the component that adapts most to owner data**, i.e. exactly the channel R1 isolates for Track 2's routing-score MIA.
 
+  | **R3-ref ε=8 total** (DP init + DP LoRA + DP router; complete, no router tuning), math only | standalone math **6.842** (R2: 6.840) | 1.9% | – | standalone pub 0.73 / math 0.90 (R2: 0.75 / 0.90) |
+
+  **The complete recipe costs ≈ nothing over R2 at ε=8.**
+  - DP init (reference mechanism): centred on public μ_pub, jointly clipped across layers at C = 7.17 (the 90th percentile of *public* docs' centred norms; 77% of owner docs got clipped), Poisson q=0.05 (1,002 docs sampled), σ_init = 2.10 (ε_init alone = 0.4 at δ=1e-6).
+  - It keeps about 80% of the non-private init separation: router gap owner/public +0.417 / −0.132 vs +0.505 / −0.162.
+  - Under RDP composition the init costs effectively zero at the DP-SGD level: σ_SGD = 0.5759 with or without the init.
+  - For Track 3: centring on the public mean plus joint clipping make a cheap, effective DP router init. The 5% budget share can probably go lower.
   - DP sensitivity (exploratory, stand-in data, R2 ε=8, math only). **LoRA rank 8:** standalone math 6.882 vs rank 32 at 6.840. Fewer params (smaller noise norm) does **not** help here.
 
   **First RQ1 data point: DP at ε=8 removes most of the expert's utility gain, but does NOT break the merge.** The merge gap stays small, public ppl is unchanged, and routing is *healthier* than non-DP: the noisy router barely moves from its (non-private) init, which matches the frozen-router ablation (0.73 / 0.73 / 0.94), so there is no creep. The loss is expert-level, not merge-level.

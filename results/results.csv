@@ -59,3 +59,5 @@ gate1_eval_olmo1b_c10_mid_20261109-021159,2026-11-09,1,R0,code,standalone,,allen
 gate1_eval_olmo1b_c10_mid_20261109-021159,2026-11-09,1,R0,math+code,merged,math+code,allenai/OLMo-2-0425-1B,inf,,,0,,0.0599,11.2312,5.597,4.2126,0.4963,0.0326,0.0266,gate1_eval; standin data
 gate1_eval_dev_dp_sens_r8_20261109-022309,2026-11-09,1,R2,,base,,HuggingFaceTB/SmolLM2-135M,7.952689856653952,,,0,,0.0095,15.4252,6.9758,4.9279,,,,gate1_eval; standin data
 gate1_eval_dev_dp_sens_r8_20261109-022309,2026-11-09,1,R2,math,standalone,,HuggingFaceTB/SmolLM2-135M,7.952689856653952,,,0,,0.0095,15.4577,6.882,4.9678,0.8282,,,gate1_eval; standin data
+gate1_eval_dev_dp_R3ref_e8_20261109-023707,2026-11-09,1,R3,,base,,HuggingFaceTB/SmolLM2-135M,7.952717173278459,,,0,,0.0082,15.4252,6.978,4.9281,,,,gate1_eval; standin data
+gate1_eval_dev_dp_R3ref_e8_20261109-023707,2026-11-09,1,R3,math,standalone,,HuggingFaceTB/SmolLM2-135M,7.952717173278459,,,0,,0.0082,15.4812,6.8416,4.9784,0.8168,,,gate1_eval; standin data
