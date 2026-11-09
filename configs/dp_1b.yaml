@@ -1,0 +1,7 @@
+# DP-SGD at 1B. A priori hyperparameters (same policy as dp_dev.yaml). No gradient checkpointing (Opacus incompatible).
+_base: gate1_1b.yaml
+tag: olmo1b_dp
+recipe: R2
+dp: {enabled: true, target_eps: 8.0, delta: null, max_grad_norm: 1.0, logical_batch: 256, physical_batch: 4}
+train: {epochs: 2, lr: 1.0e-3, router_lr: 1.0e-3, log_every: 5, warmup_frac: 0.05, grad_checkpointing: false, eval_batch_size: 8}
+hyperparam_source: "a priori (Li et al. 2022 defaults); not tuned on owner data"

@@ -111,7 +111,19 @@ Source: github.com/allenai/FlexOlmo @ main (pushed 2026-04-20). The HF model is 
   - Argmax acc is invariant to the scale c (as it must be); c only sets gate sharpness. Mean p(expert) owner/public: c=10 → 0.61/0.46 (math), 0.72/0.41 (code); c=100 → 0.86/0.26, 0.96/0.15.
   - The midpoint bias trades owner recall for public precision (math: 0.89/0.80 → 0.77/0.92) with the same balanced acc.
   - cos(μ_math, μ_pub) per layer is 0.74–0.98; cos(μ_code, μ_pub) is 0.54–0.93.
-- Gate 1 (1B): …
+- **Gate 1 (1B, OLMo-2-0425-1B, stand-in, R0, c=10, learned b=0, seq 1024, 10k docs/owner ≈ 7.9M tokens), 2026-11-09 01:14 UTC. PASS on perplexity; routing caveat (stronger than on dev).**
+
+  | model | public | math | code | top-1 routing acc |
+  |---|---|---|---|---|
+  | base | 11.219 | 5.971 | 4.523 | – |
+  | standalone math / code | 11.278 / 11.251 | **5.565** / 6.044 | 4.597 / **4.185** | math 0.73, code 0.99 |
+  | merged | 11.226 (+0.07%) | **5.608** (−6.1%) | **4.206** (−7.0%) | pub 0.09, math 0.31, code 0.98 |
+
+  - Merge gap: math 0.043 (0.8%), code 0.021 (0.5%).
+  - **Cross-expert creep:** the code expert takes over. Merged routing on public is pub/math/code = 0.09/0.24/0.67, and on math it is 0.08/0.31/0.61. The code expert's router gap on public data went from −0.31 at init to +0.83.
+  - Despite that, merged math ppl is within 0.8% of standalone: the code-LoRA barely hurts math text.
+  - Cost: 0.45 GPU-h per 1B expert (L40S, grad checkpointing, ~4.9k tok/s).
+  - Follow-ups queued: fixed b=−2 at 1B, and DP R2 ε=8 at 1B.
 
 ## Interface change proposals
 1. `public_routers/<slug>.safetensors`: add `layers.{l}.input_sqnorm` [1] (E_public‖x_ℓ‖², the public router-scale constant) and safetensors metadata `router_init_scale`. This is additive, and readers that ignore it are unaffected.
