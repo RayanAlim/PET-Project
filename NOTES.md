@@ -125,6 +125,14 @@ Source: github.com/allenai/FlexOlmo @ main (pushed 2026-04-20). The HF model is 
   - Cost: 0.45 GPU-h per 1B expert (L40S, grad checkpointing, ~4.9k tok/s).
   - Follow-ups queued: fixed b=−2 at 1B, and DP R2 ε=8 at 1B.
 
+## bf16 vs fp32 per-sample gradients (DP), 2026-11-09, SmolLM2-135M, L40S
+- Per sample, the joint gradient over all private params under bf16 autocast vs fp32 has **cosine ≥ 0.993** (6 samples) and norm ratio 0.95–1.06, so clip factors change by ≤6%. Joint relative L2 drift is 0.02–0.12.
+- LoRA params: median relative drift 3%.
+- **Router params: median relative drift 25%, max 70% (weight) / 130% (bias).** The router gradient depends on M_i(x) − M_pub(x), a small difference of two bf16 outputs (cancellation).
+- **The privacy guarantee is unaffected.** Clipping bounds each sample's contribution regardless of numerical error, and no op mixes samples. That is the property verified exactly in fp32 on the same code path (`test_opacus_per_sample_grads_match`). This is a utility issue only, and it is small next to the DP noise: at ε=8 the noise norm is about 5× the clipped-signal norm.
+- **Decision:** keep bf16 autocast for DP runs. Fallback if router utility matters: compute the MoE combination as y = M_pub(x) + Σ_i w_i·(M_i(x) − M_pub(x)) with the LoRA delta path in fp32, or run DP in fp32 (≈2× cost).
+- The test criterion is now joint cosine > 0.99 and norm ratio within ±10% (`test_bf16_grad_sample_drift`).
+
 ## Interface change proposals
 1. `public_routers/<slug>.safetensors`: add `layers.{l}.input_sqnorm` [1] (E_public‖x_ℓ‖², the public router-scale constant) and safetensors metadata `router_init_scale`. This is additive, and readers that ignore it are unaffected.
 2. `meta.json`: add `gating.renorm`, `gating.bias_max`, `lora.full_ffn`, `mode` (moe|dense) and `data.standin`. All additive.
