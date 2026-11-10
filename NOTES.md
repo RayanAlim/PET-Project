@@ -170,7 +170,7 @@ Source: github.com/allenai/FlexOlmo @ main (pushed 2026-04-20). The HF model is 
 - **Router params: median relative drift 25%, max 70% (weight) / 130% (bias).** The router gradient depends on M_i(x) − M_pub(x), a small difference of two bf16 outputs (cancellation).
 - **The privacy guarantee is unaffected.** Clipping bounds each sample's contribution regardless of numerical error, and no op mixes samples. That is the property verified exactly in fp32 on the same code path (`test_opacus_per_sample_grads_match`). This is a utility issue only, and it is small next to the DP noise: at ε=8 the noise norm is about 5× the clipped-signal norm.
 - **Decision:** keep bf16 autocast for DP runs. Fallback if router utility matters: compute the MoE combination as y = M_pub(x) + Σ_i w_i·(M_i(x) − M_pub(x)) with the LoRA delta path in fp32, or run DP in fp32 (≈2× cost).
-- The test criterion is now joint cosine > 0.99 and norm ratio within ±10% (`test_bf16_grad_sample_drift`).
+- The test criterion is now joint cosine > 0.99 and norm ratio within ±10% (`test_bf16_grad_sample_drift`). **It passes on an L40S** (2026-11-10, job flexdp-rerun-1b-fixed-1110-2x).
 
 ## Interface change proposals
 0. **The public router must be built ONCE and distributed as a fixed artifact, never rebuilt per job.** Rebuilding it from the same docs and seed on different GPUs (A10G vs L4, bf16) gave relative differences of ~1e-4. That is harmless for utility, but it breaks bit-exact merge consistency, and owners must train against the identical r_pub. So far every merge paired releases with the router from their own job; the post-suspension reruns ship the original file explicitly. Proposal: add `public_router_sha256` to `meta.json`, and have `load_merged` assert that it matches.
