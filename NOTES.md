@@ -130,7 +130,9 @@ Source: github.com/allenai/FlexOlmo @ main (pushed 2026-04-20). The HF model is 
   - Despite that, merged math ppl is within 0.8% of standalone: the code-LoRA barely hurts math text.
   - Cost: 0.45 GPU-h per 1B expert (L40S, grad checkpointing, ~4.9k tok/s).
   - **1B learned midpoint bias:** merged ppl 11.231 / 5.597 / 4.213 (gain 6.3% / 6.9%), merge gap 0.033 / 0.027, public +0.11%, routing pub 0.11 / math 0.41 / code 0.97. A slight improvement in math routing, but creep is essentially unchanged (as on dev: the learned bias pins at 0).
-  - Follow-ups running: fixed b=−2 at 1B, and DP R2 ε=8 at 1B.
+  - **1B fixed b=−2** (rerun 2026-11-10 after the suspension): merged ppl 11.233 / 5.625 / 4.203, gain 5.8% / 7.1%, merge gap 0.046 / 0.014, public +0.13%. Routing pub **0.81** / math 0.21 / code 0.92 (gate mass 0.54 / 0.29 / 0.76).
+    **The creep fix replicates at 1B with no utility cost** (public routing 0.09 → 0.81). As on dev, math's top-1 share drops while its ppl gain holds.
+  - DP R2 ε=8 at 1B: see the DP section.
 
 ## DP results (dev, stand-in data, a-priori hyperparameters: logical batch 256, 2 epochs, Adam lr 1e-3, C=1, c=10, learned b=0)
 - **R2, ε=8** (DP LoRA + DP router, non-private init). Accountant: ε=7.953 at δ=1e-6, σ=0.576, q=0.0128, 157 steps. 0.45 GPU-h per expert on A10G.
