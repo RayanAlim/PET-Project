@@ -87,7 +87,7 @@ def build_two_expert_model(cfg, dev, dtype, tok, pad, train_ds):
     pmeta = read_public_router_meta(pub_path)
     scale = float(pmeta.get("router_init_scale", ri.get("scale", 1.0)))
     scales = scale / sq
-    info = {"public_router": pub_path, "router_init_scale": scale}
+    info = {"public_router": pub_path, "router_init_scale": scale, "public_router_sha256": file_sha256(pub_path)}
     if ri.get("method", "public_hidden_mean") == "public_hidden_mean":
         # S_i: n_docs owner TRAIN docs (non-private in R0-R2; Track 3's dp_router_vectors replaces this in R3)
         rng = random.Random(ri.get("seed", 0))

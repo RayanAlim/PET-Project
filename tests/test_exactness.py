@@ -182,3 +182,17 @@ def test_bf16_base_forward(full_ffn):
     with torch.no_grad():
         out = m(input_ids=ids, attention_mask=attn).logits
     assert torch.isfinite(out.float()).all()
+
+
+def test_merge_refuses_mismatched_public_router(tmp_path):
+    base = make_model("tiny-olmo2")
+    m = train_few_steps(two_expert(base, "math", 0), slot=1, steps=1)
+    pub = str(tmp_path / "pub.safetensors"); dump_public_router(m, pub)
+    rel = release_expert(m, 1, str(tmp_path / "rel"), {"owner": "math", "lora": {"rank": 8, "alpha": 16},
+                                                       "router_init": {"public_router_sha256": "0" * 64}})
+    with pytest.raises(ValueError, match="public router"):
+        load_merged(None, pub, [rel], base_model=copy.deepcopy(base))
+    from flexdp.data.loaders import file_sha256
+    rel2 = release_expert(m, 1, str(tmp_path / "rel2"), {"owner": "math", "lora": {"rank": 8, "alpha": 16},
+                                                         "router_init": {"public_router_sha256": file_sha256(pub)}})
+    load_merged(None, pub, [rel2], base_model=copy.deepcopy(base))  # matching hash: fine

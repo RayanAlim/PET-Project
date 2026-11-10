@@ -55,12 +55,26 @@ def attach_releases(model, public_router_path: Optional[str], release_dirs: Sequ
     return model
 
 
+def check_public_router(public_router_path, metas, release_dirs):
+    """Every release must have been trained against the identical public router (bit-exact)."""
+    from flexdp.data.loaders import file_sha256
+    if public_router_path is None:
+        return
+    have = file_sha256(public_router_path)
+    for m, d in zip(metas, release_dirs):
+        want = (m.get("router_init") or {}).get("public_router_sha256")
+        if want is not None and want != have:
+            raise ValueError(f"release {d} was trained against public router sha256 {want[:12]}..., "
+                             f"but {public_router_path} has {have[:12]}...; merge would not be consistent")
+
+
 def load_merged(base_model_id: str, public_router_path: str, release_dirs: List[str], top_k: int = -1,
                 softmax_mode: str = "all_then_topk", renorm: bool = False, dtype=torch.float32,
                 device="cpu", base_model=None, revision=None):
     """Returns an HF causal LM with (len(release_dirs)+1)-expert FlexMoEFFN layers, all frozen.
     Router-logit capture: `with flexdp.eval.hooks.capture_router_logits(model) as cap: ...`."""
     metas = [read_meta(d) for d in release_dirs]
+    check_public_router(public_router_path, metas, release_dirs)
     names = ["public"] + [m.get("owner", f"expert{i+1}") for i, m in enumerate(metas)]
     model = base_model if base_model is not None else load_base(base_model_id, dtype, device, revision)
     gating = GatingCfg(top_k=top_k, softmax_mode=softmax_mode, renorm=renorm, bias_mode="fixed")
