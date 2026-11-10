@@ -1,0 +1,7 @@
+run_id,date,track,recipe,owner,model_kind,merged_with,base_model,eps,delta,eps_total_per_owner,seed,tokens,gpu_hours,ppl_public,ppl_math,ppl_code,routing_acc_mean,merge_gap_math,merge_gap_code,notes
+gate1_eval_dev_dp_R2_e1_rerun,2026-11-10,1,R2,,base,,HuggingFaceTB/SmolLM2-135M,0.9909327485222899,,,0,,0.0216,15.4252,6.978,4.9281,,,,eval; standin data
+gate1_eval_dev_dp_R2_e1_rerun,2026-11-10,1,R2,math,standalone,,HuggingFaceTB/SmolLM2-135M,0.9909327485222899,,,0,,0.0216,15.4549,6.9015,4.957,0.8319,,,eval; standin data
+gate1_eval_dev_dp_R2_e1_rerun,2026-11-10,1,R2,code,standalone,,HuggingFaceTB/SmolLM2-135M,0.9909327485222899,,,0,,0.0216,15.4782,7.0013,4.8748,0.9229,,,eval; standin data
+gate1_eval_dev_dp_R2_e1_rerun,2026-11-10,1,R2,math+code,merged,math+code,HuggingFaceTB/SmolLM2-135M,0.9909327485222899,,,0,,0.0216,15.4673,6.9321,4.895,0.8054,0.0305,0.0202,eval; standin data
+gate1_eval_dev_dp_sens_ep4_rerun,2026-11-10,1,R2,,base,,HuggingFaceTB/SmolLM2-135M,7.944364387490384,,,0,,0.0085,15.4252,6.978,4.9281,,,,eval; standin data
+gate1_eval_dev_dp_sens_ep4_rerun,2026-11-10,1,R2,math,standalone,,HuggingFaceTB/SmolLM2-135M,7.944364387490384,,,0,,0.0085,15.5091,6.793,4.991,0.812,,,eval; standin data

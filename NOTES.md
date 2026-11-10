@@ -156,6 +156,9 @@ Source: github.com/allenai/FlexOlmo @ main (pushed 2026-04-20). The HF model is 
   - Merge gap 0.014 / 0.011, public +0.07%. Routing pub 0.53 / math 0.41 / code 0.97 (gate mass 0.39 / 0.37 / 0.51).
   - **The merge doesn't break, but at these a-priori settings the DP expert learns ~nothing at 1B.** Likely cause: too few DP steps / too little data per step (79 steps over 10k docs). DP-SGD is data- and step-hungry.
   - Next: decide the knob from the dev sensitivity runs (more epochs vs larger batch) and use the full 20k docs.
+- **R2 ε=1** (rerun after the suspension: math expert from the original job, code expert retrained 2026-11-10 against the *same* public router, sha256 1fb8531d02be; accountant ε=0.991, σ=1.291, 157 steps): merged ppl 15.467 / 6.932 / 4.895, **gain 0.7% / 0.7%**, merge gap 0.031 / 0.020, public +0.27%, routing pub 0.75 / math 0.73 / code 0.94 (gate mass 0.39 / 0.40 / 0.52).
+  **Across ε ∈ {∞, 8, 1} on dev, the merge gap and routing never degrade. DP's cost is entirely in the experts' gain (6.7 → 1.4 → 0.7% for math).**
+  - DP sensitivity: **4 epochs** (313 steps vs 157, ε=8): standalone math 6.793 vs 6.840, so more DP steps help modestly.
   - DP sensitivity (exploratory, stand-in data, R2 ε=8, math only). **LoRA rank 8:** standalone math 6.882 vs rank 32 at 6.840. Fewer params (smaller noise norm) does **not** help here.
 
   **First RQ1 data point: DP at ε=8 removes most of the expert's utility gain, but does NOT break the merge.** The merge gap stays small, public ppl is unchanged, and routing is *healthier* than non-DP: the noisy router barely moves from its (non-private) init, which matches the frozen-router ablation (0.73 / 0.73 / 0.94), so there is no creep. The loss is expert-level, not merge-level.
