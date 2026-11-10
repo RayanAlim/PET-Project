@@ -19,8 +19,11 @@ def sess():
     return boto3.Session(profile_name="10k", region_name="us-east-1")
 
 
-def code_tar():
+def code_tar(include=()):
     files = subprocess.check_output(["git", "-C", ROOT, "ls-files"], text=True).split()
+    for inc in include:  # extra local artifacts (e.g. saved releases), shipped at the same relative path
+        full = os.path.join(ROOT, inc)
+        files += [os.path.relpath(os.path.join(dp, f), ROOT) for dp, _, fs in os.walk(full) for f in fs] if os.path.isdir(full) else [inc]
     files += [os.path.relpath(os.path.join(dp, f), ROOT) for dp, _, fs in os.walk(os.path.join(ROOT, "public_routers")) for f in fs]
     files = [f for f in files if not f.startswith(("reference/", "results/")) and os.path.exists(os.path.join(ROOT, f))]
     buf = io.BytesIO()
@@ -67,6 +70,7 @@ def main():
     ap.add_argument("--max-hours", type=float, default=2.0)
     ap.add_argument("--name", default=None)
     ap.add_argument("--wait", action="store_true")
+    ap.add_argument("--include", nargs="*", default=[], help="extra paths (relative to repo) to ship in the code tarball")
     a = ap.parse_args()
     s = sess(); s3 = s.client("s3"); sm = s.client("sagemaker")
     name = a.name or f"flexdp-{os.path.splitext(a.job)[0].replace('_', '-')}-{time.strftime('%m%d-%H%M%S')}"
@@ -74,7 +78,7 @@ def main():
     commit = subprocess.check_output(["git", "-C", ROOT, "rev-parse", "HEAD"], text=True).strip()
     dirty = subprocess.call(["git", "-C", ROOT, "diff", "--quiet", "HEAD"]) != 0
     code_key = f"runs/{name}/code/code.tar.gz"
-    blob = code_tar()
+    blob = code_tar(a.include)
     preflight(blob, a.job)
     s3.put_object(Bucket=BUCKET, Key=code_key, Body=blob)
     dt = data_tar_path(); dkey = f"data/{sha(dt)}/data.tar"
