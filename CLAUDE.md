@@ -16,7 +16,7 @@ You are the implementation agent for **Track 1** of a three-person course resear
 - Tag everything `Project=flexdp-track1`. Never modify or delete resources without that tag.
 - Free actions (describe/list calls) are fine. Mention them in `NOTES.md`.
 - **Avoid tripping AWS fraud detection** (the account was suspended ~03:38 UTC 2026-11-09, right after a burst of our activity; see NOTES.md "Incident"):
-  - At most **2 concurrent GPU jobs**.
+  - At most **4 concurrent GPU jobs** (raised from 2 by Kai on 2026-11-10 after payment verification). Still ramp gradually.
   - **No racing duplicate jobs across instance types**, and no queue-hopping across many GPU types.
   - Ramp usage gradually.
   - **No new quota requests, IAM roles/users or buckets without asking Kai first**, even though they are free.
