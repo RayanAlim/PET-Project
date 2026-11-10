@@ -182,5 +182,20 @@ Source: github.com/allenai/FlexOlmo @ main (pushed 2026-04-20). The HF model is 
 - 2026-11-08 23:15–23:40 UTC: every ml.g6e size in us-east-1 sat in "waiting for capacity" for 20+ minutes. Workaround: queue the same job on several GPU types and stop the losers (`race.py`). Pending jobs are not billed.
 - 2026-11-08 23:45 UTC: requested SageMaker quota "Number of instances across all training jobs" (L-00C91CB5) 4 → 8 (request id 0ec738d167f74f5abdb9faa4d82de2d8X7icZelK). It is free.
 
+## Incident: AWS account suspended (2026-11-09 ~03:38 UTC), restored 2026-11-10 ~18:50 UTC
+- **Timeline:** AWS suspended the account for "identity/payment verification". Kai believes our activity tripped fraud detection. Over ~5h as root on a 3-month-old credits account we created an IAM role and an S3 bucket, filed 2 quota increases, and launched ~20 SageMaker GPU jobs across 6 instance types, including racing duplicates for scarce g6e capacity. AWS auto-snapshotted all volumes at 03:38 and terminated the EC2 instances. Kai re-verified, and restored this box from its snapshot (new instance i-0a23967cbc89cb26e).
+- **Audit after restore (2026-11-10 19:00 UTC):**
+  - Account ACTIVE.
+  - CloudTrail shows only Kai's console/support/restore actions after 03:22. No IAM users, root has 0 access keys and MFA on, no resources in unexpected regions.
+  - Our S3 bucket (350 objects, 2.2 GB) and IAM role are intact. Local repo, venv, data, caches and secrets are intact at the last commit (03:22 UTC). Tests pass.
+- **Spend (Cost Explorer, before credits):** SageMaker **$25.67** total (all Nov 8–9). Nothing billed for our work since. November usage across the account is $65.98, all covered by credits.
+- **Lost or incomplete:**
+  - R2 ε=1 dev: math expert done (ε=0.991, σ=1.291); **code expert lost mid-training; no eval**.
+  - DP sensitivity ep4: expert done; **eval lost**.
+  - DP sensitivity b1024: never started.
+  - 1B fixed-bias: never started (both copies were still waiting for capacity).
+  - Everything else completed and is local.
+- New rules in CLAUDE.md (≤2 concurrent GPU jobs, no racing, no new quotas/IAM without asking).
+
 ## Compute log
 - Cumulative Track 1 GPU-hours: 0

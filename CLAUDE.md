@@ -13,7 +13,14 @@ You are the implementation agent for **Track 1** of a three-person course resear
   - Pre-approval 1 (2026-11-08): up to $200, use conservatively, expires **2026-11-09 09:00 America/Toronto = 14:00 UTC** (overnight Gate 1 / DP-verification run). Covers: SageMaker training jobs (ml.g6e.*), S3 bucket `flexdp-track1-182102543876`, IAM role `flexdp-track1-sagemaker`, EC2 GPU/CPU instances if the quota lands.
 - **No infrastructure runs longer than necessary.** Every instance gets an OS-level auto-shutdown timer and `InstanceInitiatedShutdownBehavior=terminate`. Terminate it as soon as its job batch is done and the results are copied back. No orphaned EBS volumes, snapshots or key pairs.
 - Tag everything `Project=flexdp-track1`. Never modify or delete resources without that tag.
-- Free actions (quota requests, describe/list calls) are fine. Mention them in `NOTES.md`.
+- Free actions (describe/list calls) are fine. Mention them in `NOTES.md`.
+- **Avoid tripping AWS fraud detection** (the account was suspended ~03:38 UTC 2026-11-09, right after a burst of our activity; see NOTES.md "Incident"):
+  - At most **2 concurrent GPU jobs**.
+  - **No racing duplicate jobs across instance types**, and no queue-hopping across many GPU types.
+  - Ramp usage gradually.
+  - **No new quota requests, IAM roles/users or buckets without asking Kai first**, even though they are free.
+  - Prefer one known instance type (ml.g6e.xlarge or ml.g5.2xlarge) and accept capacity waits.
+  - Pre-approval 1 has **expired**. Ask before any new paid launch.
 
 **This machine is shared** (EC2 box with Kai's other projects). Work only inside `/home/kai/csc2229`. Never touch `~/legit`, `~/csc443` or anything else in `~`. Keep caches in-repo: `source env.sh` sets `HF_HOME=.hf_cache` and loads W&B creds from `.secrets/` (gitignored). This box has 2 vCPU, 16 GB RAM and no GPU, so keep CPU jobs small.
 
