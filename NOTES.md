@@ -170,6 +170,7 @@ Source: github.com/allenai/FlexOlmo @ main (pushed 2026-04-20). The HF model is 
 - The test criterion is now joint cosine > 0.99 and norm ratio within ±10% (`test_bf16_grad_sample_drift`).
 
 ## Interface change proposals
+0. **The public router must be built ONCE and distributed as a fixed artifact, never rebuilt per job.** Rebuilding it from the same docs and seed on different GPUs (A10G vs L4, bf16) gave relative differences of ~1e-4. That is harmless for utility, but it breaks bit-exact merge consistency, and owners must train against the identical r_pub. So far every merge paired releases with the router from their own job; the post-suspension reruns ship the original file explicitly. Proposal: add `public_router_sha256` to `meta.json`, and have `load_merged` assert that it matches.
 1. `public_routers/<slug>.safetensors`: add `layers.{l}.input_sqnorm` [1] (E_public‖x_ℓ‖², the public router-scale constant) and safetensors metadata `router_init_scale`. This is additive, and readers that ignore it are unaffected.
 2. `meta.json`: add `gating.renorm`, `gating.bias_max`, `lora.full_ffn`, `mode` (moe|dense) and `data.standin`. All additive.
 
