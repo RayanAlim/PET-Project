@@ -205,4 +205,4 @@ Source: github.com/allenai/FlexOlmo @ main (pushed 2026-04-20). The HF model is 
 - New rules in CLAUDE.md (≤2 concurrent GPU jobs, no racing, no new quotas/IAM without asking).
 
 ## Compute log
-- Cumulative Track 1 GPU-hours: 0
+- Cumulative Track 1 GPU-hours: ≈12 (SageMaker billable time, all instance types). SageMaker spend ≈ $30.70 ($25.67 Nov 8–9 + ≈$5.03 reruns Nov 10).
