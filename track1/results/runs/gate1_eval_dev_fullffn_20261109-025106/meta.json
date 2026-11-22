@@ -1,0 +1,18 @@
+{
+  "run_id": "gate1_eval_dev_fullffn_20261109-025106",
+  "kind": "eval",
+  "releases": [
+    "/opt/repo/releases/train_expert_math_R0_dev_fullffn_20261109-024300",
+    "/opt/repo/releases/train_expert_code_R0_dev_fullffn_20261109-024702"
+  ],
+  "base_model": "HuggingFaceTB/SmolLM2-135M",
+  "git_commit": "8bb9a4e79d847941b6ac45487772f819da948a0d",
+  "hardware": "1x NVIDIA L40S",
+  "wall_s": 22.597591876983643,
+  "gpu_hours": 0.006277108854717679,
+  "merge": {
+    "top_k": -1,
+    "softmax_mode": "all_then_topk",
+    "renorm": false
+  }
+}

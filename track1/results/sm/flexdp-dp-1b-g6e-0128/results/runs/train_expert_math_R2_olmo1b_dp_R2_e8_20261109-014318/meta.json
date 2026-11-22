@@ -1,0 +1,127 @@
+{
+  "run_id": "train_expert_math_R2_olmo1b_dp_R2_e8_20261109-014318",
+  "track": 1,
+  "kind": "train_expert",
+  "mode": "moe",
+  "recipe": "R2",
+  "owner": "math",
+  "base_model": "allenai/OLMo-2-0425-1B",
+  "base_revision": null,
+  "moe_layers": "all",
+  "lora": {
+    "rank": 32,
+    "alpha": 64,
+    "targets": [
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "full_ffn": false
+  },
+  "gating": {
+    "top_k_train": -1,
+    "softmax_mode": "all_then_topk",
+    "renorm": false,
+    "bias_mode": "learned",
+    "bias_init": 0.0,
+    "bias_max": 0.0
+  },
+  "router_init": {
+    "method": "public_hidden_mean",
+    "private": false,
+    "m": 0,
+    "clip": null,
+    "sigma": null,
+    "eps": null,
+    "n_docs": 1000,
+    "scale": 10.0,
+    "public_router": "public_routers/allenai__OLMo-2-0425-1B_c10.safetensors"
+  },
+  "dp": {
+    "enabled": true,
+    "eps": 7.881501993796786,
+    "delta": 1e-06,
+    "noise_multiplier": 0.6308836542960017,
+    "max_grad_norm": 1.0,
+    "sample_rate": 0.0256,
+    "steps": 79,
+    "accountant": "opacus_rdp_interim",
+    "private_params": [
+      "lora",
+      "router"
+    ]
+  },
+  "eps_total_per_owner": 7.881501993796786,
+  "train": {
+    "seq_len": 1024,
+    "tokens": 14876153,
+    "epochs": 2.0224,
+    "lr": 0.001,
+    "router_lr": 0.001,
+    "logical_batch": 256,
+    "seed": 0,
+    "steps": 79
+  },
+  "data": {
+    "train_shard": "standin:math",
+    "train_shard_hash": "e7ce00867a6f947cb91d5bd6de548ceaef54e24c4354eb7eb44678de6ddf0f0d",
+    "canary_manifest_hash": null,
+    "doc_subset": null,
+    "data_stats": {
+      "shard": "/opt/repo/data/standin/math.parquet",
+      "split": "train",
+      "n_docs": 10000,
+      "n_truncated": 3940,
+      "n_dropped": 0,
+      "seq_len": 1024,
+      "long_doc_policy": "truncate",
+      "n_tokens": 7572409
+    },
+    "standin": true
+  },
+  "hyperparam_source": "a priori (Li et al. 2022 defaults); not tuned on owner data",
+  "git_commit": "6ca7253e269e0c67f57283623f045fb562001e1a",
+  "gpu_hours": 0.6852755380339093,
+  "hardware": "1x NVIDIA L40S",
+  "wall_s": 2466.9191386699677,
+  "extra": {
+    "init_gap_owner": [
+      0.09681109338998795,
+      0.16930903494358063,
+      0.24847538769245148,
+      0.22269897162914276,
+      0.2588191032409668,
+      0.28563788533210754,
+      0.27879077196121216,
+      0.2611377239227295,
+      0.17589040100574493,
+      0.11818066984415054,
+      0.18624958395957947,
+      0.4236668050289154,
+      0.4777124524116516,
+      0.45738059282302856,
+      0.4833192229270935,
+      0.5309054255485535
+    ],
+    "init_gap_public": [
+      -0.041985299438238144,
+      -0.02415589988231659,
+      -0.023257749155163765,
+      0.01457382831722498,
+      -0.00712581817060709,
+      -0.020112616941332817,
+      -0.07465417683124542,
+      -0.19639627635478973,
+      -0.32055577635765076,
+      -0.37083810567855835,
+      -0.3948449194431305,
+      -0.326038122177124,
+      -0.3086402118206024,
+      -0.2734166979789734,
+      -0.23165692389011383,
+      -0.4343399107456207
+    ],
+    "router_update_norm": 1.1887869834899902
+  },
+  "release_dir": "/opt/repo/releases/train_expert_math_R2_olmo1b_dp_R2_e8_20261109-014318"
+}

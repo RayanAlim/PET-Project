@@ -1,0 +1,22 @@
+# When this repo lives under track1/ in the shared repo, the root .gitignore there ignores any
+# results/ and runs/ directory. We track ours, so re-include them (no effect in a standalone checkout).
+!results/
+!runs/
+
+.secrets/
+wandb-key.txt
+.venv/
+__pycache__/
+*.pyc
+/data/
+/wandb/
+results/runs/*/ckpt/
+/releases/
+/public_routers/
+*.safetensors
+.pytest_cache/
+.hf_cache/
+/external/
+
+# per-document score tables from Track 2 eval (large; kept locally and in S3)
+results/sm/**/track2/**/*.parquet

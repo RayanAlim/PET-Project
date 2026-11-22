@@ -1,0 +1,14 @@
+# DP-SGD on dev (SmolLM2-135M). Hyperparameters are a-priori literature defaults (Li et al. 2022 "Large LMs can be
+# strong DP learners": large logical batch, Adam, lr ~1e-3 for adapters, C=1), NOT tuned on owner data.
+_base: gate1_dev.yaml
+tag: dev_dp
+recipe: R2
+dp:
+  enabled: true
+  target_eps: 8.0
+  delta: null            # -> min(1e-6, 1/(10 N))
+  max_grad_norm: 1.0
+  logical_batch: 256
+  physical_batch: 32
+train: {epochs: 2, lr: 1.0e-3, router_lr: 1.0e-3, log_every: 5, warmup_frac: 0.05}
+hyperparam_source: "a priori (Li et al. 2022 defaults); not tuned on owner data"

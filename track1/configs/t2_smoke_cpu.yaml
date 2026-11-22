@@ -1,0 +1,8 @@
+_base: t2_dev.yaml
+tag: t2_smoke_cpu
+wandb: false
+data: {max_train_docs: 64}
+router_init: {public_router: public_routers/t2_smoke_cpu.safetensors, n_docs: 32}
+train: {batch_size: 4, max_steps: 6, log_every: 2, eval_batch_size: 8}
+eval: {n_docs: 16, batch_size: 8}
+rebuild_public_router: true

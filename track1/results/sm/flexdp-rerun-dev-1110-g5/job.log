@@ -1,0 +1,470 @@
+[entry] Tue Nov 10 21:00:01 UTC 2026 host=ip-10-2-229-148.ec2.internal
+name, memory.total [MiB]
+NVIDIA A10G, 23028 MiB
+
+[notice] A new release of pip is available: 26.2.2 -> 26.3
+[notice] To update, run: pip install --upgrade pip
+[entry] torch 2.10.0+cu130 tf 5.22.2 opacus 1.6.0 cuda True
++ D=configs/dp_dev.yaml
++ DOMS='eval.domains={public: standin:public, math: standin:math, code: standin:code}'
++ M='dp.physical_batch=16 eval.batch_size=16 train.eval_batch_size=16'
++ PUB1=public_routers/HuggingFaceTB__SmolLM2-135M_c10_suite2.safetensors
++ python -m flexdp.launch configs/dp_dev.yaml dp.physical_batch=16 eval.batch_size=16 train.eval_batch_size=16 kind=train_expert owner=code data.train=standin:code dp.target_eps=1.0 tag=dev_dp_R2_e1 router_init.public_router=public_routers/HuggingFaceTB__SmolLM2-135M_c10_suite2.safetensors run_id=train_expert_code_R2_dev_dp_R2_e1_rerun
+wandb: [wandb.login()] Loaded credentials for https://api.forge.coreweave.com from WANDB_API_KEY.
+wandb: Currently logged in as: klo-kai-lo (klokailo) to https://api.forge.coreweave.com. Use `wandb login --relogin` to force relogin
+wandb: Tracking run with wandb version 0.31.0
+wandb: Run data is saved locally in /tmp/wandb/wandb/run-20261110_210025-flexdp-rerun-dev-1110-g5-ynov8n-ip-10-2-229-148.ec2.internal
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run train_expert_code_R2_dev_dp_R2_e1_rerun
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-rerun-dev-1110-g5-ynov8n-ip-10-2-229-148.ec2.internal
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3295.34it/s]
+/usr/local/lib/python3.13/site-packages/opacus/privacy_engine.py:98: UserWarning: Secure RNG turned off. This is perfectly fine for experimentation as it allows for much faster training performance, but remember to turn it on and retrain one last time before production with ``secure_mode`` turned on.
+  warnings.warn(
+[dp] N=20000 q=0.01280 steps=157 sigma=1.2912 C=1.0 delta=1.00e-06 recipe=R2
+<sys>:0: UserWarning: Full backward hook is firing when gradients are computed with respect to module outputs since no inputs require gradients. See https://docs.pytorch.org/docs/main/generated/torch.nn.Module.html#torch.nn.Module.register_full_backward_hook for more details.
+[dp] step 1/157 loss=1.59 eps=0.7326 lr=0.0002857 tokens=1.286e+05 tok_per_s=1951 empty_batches=0
+[dp] step 5/157 loss=1.597 eps=0.7652 lr=0.0008571 tokens=6.496e+05 tok_per_s=6079 empty_batches=0
+[dp] step 10/157 loss=1.595 eps=0.7987 lr=0.0009991 tokens=1.275e+06 tok_per_s=8188 empty_batches=0
+[dp] step 15/157 loss=1.583 eps=0.8052 lr=0.0009937 tokens=1.928e+06 tok_per_s=9322 empty_batches=0
+[dp] step 20/157 loss=1.578 eps=0.8118 lr=0.0009834 tokens=2.534e+06 tok_per_s=9960 empty_batches=0
+[dp] step 25/157 loss=1.565 eps=0.8183 lr=0.0009684 tokens=3.161e+06 tok_per_s=1.042e+04 empty_batches=0
+[dp] step 30/157 loss=1.603 eps=0.8249 lr=0.0009488 tokens=3.747e+06 tok_per_s=1.073e+04 empty_batches=0
+[dp] step 35/157 loss=1.581 eps=0.8314 lr=0.0009248 tokens=4.359e+06 tok_per_s=1.096e+04 empty_batches=0
+[dp] step 40/157 loss=1.557 eps=0.8379 lr=0.0008967 tokens=4.943e+06 tok_per_s=1.115e+04 empty_batches=0
+[dp] step 45/157 loss=1.578 eps=0.8445 lr=0.0008648 tokens=5.567e+06 tok_per_s=1.13e+04 empty_batches=0
+[dp] step 50/157 loss=1.567 eps=0.851 lr=0.0008295 tokens=6.185e+06 tok_per_s=1.144e+04 empty_batches=0
+[dp] step 55/157 loss=1.594 eps=0.8575 lr=0.0007911 tokens=6.811e+06 tok_per_s=1.155e+04 empty_batches=0
+[dp] step 60/157 loss=1.566 eps=0.8641 lr=0.0007501 tokens=7.415e+06 tok_per_s=1.164e+04 empty_batches=0
+[dp] step 65/157 loss=1.594 eps=0.8706 lr=0.0007069 tokens=8.042e+06 tok_per_s=1.172e+04 empty_batches=0
+[dp] step 70/157 loss=1.581 eps=0.8772 lr=0.0006619 tokens=8.66e+06 tok_per_s=1.178e+04 empty_batches=0
+[dp] step 75/157 loss=1.576 eps=0.8837 lr=0.0006157 tokens=9.291e+06 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 80/157 loss=1.603 eps=0.8902 lr=0.0005688 tokens=9.937e+06 tok_per_s=1.19e+04 empty_batches=0
+[dp] step 85/157 loss=1.594 eps=0.8968 lr=0.0005217 tokens=1.056e+07 tok_per_s=1.195e+04 empty_batches=0
+[dp] step 90/157 loss=1.562 eps=0.9033 lr=0.000475 tokens=1.119e+07 tok_per_s=1.199e+04 empty_batches=0
+[dp] step 95/157 loss=1.572 eps=0.9099 lr=0.000429 tokens=1.182e+07 tok_per_s=1.203e+04 empty_batches=0
+[dp] step 100/157 loss=1.57 eps=0.9164 lr=0.0003843 tokens=1.245e+07 tok_per_s=1.207e+04 empty_batches=0
+[dp] step 105/157 loss=1.581 eps=0.9229 lr=0.0003415 tokens=1.309e+07 tok_per_s=1.21e+04 empty_batches=0
+[dp] step 110/157 loss=1.572 eps=0.9295 lr=0.000301 tokens=1.374e+07 tok_per_s=1.212e+04 empty_batches=0
+[dp] step 115/157 loss=1.576 eps=0.936 lr=0.0002632 tokens=1.439e+07 tok_per_s=1.215e+04 empty_batches=0
+[dp] step 120/157 loss=1.587 eps=0.9425 lr=0.0002285 tokens=1.504e+07 tok_per_s=1.218e+04 empty_batches=0
+[dp] step 125/157 loss=1.595 eps=0.9491 lr=0.0001973 tokens=1.567e+07 tok_per_s=1.22e+04 empty_batches=0
+[dp] step 130/157 loss=1.578 eps=0.9556 lr=0.0001701 tokens=1.628e+07 tok_per_s=1.222e+04 empty_batches=0
+[dp] step 135/157 loss=1.572 eps=0.9622 lr=0.0001469 tokens=1.692e+07 tok_per_s=1.224e+04 empty_batches=0
+[dp] step 140/157 loss=1.59 eps=0.9687 lr=0.0001282 tokens=1.757e+07 tok_per_s=1.226e+04 empty_batches=0
+[dp] step 145/157 loss=1.574 eps=0.9752 lr=0.0001141 tokens=1.822e+07 tok_per_s=1.228e+04 empty_batches=0
+[dp] step 150/157 loss=1.547 eps=0.9818 lr=0.0001048 tokens=1.882e+07 tok_per_s=1.229e+04 empty_batches=0
+[dp] step 155/157 loss=1.588 eps=0.9883 lr=0.0001004 tokens=1.942e+07 tok_per_s=1.231e+04 empty_batches=0
+wandb: updating run metadata
+wandb: uploading output.log; uploading config.yaml
+wandb: 
+wandb: Run history:
+wandb:        empty_batches ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb:                  eps ▁▂▃▃▃▃▄▄▄▄▄▄▅▅▅▅▅▅▆▆▆▆▆▇▇▇▇▇▇███
+wandb:  init_gap_owner_mean ▁
+wandb: init_gap_public_mean ▁
+wandb:                 loss ▆▇▇▅▅▃█▅▂▅▄▇▃▇▅▅█▇▃▄▄▅▄▅▆▇▅▄▆▄▁▆
+wandb:                   lr ▂▇█████▇▇▇▇▆▆▆▅▅▅▄▄▄▃▃▃▂▂▂▂▁▁▁▁▁
+wandb:                 step ▁▁▁▁▂▂▂▂▃▃▃▃▃▄▄▄▄▅▅▅▅▆▆▆▆▆▇▇▇▇███
+wandb:                 time ▁▁▂▂▂▂▂▃▃▃▃▃▃▄▄▅▅▅▅▅▆▆▆▆▆▆▇▇▇▇▇██
+wandb:            tok_per_s ▁▄▅▆▆▇▇▇▇▇▇▇████████████████████
+wandb:               tokens ▁▁▁▂▂▂▂▃▃▃▃▃▄▄▄▄▅▅▅▅▅▆▆▆▆▇▇▇▇███
+wandb: 
+wandb: Run summary:
+wandb:        empty_batches 0
+wandb:                  eps 0.98832
+wandb:            gpu_hours 0.44481
+wandb:  init_gap_owner_mean 1.07594
+wandb: init_gap_public_mean -0.33994
+wandb:                 loss 1.58849
+wandb:                   lr 0.0001
+wandb:                 step 155
+wandb:                 time 1794346004.55932
+wandb:            tok_per_s 12305.15012
+wandb:                   +2 ...
+wandb: 
+wandb: 🚀 View run train_expert_code_R2_dev_dp_R2_e1_rerun at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-rerun-dev-1110-g5-ynov8n-ip-10-2-229-148.ec2.internal
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: /tmp/wandb/wandb/run-20261110_210025-flexdp-rerun-dev-1110-g5-ynov8n-ip-10-2-229-148.ec2.internal/logs
+release -> /opt/repo/releases/train_expert_code_R2_dev_dp_R2_e1_rerun
++ python -m flexdp.launch configs/dp_dev.yaml dp.physical_batch=16 eval.batch_size=16 train.eval_batch_size=16 kind=eval tag=dev_dp_R2_e1 router_init.public_router=public_routers/HuggingFaceTB__SmolLM2-135M_c10_suite2.safetensors 'eval.domains={public: standin:public, math: standin:math, code: standin:code}' run_id=gate1_eval_dev_dp_R2_e1_rerun 'releases=[releases/train_expert_math_R2_dev_dp_R2_e1_20261109-023743, releases/train_expert_code_R2_dev_dp_R2_e1_rerun]'
+wandb: [wandb.login()] Loaded credentials for https://api.forge.coreweave.com from WANDB_API_KEY.
+wandb: Currently logged in as: klo-kai-lo (klokailo) to https://api.forge.coreweave.com. Use `wandb login --relogin` to force relogin
+wandb: Tracking run with wandb version 0.31.0
+wandb: Run data is saved locally in /tmp/wandb/wandb/run-20261110_212716-flexdp-rerun-dev-1110-g5-3ce59y-ip-10-2-229-148.ec2.internal
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run gate1_eval_dev_dp_R2_e1_rerun
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-rerun-dev-1110-g5-3ce59y-ip-10-2-229-148.ec2.internal
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3445.42it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3355.74it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3135.02it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3191.04it/s]
+wandb: updating run metadata
+wandb: uploading history steps 0-0, summary
+wandb: 
+wandb: Run history:
+wandb: in_domain_gain_vs_base_pct/code ▁
+wandb: in_domain_gain_vs_base_pct/math ▁
+wandb:                  merge_gap/code ▁
+wandb:                  merge_gap/math ▁
+wandb:                   ppl/base/code ▁
+wandb:                   ppl/base/math ▁
+wandb:                 ppl/base/public ▁
+wandb:                 ppl/merged/code ▁
+wandb:                 ppl/merged/math ▁
+wandb:               ppl/merged/public ▁
+wandb:                             +16 ...
+wandb: 
+wandb: Run summary:
+wandb: in_domain_gain_vs_base_pct/code 0.67213
+wandb: in_domain_gain_vs_base_pct/math 0.65815
+wandb:                  merge_gap/code 0.02021
+wandb:                  merge_gap/math 0.03054
+wandb:                   ppl/base/code 4.92815
+wandb:                   ppl/base/math 6.978
+wandb:                 ppl/base/public 15.42519
+wandb:                 ppl/merged/code 4.89502
+wandb:                 ppl/merged/math 6.93208
+wandb:               ppl/merged/public 15.46729
+wandb:                             +16 ...
+wandb: 
+wandb: 🚀 View run gate1_eval_dev_dp_R2_e1_rerun at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-rerun-dev-1110-g5-3ce59y-ip-10-2-229-148.ec2.internal
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: /tmp/wandb/wandb/run-20261110_212716-flexdp-rerun-dev-1110-g5-3ce59y-ip-10-2-229-148.ec2.internal/logs
+{
+ "ppl": {
+  "base": {
+   "public": 15.425193272263664,
+   "math": 6.978002112089861,
+   "code": 4.9281463254751285
+  },
+  "standalone_math": {
+   "public": 15.454948507850096,
+   "math": 6.901537773528136,
+   "code": 4.957039483766466
+  },
+  "standalone_code": {
+   "public": 15.47823675944524,
+   "math": 7.001289903634358,
+   "code": 4.874814990910671
+  },
+  "merged": {
+   "public": 15.467288934675047,
+   "math": 6.932076179981692,
+   "code": 4.895022818505231
+  }
+ },
+ "routing_acc_mean": {
+  "standalone_math": {
+   "public": 0.7709034085273743,
+   "math": 0.8929165005683899,
+   "code": null
+  },
+  "standalone_code": {
+   "public": 0.8733139038085938,
+   "math": null,
+   "code": 0.9724120497703552
+  },
+  "merged": {
+   "public": 0.745779812335968,
+   "math": 0.7322012782096863,
+   "code": 0.9381239414215088
+  }
+ },
+ "merge_gap": {
+  "math": 0.0305384064535561,
+  "code": 0.02020782759456008
+ },
+ "public_ppl_change_pct": 0.27290200951370913,
+ "in_domain_gain_vs_base_pct": {
+  "math": 0.6581530267610436,
+  "code": 0.6721291289317421
+ },
+ "merged_routing_acc_per_layer": {
+  "public": [
+   0.30556949973106384,
+   0.32519951462745667,
+   0.6915537714958191,
+   0.6919041275978088,
+   0.605837345123291,
+   0.6299391984939575,
+   0.701059877872467,
+   0.7794230580329895,
+   0.8039767146110535,
+   0.822721540927887,
+   0.867831826210022,
+   0.7779201865196228,
+   0.8371190428733826,
+   0.7934425473213196,
+   0.82256019115448,
+   0.8006343841552734,
+   0.8030915856361389,
+   0.7685154676437378,
+   0.7793769836425781,
+   0.8142250776290894,
+   0.7753154635429382,
+   0.775444507598877,
+   0.7710695266723633,
+   0.7819632887840271,
+   0.781110405921936,
+   0.8141190409660339,
+   0.8102603554725647,
+   0.8129158020019531,
+   0.8745672106742859,
+   0.7547265291213989
+  ],
+  "math": [
+   0.725214958190918,
+   0.884475827217102,
+   0.7131949663162231,
+   0.7165117263793945,
+   0.8340350389480591,
+   0.8432121276855469,
+   0.865930438041687,
+   0.7750780582427979,
+   0.7781952619552612,
+   0.7238392233848572,
+   0.5511369705200195,
+   0.690834105014801,
+   0.6891383528709412,
+   0.7722268104553223,
+   0.7379706501960754,
+   0.6238139271736145,
+   0.7645418047904968,
+   0.7053811550140381,
+   0.5386930108070374,
+   0.585426390171051,
+   0.523871660232544,
+   0.7141550779342651,
+   0.7730206847190857,
+   0.7542259097099304,
+   0.6952481269836426,
+   0.7935901880264282,
+   0.7576340436935425,
+   0.7989476323127747,
+   0.7695168852806091,
+   0.8669778108596802
+  ],
+  "code": [
+   0.4404294490814209,
+   0.7635200619697571,
+   0.9080641269683838,
+   0.9686683416366577,
+   0.9799508452415466,
+   0.9847541451454163,
+   0.9798733592033386,
+   0.9816715121269226,
+   0.973899781703949,
+   0.9520646333694458,
+   0.928704559803009,
+   0.9198603630065918,
+   0.9675143957138062,
+   0.956390917301178,
+   0.9389758110046387,
+   0.9862383604049683,
+   0.9686764478683472,
+   0.9540014863014221,
+   0.9516487717628479,
+   0.9243782758712769,
+   0.9205780029296875,
+   0.9911313652992249,
+   0.9820181131362915,
+   0.9845543503761292,
+   0.9914820790290833,
+   0.9834452867507935,
+   0.980370819568634,
+   0.9846358895301819,
+   0.9841343760490417,
+   0.9120804667472839
+  ]
+ },
+ "uniform_acc": 0.3333333333333333
+}
++ PUB2=public_routers/HuggingFaceTB__SmolLM2-135M_c10_dpsens.safetensors
++ python -m flexdp.launch configs/dp_dev.yaml dp.physical_batch=16 eval.batch_size=16 train.eval_batch_size=16 kind=eval tag=dev_dp_sens_ep4 router_init.public_router=public_routers/HuggingFaceTB__SmolLM2-135M_c10_dpsens.safetensors 'eval.domains={public: standin:public, math: standin:math, code: standin:code}' run_id=gate1_eval_dev_dp_sens_ep4_rerun 'releases=[releases/train_expert_math_R2_dev_dp_sens_ep4_20261109-022349]'
+wandb: [wandb.login()] Loaded credentials for https://api.forge.coreweave.com from WANDB_API_KEY.
+wandb: Currently logged in as: klo-kai-lo (klokailo) to https://api.forge.coreweave.com. Use `wandb login --relogin` to force relogin
+wandb: Tracking run with wandb version 0.31.0
+wandb: Run data is saved locally in /tmp/wandb/wandb/run-20261110_212850-flexdp-rerun-dev-1110-g5-1clmqx-ip-10-2-229-148.ec2.internal
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run gate1_eval_dev_dp_sens_ep4_rerun
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-rerun-dev-1110-g5-1clmqx-ip-10-2-229-148.ec2.internal
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3218.61it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3284.61it/s]
+wandb: updating run metadata
+wandb: 
+wandb: Run history:
+wandb:                           ppl/base/code ▁
+wandb:                           ppl/base/math ▁
+wandb:                         ppl/base/public ▁
+wandb:                ppl/standalone_math/code ▁
+wandb:                ppl/standalone_math/math ▁
+wandb:              ppl/standalone_math/public ▁
+wandb:   routing_acc_mean/standalone_math/math ▁
+wandb: routing_acc_mean/standalone_math/public ▁
+wandb:                                    time ▁
+wandb: 
+wandb: Run summary:
+wandb:                           ppl/base/code 4.92815
+wandb:                           ppl/base/math 6.978
+wandb:                         ppl/base/public 15.42519
+wandb:                ppl/standalone_math/code 4.99101
+wandb:                ppl/standalone_math/math 6.79302
+wandb:              ppl/standalone_math/public 15.5091
+wandb:   routing_acc_mean/standalone_math/math 0.90426
+wandb: routing_acc_mean/standalone_math/public 0.71977
+wandb:                                    time 1794346161.29698
+wandb: 
+wandb: 🚀 View run gate1_eval_dev_dp_sens_ep4_rerun at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-rerun-dev-1110-g5-1clmqx-ip-10-2-229-148.ec2.internal
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: /tmp/wandb/wandb/run-20261110_212850-flexdp-rerun-dev-1110-g5-1clmqx-ip-10-2-229-148.ec2.internal/logs
+{
+ "ppl": {
+  "base": {
+   "public": 15.425193272263664,
+   "math": 6.978002112089861,
+   "code": 4.9281463254751285
+  },
+  "standalone_math": {
+   "public": 15.509102833390859,
+   "math": 6.793024813560653,
+   "code": 4.991012406604374
+  }
+ },
+ "routing_acc_mean": {
+  "standalone_math": {
+   "public": 0.7197718024253845,
+   "math": 0.9042617678642273,
+   "code": null
+  }
+ }
+}
++ python -m flexdp.launch configs/dp_dev.yaml dp.physical_batch=16 eval.batch_size=16 train.eval_batch_size=16 tag=dev_dp_sens_b1024 'owners=[math]' dp.logical_batch=1024 train.epochs=4 router_init.public_router=public_routers/HuggingFaceTB__SmolLM2-135M_c10_dpsens.safetensors hyperparam_source=exploratory_standin_sensitivity
+wandb: [wandb.login()] Loaded credentials for https://api.forge.coreweave.com from WANDB_API_KEY.
+wandb: Currently logged in as: klo-kai-lo (klokailo) to https://api.forge.coreweave.com. Use `wandb login --relogin` to force relogin
+wandb: Tracking run with wandb version 0.31.0
+wandb: Run data is saved locally in /tmp/wandb/wandb/run-20261110_212926-flexdp-rerun-dev-1110-g5-9s8az9-ip-10-2-229-148.ec2.internal
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run train_expert_math_R2_dev_dp_sens_b1024_20261110-212926
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-rerun-dev-1110-g5-9s8az9-ip-10-2-229-148.ec2.internal
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3363.38it/s]
+/usr/local/lib/python3.13/site-packages/opacus/privacy_engine.py:98: UserWarning: Secure RNG turned off. This is perfectly fine for experimentation as it allows for much faster training performance, but remember to turn it on and retrain one last time before production with ``secure_mode`` turned on.
+  warnings.warn(
+[dp] N=20000 q=0.05120 steps=79 sigma=0.7654 C=1.0 delta=1.00e-06 recipe=R2
+<sys>:0: UserWarning: Full backward hook is firing when gradients are computed with respect to module outputs since no inputs require gradients. See https://docs.pytorch.org/docs/main/generated/torch.nn.Module.html#torch.nn.Module.register_full_backward_hook for more details.
+[dp] step 1/79 loss=1.934 eps=3.404 lr=0.0006667 tokens=5.069e+05 tok_per_s=5203 empty_batches=0
+[dp] step 5/79 loss=1.931 eps=4.254 lr=0.0009985 tokens=2.446e+06 tok_per_s=9765 empty_batches=0
+[dp] step 10/79 loss=1.926 eps=4.769 lr=0.0009813 tokens=4.892e+06 tok_per_s=1.104e+04 empty_batches=0
+[dp] step 15/79 loss=1.92 eps=5.144 lr=0.0009458 tokens=7.339e+06 tok_per_s=1.153e+04 empty_batches=0
+[dp] step 20/79 loss=1.921 eps=5.46 lr=0.0008934 tokens=9.73e+06 tok_per_s=1.179e+04 empty_batches=0
+[dp] step 25/79 loss=1.922 eps=5.742 lr=0.0008264 tokens=1.213e+07 tok_per_s=1.195e+04 empty_batches=0
+[dp] step 30/79 loss=1.904 eps=5.991 lr=0.0007476 tokens=1.447e+07 tok_per_s=1.205e+04 empty_batches=0
+[dp] step 35/79 loss=1.9 eps=6.225 lr=0.0006605 tokens=1.686e+07 tok_per_s=1.213e+04 empty_batches=0
+[dp] step 40/79 loss=1.898 eps=6.445 lr=0.0005686 tokens=1.921e+07 tok_per_s=1.219e+04 empty_batches=0
+[dp] step 45/79 loss=1.907 eps=6.653 lr=0.0004759 tokens=2.167e+07 tok_per_s=1.224e+04 empty_batches=0
+[dp] step 50/79 loss=1.914 eps=6.847 lr=0.0003864 tokens=2.404e+07 tok_per_s=1.228e+04 empty_batches=0
+[dp] step 55/79 loss=1.9 eps=7.042 lr=0.0003039 tokens=2.646e+07 tok_per_s=1.231e+04 empty_batches=0
+[dp] step 60/79 loss=1.901 eps=7.218 lr=0.0002318 tokens=2.884e+07 tok_per_s=1.234e+04 empty_batches=0
+[dp] step 65/79 loss=1.9 eps=7.393 lr=0.0001733 tokens=3.125e+07 tok_per_s=1.236e+04 empty_batches=0
+[dp] step 70/79 loss=1.892 eps=7.567 lr=0.0001308 tokens=3.369e+07 tok_per_s=1.238e+04 empty_batches=0
+[dp] step 75/79 loss=1.906 eps=7.729 lr=0.0001061 tokens=3.609e+07 tok_per_s=1.24e+04 empty_batches=0
+wandb: updating run metadata
+wandb: uploading history steps 16-16, summary
+wandb: 
+wandb: Run history:
+wandb:        empty_batches ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb:                  eps ▁▂▃▄▄▅▅▆▆▆▇▇▇▇██
+wandb:  init_gap_owner_mean ▁
+wandb: init_gap_public_mean ▁
+wandb:                 loss █▇▇▆▆▆▃▂▂▄▅▂▂▂▁▃
+wandb:                   lr ▅███▇▇▆▅▅▄▃▃▂▂▁▁
+wandb:                 step ▁▁▁▂▂▃▃▄▄▅▅▆▆▇▇██
+wandb:                 time ▁▁▁▂▂▃▃▄▄▅▅▆▆▇▇██
+wandb:            tok_per_s ▁▅▇▇▇███████████
+wandb:               tokens ▁▁▂▂▃▃▄▄▅▅▆▆▇▇██
+wandb: 
+wandb: Run summary:
+wandb:        empty_batches 0
+wandb:                  eps 7.72912
+wandb:            gpu_hours 0.85278
+wandb:  init_gap_owner_mean 0.50528
+wandb: init_gap_public_mean -0.16188
+wandb:                 loss 1.90578
+wandb:                   lr 0.00011
+wandb:                 step 75
+wandb:                 time 1794349078.84113
+wandb:            tok_per_s 12396.38721
+wandb:                   +2 ...
+wandb: 
+wandb: 🚀 View run train_expert_math_R2_dev_dp_sens_b1024_20261110-212926 at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-rerun-dev-1110-g5-9s8az9-ip-10-2-229-148.ec2.internal
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: /tmp/wandb/wandb/run-20261110_212926-flexdp-rerun-dev-1110-g5-9s8az9-ip-10-2-229-148.ec2.internal/logs
+release -> /opt/repo/releases/train_expert_math_R2_dev_dp_sens_b1024_20261110-212926
+wandb: setting up run flexdp-rerun-dev-1110-g5-wjd4dg-ip-10-2-229-148.ec2.internal
+wandb: Tracking run with wandb version 0.31.0
+wandb: Run data is saved locally in /tmp/wandb/wandb/run-20261110_222039-flexdp-rerun-dev-1110-g5-wjd4dg-ip-10-2-229-148.ec2.internal
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run gate1_eval_dev_dp_sens_b1024_20261110-222039
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-rerun-dev-1110-g5-wjd4dg-ip-10-2-229-148.ec2.internal
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3355.96it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3302.90it/s]
+wandb: updating run metadata
+wandb: uploading data
+wandb: 
+wandb: Run history:
+wandb:                           ppl/base/code ▁
+wandb:                           ppl/base/math ▁
+wandb:                         ppl/base/public ▁
+wandb:                ppl/standalone_math/code ▁
+wandb:                ppl/standalone_math/math ▁
+wandb:              ppl/standalone_math/public ▁
+wandb:   routing_acc_mean/standalone_math/math ▁
+wandb: routing_acc_mean/standalone_math/public ▁
+wandb:                                    time ▁
+wandb: 
+wandb: Run summary:
+wandb:                           ppl/base/code 4.92815
+wandb:                           ppl/base/math 6.978
+wandb:                         ppl/base/public 15.42519
+wandb:                ppl/standalone_math/code 4.9827
+wandb:                ppl/standalone_math/math 6.82149
+wandb:              ppl/standalone_math/public 15.48744
+wandb:   routing_acc_mean/standalone_math/math 0.90279
+wandb: routing_acc_mean/standalone_math/public 0.74148
+wandb:                                    time 1794349269.81038
+wandb: 
+wandb: 🚀 View run gate1_eval_dev_dp_sens_b1024_20261110-222039 at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-rerun-dev-1110-g5-wjd4dg-ip-10-2-229-148.ec2.internal
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: /tmp/wandb/wandb/run-20261110_222039-flexdp-rerun-dev-1110-g5-wjd4dg-ip-10-2-229-148.ec2.internal/logs
+{
+ "ppl": {
+  "base": {
+   "public": 15.425193272263664,
+   "math": 6.978002112089861,
+   "code": 4.9281463254751285
+  },
+  "standalone_math": {
+   "public": 15.48744331209445,
+   "math": 6.821488981961036,
+   "code": 4.982699942829051
+  }
+ },
+ "routing_acc_mean": {
+  "standalone_math": {
+   "public": 0.7414805293083191,
+   "math": 0.9027867913246155,
+   "code": null
+  }
+ }
+}
+[entry] job script exit code 0 at Tue Nov 10 22:21:12 UTC 2026

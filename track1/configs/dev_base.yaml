@@ -1,0 +1,20 @@
+# Dev defaults (SmolLM2-135M). Every run inherits via `_base: dev_base.yaml`.
+base_model: HuggingFaceTB/SmolLM2-135M
+recipe: R0
+mode: moe
+data:
+  public: standin:public
+  train: standin:math
+  seq_len: 512
+  long_doc_policy: truncate
+lora: {rank: 32, alpha: 64, targets: [gate_proj, up_proj, down_proj], full_ffn: false}
+gating: {top_k_train: -1, softmax_mode: all_then_topk, renorm: false, bias_mode: learned, bias_init: 0.0, bias_max: 0.0}
+merge: {top_k: -1, softmax_mode: all_then_topk, renorm: false}
+router_init: {method: public_hidden_mean, n_docs: 1000, scale: 1.0, seed: 0}
+train: {epochs: 1, batch_size: 16, grad_accum: 1, lr: 2.0e-4, router_lr: 1.0e-3, warmup_frac: 0.03,
+        weight_decay: 0.0, seed: 0, bf16: true, max_grad_norm: 1.0, log_every: 20, eval_batch_size: 16}
+eval: {n_docs: 500, batch_size: 16}
+dp: {enabled: false}
+owners: [math, code]
+owner_shards: {math: standin:math, code: standin:code}
+hyperparam_source: "dev defaults from docs/03; not tuned"

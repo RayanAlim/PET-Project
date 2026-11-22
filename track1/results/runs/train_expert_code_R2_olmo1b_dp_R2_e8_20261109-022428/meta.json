@@ -1,0 +1,127 @@
+{
+  "run_id": "train_expert_code_R2_olmo1b_dp_R2_e8_20261109-022428",
+  "track": 1,
+  "kind": "train_expert",
+  "mode": "moe",
+  "recipe": "R2",
+  "owner": "code",
+  "base_model": "allenai/OLMo-2-0425-1B",
+  "base_revision": null,
+  "moe_layers": "all",
+  "lora": {
+    "rank": 32,
+    "alpha": 64,
+    "targets": [
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "full_ffn": false
+  },
+  "gating": {
+    "top_k_train": -1,
+    "softmax_mode": "all_then_topk",
+    "renorm": false,
+    "bias_mode": "learned",
+    "bias_init": 0.0,
+    "bias_max": 0.0
+  },
+  "router_init": {
+    "method": "public_hidden_mean",
+    "private": false,
+    "m": 0,
+    "clip": null,
+    "sigma": null,
+    "eps": null,
+    "n_docs": 1000,
+    "scale": 10.0,
+    "public_router": "public_routers/allenai__OLMo-2-0425-1B_c10.safetensors"
+  },
+  "dp": {
+    "enabled": true,
+    "eps": 7.881501993796786,
+    "delta": 1e-06,
+    "noise_multiplier": 0.6308836542960017,
+    "max_grad_norm": 1.0,
+    "sample_rate": 0.0256,
+    "steps": 79,
+    "accountant": "opacus_rdp_interim",
+    "private_params": [
+      "lora",
+      "router"
+    ]
+  },
+  "eps_total_per_owner": 7.881501993796786,
+  "train": {
+    "seq_len": 1024,
+    "tokens": 15556292,
+    "epochs": 2.0224,
+    "lr": 0.001,
+    "router_lr": 0.001,
+    "logical_batch": 256,
+    "seed": 0,
+    "steps": 79
+  },
+  "data": {
+    "train_shard": "standin:code",
+    "train_shard_hash": "aba7b45349c220e2aefe4cacc0a3fb80e947320f331bdbee9301ba83a59e1bfd",
+    "canary_manifest_hash": null,
+    "doc_subset": null,
+    "data_stats": {
+      "shard": "/opt/repo/data/standin/code.parquet",
+      "split": "train",
+      "n_docs": 10000,
+      "n_truncated": 5055,
+      "n_dropped": 0,
+      "seq_len": 1024,
+      "long_doc_policy": "truncate",
+      "n_tokens": 7910608
+    },
+    "standin": true
+  },
+  "hyperparam_source": "a priori (Li et al. 2022 defaults); not tuned on owner data",
+  "git_commit": "6ca7253e269e0c67f57283623f045fb562001e1a",
+  "gpu_hours": 0.6958311990234587,
+  "hardware": "1x NVIDIA L40S",
+  "wall_s": 2504.8982713222504,
+  "extra": {
+    "init_gap_owner": [
+      0.5358574390411377,
+      0.8178015351295471,
+      0.8429750204086304,
+      0.7563628554344177,
+      0.7044664621353149,
+      0.7726157307624817,
+      0.8215699791908264,
+      0.8062089681625366,
+      0.6760563850402832,
+      0.5688836574554443,
+      0.8239083886146545,
+      1.2454352378845215,
+      1.313786506652832,
+      1.2275476455688477,
+      1.1305615901947021,
+      1.0715022087097168
+    ],
+    "init_gap_public": [
+      0.08181418478488922,
+      0.24304914474487305,
+      0.28237345814704895,
+      0.3043166995048523,
+      0.17638179659843445,
+      0.10659173876047134,
+      -0.06443512439727783,
+      -0.32642245292663574,
+      -0.5592131614685059,
+      -0.6716954112052917,
+      -0.6959209442138672,
+      -0.6036153435707092,
+      -0.5630786418914795,
+      -0.5088218450546265,
+      -0.4596698582172394,
+      -1.6906570196151733
+    ],
+    "router_update_norm": 1.189676284790039
+  },
+  "release_dir": "/opt/repo/releases/train_expert_code_R2_olmo1b_dp_R2_e8_20261109-022428"
+}

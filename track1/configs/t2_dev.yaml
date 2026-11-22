@@ -1,0 +1,17 @@
+# Gate 1 on Track 2's data release (two owners from DDXPlus: resp, gen), dev model.
+# Data: build with external/PET-Project (flexdp_data.prepare), copy data/v2 to data/track2_v2; hashes in data/track2_v2/MANIFEST.json.
+_base: dev_base.yaml
+kind: gate1
+tag: t2_dev
+data:
+  release: track2_v2
+  public: "jsonl:data/track2_v2/public?train=c4[1000:],heldout=c4[:1000]"   # Track 2's run_eval scores the first 1,000 C4 docs
+  train: "jsonl:data/track2_v2/resp"
+  canary_manifest: data/track2_v2/canary_manifest.jsonl
+  seq_len: 256
+owners: [resp, gen]
+owner_shards: {resp: "jsonl:data/track2_v2/resp", gen: "jsonl:data/track2_v2/gen"}
+router_init: {scale: 10.0, doc_split: router_init, public_router: public_routers/HuggingFaceTB__SmolLM2-135M_t2v2_c10.safetensors}
+train: {epochs: 1, batch_size: 32, lr: 2.0e-4, router_lr: 1.0e-3}
+eval: {n_docs: 500, batch_size: 32, extra_domains: {pubmed: "jsonl:data/track2_v2/public?heldout=pubmed[:1000]"}}
+hyperparam_source: "carried over from the math/code stand-in runs (surrogate domain); not tuned on resp/gen"

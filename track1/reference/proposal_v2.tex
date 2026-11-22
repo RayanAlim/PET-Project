@@ -1,0 +1,187 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\IfFileExists{lmodern.sty}{\usepackage{lmodern}\usepackage{microtype}}{\usepackage[expansion=false]{microtype}}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue]{hyperref}
+\usepackage{titlesec}
+
+\setlist{nosep,leftmargin=1.4em}
+\titlespacing*{\section}{0pt}{1.1ex}{0.6ex}
+\titlespacing*{\subsection}{0pt}{0.9ex}{0.4ex}
+\newtheorem*{prop}{Proposition}
+
+\newcommand{\Di}{D_i}
+\newcommand{\Mpub}{M_{\text{pub}}}
+\newcommand{\rpub}{r_{\text{pub}}}
+\newcommand{\clip}{\operatorname{clip}}
+
+\title{\vspace{-2cm}\textbf{Private Contributions in Public Modular LLMs}\\[2pt]
+\large Differential Privacy in Distributed MoE Training\\[2pt]
+\normalsize Revised Proposal}
+\author{Kai Lo, Rayan Awad Alim, Sheza Munir}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Background}
+FlexOlmo~\cite{flexolmo} builds a mixture-of-experts LM in which each expert is trained independently by a separate data owner. Owner $i$ holds a closed dataset $\Di$ and the public dense model $\Mpub$, and builds a two-expert MoE in every layer: a frozen copy of $\Mpub$'s FFN and a trainable copy $M_i$. Attention and $\rpub$ are frozen. The router row $r_i$ is initialized as the mean embedding of a document sample $S_i\subset\Di$ and fine-tuned jointly with $M_i$. A negative bias $b_i$ makes routing to $M_i$ selective. Owners publish $(M_i, r_i, b_i)$. Merging concatenates experts and router rows into one MoE, with no joint training. Optionally, each owner also supplies a public proxy set $\hat D_i\subseteq D_{\text{pub}}$, selected by a classifier trained on $\Di$ vs.\ $D_{\text{pub}}$, for post-merge router tuning.
+
+FlexOlmo reports that a non-private expert yields a 1.6\% prefix-extraction rate standalone and 0.7\% inside the merged model. It recommends DP training of experts for sensitive data, but leaves this unexplored. Our project fills that gap.
+
+\section{Threat Model and Privacy Definition}
+\paragraph{Merged vs.\ individual release.}
+Merging is concatenation. The merged weights therefore contain every $M_i$ verbatim (as an FFN slot) and every $r_i, b_i$ (as router rows). In an open-weight release, access to the merged model is equivalent to access to every individual expert and router. We therefore distinguish adversaries by access type, not by which artifact they see:
+\begin{itemize}
+  \item \textbf{A1 (black-box).} Sampling and log-prob query access to the merged model. The paper's prefix-extraction attack lives here.
+  \item \textbf{A2 (white-box joining owner; primary).} The adversary has all released weights, $\Mpub$, the training recipe and hyperparameters, and auxiliary data from each owner's distribution. This lets them train shadow experts. They also contribute their own, possibly adversarial, expert $M_j$ to the merge.
+\end{itemize}
+
+\paragraph{Privacy unit.}
+We use \emph{example-level} DP with add/remove adjacency: $\Di \simeq \Di'$ if they differ in one document. Accounting is \emph{per owner}: every mechanism that reads $\Di$ is composed, via an RDP accountant~\cite{rdp}, into a single $(\varepsilon_i,\delta_i)$. Owners hold disjoint data, so each document in the merged model is protected at its owner's $\varepsilon_i$.
+
+Owner-level DP, which would hide whether an owner participated at all, is incompatible with FlexOlmo, because an expert is a function of a single owner's data. To make the unit well defined, we disable cross-document sequence packing and truncate each document to one training sequence. Canaries repeated $k$ times are covered at roughly $k\varepsilon_i$ by group privacy, and we report results against $k$.
+
+\begin{prop}[Post-processing]
+Let $\mathcal{R}_i(\Di) = (M_i, r_i, b_i, \hat D_i)$ be owner $i$'s release. Other owners' releases are independent of $\Di$. If $\mathcal{R}_i$ is $(\varepsilon_i,\delta_i)$-DP, then the merged model, every routing decision it makes, and any output of A1 or A2 are $(\varepsilon_i,\delta_i)$-DP with respect to $\Di$. This holds even if co-owners' experts are chosen adversarially.
+\end{prop}
+
+Thus the formal question reduces to making $\mathcal{R}_i$ private. A component left outside $\mathcal{R}_i$'s mechanism (e.g., the router) is an unprotected channel, and its leakage must be measured empirically.
+
+\paragraph{Routing leakage.}
+We separate three notions:
+\begin{enumerate}
+  \item \emph{Example-level leakage through $r_i,b_i$.} This is in scope. It is covered by the proposition only if the router lies inside the DP mechanism, and we measure it directly with a routing-score MIA (\S\ref{sec:attacks}).
+  \item \emph{Property leakage} (e.g., ``owner $i$ holds medical text''). This is out of scope. Routing is designed to reveal it, and example-level DP does not hide it.
+  \item \emph{Query privacy} in deployments where owners host their own experts. This is out of scope.
+\end{enumerate}
+
+\section{Data-Access Points and Mechanisms}
+Table~\ref{tab:access} lists every point at which the pipeline reads $\Di$. A recipe is \emph{complete} if all of them are covered.
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}lllX@{}}
+\toprule
+Access point & Phase & Mechanism & Notes \\
+\midrule
+Router init $r_i^0$ & train & Gaussian mean & $\tilde r_i^0=\tfrac1m\big(\sum_{d\in S_i}\clip_C(E(d))+\mathcal N(0,\sigma^2C^2I)\big)$, with public constant $m$; sensitivity $C/m$. Costs a negligible part of the budget for $m\!\approx\!5\!\times\!10^4$. \\
+Expert + router $\theta_i=(\text{LoRA}_i, r_i, b_i)$ & train & DP-SGD~\cite{dpsgd} & One per-example clip over all trainable parameters. Subsumes separate router clipping. \\
+Proxy set $\hat D_i$ & release & DP-SGD classifier & Or drop router tuning: in the paper this costs about 1 point on average (Table 1). \\
+Hyperparameters, $b_i$ & train & fixed a priori & Tuned on a surrogate domain; noted as a caveat~\cite{papernot}. \\
+\midrule
+Per-owner PATE (alt.) & release & noisy aggregation & Release-time alternative to DP-SGD (\S\ref{sec:pate}). \\
+\bottomrule
+\end{tabularx}
+\caption{Every read of $\Di$, with the mechanism we use to privatize it.}
+\label{tab:access}
+\end{table}
+
+We drop the original ``add noise to released weights'' candidate. Output perturbation requires a sensitivity bound on trained weights, which does not exist for nonconvex SGD, so heuristically calibrated weight noise is not DP. The principled release-time mechanism is PATE.
+
+\subsection{Per-Owner PATE}\label{sec:pate}
+PATE~\cite{pate,pate2} keeps teachers private and releases only a student trained on noisy aggregated teacher votes. Its utility depends on teachers \emph{agreeing}. Global PATE over FlexOlmo experts would aggregate predictions from deliberately different domains, so consensus would be low. That design also discards FlexOlmo's modularity and opt-out.
+
+We instead apply PATE \emph{within} each owner. Owner $i$ partitions $\Di$ into $T$ disjoint shards and trains $T$ LoRA teachers; teachers from the same distribution agree. The owner then distills them, SeqPATE-style~\cite{seqpate} (noisy aggregation of next-token distributions over a reduced candidate set), into a single student expert on public in-domain prompts. The student is released and merged like any other expert, so modularity and opt-out are preserved.
+
+To support the global-vs.-per-owner argument cheaply, we measure next-token top-1 agreement on public text in two settings at $\varepsilon=\infty$: across domain experts, and across within-domain shards.
+
+\section{Research Questions}
+\begin{enumerate}[label=\textbf{RQ\arabic*.}]
+  \item \textbf{Does DP degrade the merge itself?} We ask whether per-owner DP hurts the merged MoE beyond degrading each expert in isolation. We measure routing accuracy, cross-expert interference, and the merge gap (merged minus standalone in-domain perplexity). We hypothesize that DP noise pulls the $r_i$ toward one another, mirroring the paper's random-init ablation, and that $b_i$ matters more under DP.
+  \item \textbf{What must be privatized?} Under A2, how much measurable leakage does each access point in Table~\ref{tab:access} contribute, and what is the cheapest complete recipe at fixed $\varepsilon_i$?
+  \item \textbf{Where should privacy be enforced?} We compare training-time (DP-SGD expert) and release-time (per-owner PATE student) privacy at matched $\varepsilon_i$. The comparison covers utility, compute, and whether modularity and opt-out survive.
+\end{enumerate}
+
+\section{Methods}
+\paragraph{Setup.}
+The public model is a $\sim$1B-parameter dense LM; we iterate at 150--360M first. Experts are LoRA~\cite{lora} deltas on the FFN, $M_i = W_{\text{pub}} + B_iA_i$, trained with FlexOlmo's coordinated two-expert recipe. The public data is a DCLM/FineWeb slice. There are two owners (math, code), plus a third if budget permits, each with 50--200M tokens held fixed across the $\varepsilon$ sweep. We implement a minimal MoE-upcycling layer on HF + PEFT + Opacus~\cite{opacus}, and use large DP batches following~\cite{li,yu}. The privacy grid is $\varepsilon\in\{\infty,8,4,1\}$ with $\delta\ll 1/|\Di|$.
+
+Router initialization needs care at this scale. The GRIT embedder is 4096-d and matches OLMo-7B's hidden size, but at 1B the hidden size differs. We therefore initialize from mean-pooled public-model hidden states (the paper's ``Public'' init), or from a dimension-matched embedder.
+
+\paragraph{Recipes (RQ2 ladder).}
+We evaluate each recipe at every $\varepsilon$.
+\begin{itemize}
+  \item \textbf{R0:} non-private baseline.
+  \item \textbf{R1:} DP-SGD on LoRA only, with a non-private router. Deliberately incomplete; it isolates router leakage.
+  \item \textbf{R2:} DP-SGD on LoRA and router jointly, with non-private init.
+  \item \textbf{R3:} R2 plus DP init. Complete recipe without router tuning.
+  \item \textbf{R4:} R3 plus a DP proxy classifier and router tuning. Complete recipe with router tuning.
+  \item \textbf{R5:} per-owner PATE student.
+\end{itemize}
+
+\paragraph{Privacy evaluation.}\label{sec:attacks}
+\begin{itemize}
+  \item \textbf{Canary exposure}~\cite{secretsharer}: random-token canaries at repetitions $k\in\{1,4,16\}$.
+  \item \textbf{One-run auditing}~\cite{onerun}: insert $m$ canaries, each independently with probability $\tfrac12$, then convert MIA guess accuracy into an empirical lower bound on $\varepsilon$ for every configuration, without shadow models.
+  \item \textbf{LiRA}~\cite{lira} with 16--32 LoRA shadow experts, at $\varepsilon=\infty$ and one DP point.
+  \item \textbf{Routing-score MIA}: the score is the gate margin $\sum_\ell \big(r_i^\ell\!\cdot x+b_i-\rpub^\ell\!\cdot x\big)$ averaged over tokens, compared against loss-based MIA. This tests the prof's routing-leakage concern directly.
+  \item \textbf{Prefix extraction}~\cite{extraction}, as in the paper, for continuity. Here we also compare standalone and merged models to quantify the empirical but non-formal ``MoE dilution'' effect.
+\end{itemize}
+We report TPR at low FPR in addition to AUC.
+
+\paragraph{Utility evaluation.}
+We measure per-domain held-out perplexity, public perplexity, per-layer routing accuracy (fraction of domain-$i$ tokens routed to $M_i$), and the merge gap. Standard benchmarks are too noisy at 1B to carry conclusions, so we report a small subset only as a sanity check.
+
+\section{Compute Plan ($\sim$500 GPU-hours)}
+\begin{center}\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+Item & GPU-h (est.) \\
+\midrule
+Non-private reproduction (small + 1B), LoRA vs.\ full-FFN parity check & 40 \\
+DP grid: 4 $\varepsilon$ $\times$ R1--R4 $\times$ 2 owners ($\sim$3h/run; one-run audits embedded) & 100 \\
+LiRA shadows (2 configs $\times$ 16--32) & 80 \\
+Per-owner PATE: teachers, distillation, agreement diagnostic & 70 \\
+Scale check: 7B LoRA expert at $\varepsilon\in\{\infty,8\}$ & 80 \\
+Buffer (reruns, seeds) & 100 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Work Plan}
+Three parallel tracks:
+\begin{itemize}
+  \item \textbf{Training pipeline:} MoE upcycling and DP-SGD integration.
+  \item \textbf{Attack and audit harness.}
+  \item \textbf{Privatization and accounting:} PATE, DP router init, and the accountant.
+\end{itemize}
+Phases are gated:
+\begin{enumerate}
+  \item Non-private LoRA FlexOlmo-small. \emph{Gate:} the merged model beats $\Mpub$ on in-domain perplexity and routes domain tokens to the correct expert.
+  \item Canary and audit harness at $\varepsilon=\infty$. \emph{Gate:} measurable leakage exists. If it does not, we increase canary repetitions and epochs; the paper's math expert used 3 epochs. Otherwise all DP results would be vacuous.
+  \item DP grid R1--R4 (RQ1, RQ2).
+  \item Per-owner PATE and the agreement diagnostic (RQ3), then the 7B scale check.
+  \item Analysis and write-up.
+\end{enumerate}
+
+\paragraph{Risks.}
+\begin{itemize}
+  \item LoRA experts may merge worse than full FFNs. The parity check in phase 1 detects this early.
+  \item Leakage at $\varepsilon=\infty$ may be too small to measure. The phase-2 gate handles this.
+  \item Per-owner PATE teachers trained on $|\Di|/T$ data may be weak, and the privacy cost grows with the number of distilled tokens. We scope PATE last and report it even if it is negative.
+\end{itemize}
+
+\begin{thebibliography}{99}\small
+\bibitem{flexolmo} W.~Shi et al. FlexOlmo: Open language models for flexible data use. \emph{NeurIPS}, 2025. arXiv:2507.07024.
+\bibitem{dpsgd} M.~Abadi et al. Deep learning with differential privacy. \emph{ACM CCS}, 2016.
+\bibitem{rdp} I.~Mironov. R\'enyi differential privacy. \emph{IEEE CSF}, 2017.
+\bibitem{pate} N.~Papernot, M.~Abadi, \'U.~Erlingsson, I.~Goodfellow, K.~Talwar. Semi-supervised knowledge transfer for deep learning from private training data. \emph{ICLR}, 2017.
+\bibitem{pate2} N.~Papernot et al. Scalable private learning with PATE. \emph{ICLR}, 2018.
+\bibitem{seqpate} Z.~Tian et al. SeqPATE: Differentially private text generation via knowledge distillation. \emph{NeurIPS}, 2022.
+\bibitem{lora} E.~J.~Hu et al. LoRA: Low-rank adaptation of large language models. \emph{ICLR}, 2022.
+\bibitem{li} X.~Li, F.~Tram\`er, P.~Liang, T.~Hashimoto. Large language models can be strong differentially private learners. \emph{ICLR}, 2022.
+\bibitem{yu} D.~Yu et al. Differentially private fine-tuning of language models. \emph{ICLR}, 2022.
+\bibitem{opacus} A.~Yousefpour et al. Opacus: User-friendly differential privacy library in PyTorch. arXiv:2109.12298, 2021.
+\bibitem{papernot} N.~Papernot, T.~Steinke. Hyperparameter tuning with R\'enyi differential privacy. \emph{ICLR}, 2022.
+\bibitem{secretsharer} N.~Carlini, C.~Liu, \'U.~Erlingsson, J.~Kos, D.~Song. The Secret Sharer: Evaluating and testing unintended memorization in neural networks. \emph{USENIX Security}, 2019.
+\bibitem{extraction} N.~Carlini et al. Extracting training data from large language models. \emph{USENIX Security}, 2021.
+\bibitem{lira} N.~Carlini, S.~Chien, M.~Nasr, S.~Song, A.~Terzis, F.~Tram\`er. Membership inference attacks from first principles. \emph{IEEE S\&P}, 2022.
+\bibitem{onerun} T.~Steinke, M.~Nasr, M.~Jagielski. Privacy auditing with one (1) training run. \emph{NeurIPS}, 2023.
+\end{thebibliography}
+
+\end{document}
