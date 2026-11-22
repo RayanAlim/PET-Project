@@ -27,7 +27,8 @@ def mia_metrics(member_scores, nonmember_scores, fprs=(0.01, 0.001), n_boot=200,
     out = {"n_members": len(m), "n_nonmembers": len(n)}
     for j, k in enumerate(names):
         out[k] = point[j]
-        out[k + "_ci"] = (float(np.percentile(boots[:, j], 2.5)), float(np.percentile(boots[:, j], 97.5)))
+        if n_boot:  # n_boot=0: point estimates only (boots is empty)
+            out[k + "_ci"] = (float(np.percentile(boots[:, j], 2.5)), float(np.percentile(boots[:, j], 97.5)))
     return out
 
 
