@@ -1,3 +1,8 @@
+# When this repo lives under track1/ in the shared repo, the root .gitignore there ignores any
+# results/ and runs/ directory. We track ours, so re-include them (no effect in a standalone checkout).
+!results/
+!runs/
+
 .secrets/
 wandb-key.txt
 .venv/
