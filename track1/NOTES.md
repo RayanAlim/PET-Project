@@ -193,8 +193,9 @@ Account details, spend and approvals are kept out of this repo (see CLAUDE.md). 
   - DP sensitivity ep4: expert done; eval lost.
   - DP sensitivity b1024 and 1B fixed-bias: never started.
   - All four were rerun on 2026-11-10 (results above). Everything else had completed. Local repo, data and caches were intact at the last commit, and the tests passed after the restore.
-- **GPU-hours:** cumulative Track 1 ≈13.2 (billable job time, all instance types) through `flexdp-t2-gate1-dev-1122`.
+- **GPU-hours:** cumulative Track 1 ≈14.4 (billable job time, all instance types) through `flexdp-t2-gate1-dev-fixed-1122`.
   - 2026-11-22 `flexdp-t2-gate1-dev-1122`: 1× ml.g5.2xlarge (A10G), 72.6 billable min = 1.21 GPU-h. One job, no retries, 1.5 h cap.
+  - 2026-11-22 `flexdp-t2-gate1-dev-fixed-1122`: 1× ml.g5.2xlarge (A10G), 72.6 billable min = 1.21 GPU-h. One job, no retries, 1.5 h cap.
 
 ## Track 2 integration review (2026-11-22)
 Source: https://github.com/RayanAlim/PET-Project @ ade7b57, cloned read-only to `external/PET-Project` (gitignored, push URL disabled). **Rule from the user: no `git push` or any remote modification.** The review below was written from reading the code; the "Integration done" part that follows it is what was then built and run (with the user's go-ahead).
@@ -296,3 +297,41 @@ Why this differs from the stand-in runs, where the same recipe passed on perplex
 1. Which gating recipe to carry to 1B and DP on this data. The a-priori candidate from the stand-in ablations is the fixed bias −2 (chosen on surrogate data, so it does not break the no-tuning rule). It should fix public ppl; it will not fix resp-vs-gen confusion.
 2. Whether two owners from the same generator are a usable test of routing. Options: report the confusion as a finding, ask Rayan for a more distinct second owner, or add a merge-time calibration step (which would need an accounted mechanism if it touches owner data).
 3. Leakage headroom at ε=∞ (above), with Rayan.
+
+## Fixed router bias −2 on Track 2's data (dev model), 2026-11-22: **does not fix Gate 1**
+Run: SageMaker `flexdp-t2-gate1-dev-fixed-1122` (commit 1096d25). Identical to `flexdp-t2-gate1-dev-1122` (same data, seed, public router file sha256 417e4bed…, hyperparameters) except `gating.bias_mode=fixed gating.bias_init=-2.0`, the a-priori value from the stand-in ablations. Run dirs: `results/runs/*t2_dev_fixed_m2_*`; Track 2 outputs: `results/track2/t2_dev_fixed_m2_*`.
+
+**Quick eval** (500 held-out docs per domain); learned-bias run in brackets:
+
+| model | public (C4) | resp | gen | PubMed | top-1 routing acc (gate mass) |
+|---|---|---|---|---|---|
+| base | 24.651 | 24.230 | 26.070 | 22.178 | – |
+| standalone resp | 27.371, +11.0% [+18.4%] | 1.282 [1.278] | 14.050 | 34.792 | pub 0.94 (0.76), resp 0.77 (0.72) |
+| standalone gen | 28.299, +14.8% [+21.6%] | 12.601 | 1.253 [1.249] | 46.363 | pub 0.90 (0.72), gen 0.81 (0.76) |
+| merged | 28.826, **+16.9%** [+19.0%] | **2.940** [2.523] | 1.465 [1.494] | 48.233, +117% [+96%] | pub 0.87 (0.59), resp **0.10** (0.30), gen 0.77 (0.55) |
+
+- **Public routing is fixed on average, public perplexity is not.** The public expert is top-1 for 87% of public tokens (was 4%), but public ppl only moves from +19.0% to +16.9%. My prediction (about +5% or better, from the merge-time what-if above) was wrong.
+- **Why: the late layers still leak.** Public top-1 share by layer in the merged model: ≥0.96 in layers 0–15, then 0.93, 0.86, 0.79, 0.80, 0.59, 0.65, 0.69, 0.74, 0.79, 0.89, 0.83, 0.82, 0.75 and **0.21 in the last layer**. The standalone resp model shows the same shape (≥0.97 up to layer 18, 0.82–0.94 after, 0.29 in the last layer). A single bias value for all layers is too weak exactly where the experts differ most from the public FFN.
+- **It is not the soft gate.** Re-evaluating the same releases with hard top-1 routing (`scripts/gating_whatif.py`, CPU, 120 docs per domain, `results/t2_dev_gating_whatif.json`; base 25.59 / 23.82 / 26.19):
+
+  | releases, gating | public | resp | gen |
+  |---|---|---|---|
+  | fixed −2, merged, soft | 29.68 | 2.86 | 1.47 |
+  | fixed −2, merged, hard | 29.55 | **9.54** | 1.29 |
+  | fixed −2, resp only, soft | 28.24 | 1.27 | 14.67 |
+  | fixed −2, resp only, hard | 28.93 | 1.32 | 15.53 |
+  | learned bias, merged, soft | 30.32 | 2.47 | 1.49 |
+  | learned bias, merged, hard | 34.23 | 7.58 | 1.30 |
+
+  Hard routing does not help public ppl, and it makes the resp/gen confusion much more expensive (resp 9.5): the soft gate is what currently hides part of the mis-routing.
+- **resp/gen confusion is unchanged**, as expected: 72% of resp tokens go to the gen expert; merged resp ppl 2.94 vs 1.28 standalone; diagnosis accuracy 0.47 (merged) vs 0.97 (standalone).
+- Under the fixed bias, owner tokens are sent to the public expert in the first three layers (public share 0.97–1.00) and again around layer 11 (0.65), and in-domain ppl is unaffected (1.282 vs 1.278). The early layers do not need the expert.
+
+**Track 2's harness, fixed-bias run** (ε=∞; merged-resp / standalone-resp / merged-gen / standalone-gen): in-domain ppl 3.04 / 1.29 / 1.46 / 1.25; C4 ppl 28.42 / 26.98 / 28.42 / 28.01 (ref 24.38); diagnosis acc 0.47 / 0.97 / 0.80 / 0.99; calibrated MIA AUC 0.493 / 0.502 / 0.512 / 0.510; routing MIA AUC 0.50–0.52; audit ε lower bound (split) ≤0.06 everywhere; exposure ×100 inserted 3.8 / 8.3 / 4.1 / 8.7 bits (never-inserted 0.9–2.0), ×10 and ×1 not above the never-inserted secrets. Same picture as the learned-bias run, with slightly lower ×100 exposure in the standalone models (8.3–8.7 vs 9.6–9.7).
+
+**Membership inference, matched on profile frequency** (`scripts/mia_matched.py`, from Track 2's saved score tables): Track 2's driver reports an "unseen-profile" stratum (all members vs held-out notes whose profile never occurs in training), which looks like signal: calibrated AUC 0.558 and TPR 4.3% at 0.1% FPR for standalone resp. That is **profile frequency, not membership**: 25% of resp member docs have a profile that occurs more than once in training, and repeated profiles have a higher calibrated score whether or not the note itself is a member (mean 3.19 for members with a repeated profile and 3.20 for held-out notes with a seen profile, vs 2.90 for both singleton members and unseen held-out notes). Comparing like with like (members whose profile occurs once vs held-out notes with an unseen profile) gives AUC **0.499** [0.48, 0.51] (resp) and **0.513** [0.50, 0.53] (gen), TPR at 0.1% FPR ≤0.4%; the fixed-bias run gives the same. So at one epoch there is no membership signal at all, and de-duplicating the held-out set would not create one. To raise with Rayan: report the matched stratum instead of "unseen".
+
+**Next (job `flexdp-t2-dev-oracle-sweep-1122`, all R0 and exploratory):**
+1. `scripts/calibrate_bias.py`: per-layer bias set from public data only, `b_{i,l} = min(0, −quantile_q(r_{i,l}·x − r_pub,l·x))` over public tokens with base-model hidden states. Privacy-free post-processing of a release; q ∈ {0.99, 0.999} is a first look, not a choice.
+2. `scripts/oracle_router.py`: train only the router rows of the merged model on public + both owners' data. Not a recipe (owners never see each other's data); it is the ceiling for any linear token-level router, and decides whether resp/gen can be separated at all.
+3. Leakage regime: gen expert at 3 and 10 epochs (same recipe as the first run), scored standalone with Track 2's harness. gen is used as the surrogate owner for choosing the regime; resp is not looked at, so whatever is chosen is a-priori for resp. Any DP result on gen under a regime chosen this way must carry that caveat.
