@@ -393,7 +393,7 @@ gen expert, standalone, learned-bias recipe, only the number of epochs changes (
 |---|---|---|---|
 | in-domain ppl | 1.247 | 1.230 | 1.224 |
 | C4 ppl (ref 24.38; bias not calibrated) | 29.55 | 30.66 | 36.92 |
-| MIA AUC, matched on profile frequency: calibrated / raw | 0.513 / 0.507 | 0.515 / 0.517 | 0.520 / **0.548** |
+| MIA AUC, matched on profile frequency: calibrated / raw | 0.513 / 0.509 | 0.515 / 0.517 | 0.520 / **0.548** |
 | audit, random canaries: AUC | 0.590 | 0.768 | **1.000** |
 | audit ε lower bound, random canaries (split / best) | 0.00 / 0.31 | 0.70 / 1.39 | **4.19 / 4.89** |
 | audit, record canaries: AUC (ε lower bound) | 0.507 (0) | 0.508 (0) | 0.518 (0) |
