@@ -114,7 +114,7 @@ Replaces `layer.mlp` in each decoder layer.
 - Public-domain perplexity of the merged model is not meaningfully worse than the base model's (within a few percent).
 - Routing accuracy is well above uniform at most layers.
 - Run on dev first, then on the 1B model.
-- **If Gate 1 fails:** check top-k semantics, the bias, router init scale, and LoRA rank before changing the design. Report to Kai with numbers.
+- **If Gate 1 fails:** check top-k semantics, the bias, router init scale, and LoRA rank before changing the design. Report to the user with numbers.
 
 **LoRA vs. full-FFN parity (should-do):** on the dev model, train one owner with a full trainable FFN copy and one with LoRA, both at ε=∞. Compare standalone and merged perplexity and routing. If LoRA is much worse, raise the rank or report it.
 
@@ -184,7 +184,7 @@ Training data comes from Track 2, with audit canaries already embedded per its m
   - Per-layer routing accuracy vs. ε.
   - Router-row geometry vs. ε: cosine similarity between the r_i of different owners and to r_pub. The hypothesis is that DP noise pulls rows together, mirroring the paper's random-init ablation.
   - Bias and init ablations under DP.
-- **Stretch:** one 7B LoRA expert at ε ∈ {∞, 8}, only if budget remains and Kai approves.
+- **Stretch:** one 7B LoRA expert at ε ∈ {∞, 8}, only if budget remains and the user approves.
 
 ---
 

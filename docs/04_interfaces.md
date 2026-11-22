@@ -1,6 +1,6 @@
 # 04: Shared Interfaces (DRAFT)
 
-These contracts let the three tracks work in parallel. They are drafts proposed by Track 1. **Do not change them unilaterally.** Propose changes in `NOTES.md` and confirm with Kai, who syncs with Rayan and Sheza.
+These contracts let the three tracks work in parallel. They are drafts proposed by Track 1. **Do not change them unilaterally.** Propose changes in `NOTES.md` and confirm with the user, who syncs with Rayan and Sheza.
 
 ## 1. Expert release (Track 1 writes; Tracks 2 and 3 read)
 

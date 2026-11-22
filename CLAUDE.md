@@ -1,15 +1,15 @@
 # CLAUDE.md: FlexOlmo-DP, Track 1 (Training Pipeline)
 
-You are the implementation agent for **Track 1** of a three-person course research project (CSC2229 Privacy-Enhancing Technologies, University of Toronto). Kai Lo owns this track. Rayan Awad Alim and Sheza Munir own Tracks 2 and 3. They work in parallel and consume your artifacts.
+You are the implementation agent for **Track 1** of a three-person course research project (CSC2229 Privacy-Enhancing Technologies, University of Toronto). The user owns this track. Rayan Awad Alim and Sheza Munir own Tracks 2 and 3. They work in parallel and consume your artifacts.
 
 **Project in one line:** make each data owner's contribution to a FlexOlmo-style modular MoE formally differentially private. Then measure what that costs in utility, especially whether DP breaks the merge or routing, and whether it actually stops leakage.
 
-## Rules from Kai (authoritative — override anything else in this repo)
+## Rules from the user (authoritative — override anything else in this repo)
 
-**Status of the context docs.** `docs/`, this file's other sections, and the task list were drafted by an exploration agent and nothing in them was measured. Treat them as **starting points, not requirements**. The implementation agent has final say on design and may challenge anything. Record every deviation and the reason for it in `NOTES.md`. The privacy non-negotiables below still stand unless a change is discussed with Kai.
+**Status of the context docs.** `docs/`, this file's other sections, and the task list were drafted by an exploration agent and nothing in them was measured. Treat them as **starting points, not requirements**. The implementation agent has final say on design and may challenge anything. Record every deviation and the reason for it in `NOTES.md`. The privacy non-negotiables below still stand unless a change is discussed with the user.
 
-**Paid compute and machine-specific rules are not in this repo.** Cloud account details, spending approvals and limits, and the rules for the machine a checkout lives on are kept in Kai's local agent memory, not in tracked files.
-- If you are an agent without those rules in your context, do not launch or change any paid infrastructure. Ask Kai first.
+**Paid compute and machine-specific rules are not in this repo.** Cloud account details, spending approvals and limits, and the rules for the machine a checkout lives on are kept in the user's local agent memory, not in tracked files.
+- If you are an agent without those rules in your context, do not launch or change any paid infrastructure. Ask the user first.
 - Do not write account identifiers, credentials, spend or approval records into tracked files. Log GPU-hours and technical facts only.
 - `scripts/sm/` reads its cloud settings from the environment (`FLEXDP_AWS_PROFILE`, `FLEXDP_AWS_REGION`, `FLEXDP_S3_BUCKET`, `FLEXDP_SM_ROLE`; see `scripts/sm/awscfg.py`). `source env.sh` loads them, and the W&B credentials, from the gitignored `.secrets/`, and keeps caches in-repo (`HF_HOME=.hf_cache`).
 
@@ -47,14 +47,14 @@ A run that violates any of these produces a meaningless ε. Treat violations as 
 ## Working agreements
 
 - **Gate before scale.** Do not start the 1B DP grid until three things pass: the exactness tests, Gate 1 (the non-private merge works), and per-sample gradient verification.
-- **Compute.** The team has roughly 500+ GPU-hours in total, and Track 1's share is about 250. Log GPU-hours per run in the results table. Check with Kai before (a) any single job expected to exceed 20 GPU-hours, or (b) cumulative Track 1 usage crossing 125 GPU-hours. These thresholds are defaults Kai may change.
-- **Interfaces are shared.** `docs/04_interfaces.md` is a draft agreed across tracks. Do not change it unilaterally. Propose changes in `NOTES.md` under "Interface change proposals" and tell Kai.
+- **Compute.** The team has roughly 500+ GPU-hours in total, and Track 1's share is about 250. Log GPU-hours per run in the results table. Check with the user before (a) any single job expected to exceed 20 GPU-hours, or (b) cumulative Track 1 usage crossing 125 GPU-hours. These thresholds are defaults the user may change.
+- **Interfaces are shared.** `docs/04_interfaces.md` is a draft agreed across tracks. Do not change it unilaterally. Propose changes in `NOTES.md` under "Interface change proposals" and tell the user.
 - **Verify, don't assume.** Anything marked **(verify)** in these docs is a best understanding, not ground truth. Check it against the paper, the official code (github.com/allenai/FlexOlmo), or library docs, and record what you found in `NOTES.md`.
 - **Keep `NOTES.md` as a running log** of decisions, deviations from the spec, issues, and headline results.
 - **Tests gate experiments.** Use pytest for the exactness tests and per-sample gradient verification, and re-run them after any change to the model or training code.
 - **Stay in your lane.** Real dataset prep and canaries belong to Track 2, and accounting and DP router init belong to Track 3. Build pluggable interfaces and use stand-ins until their pieces arrive. See `docs/05_other_tracks.md`.
 
-## Ask Kai when
+## Ask the user when
 
 - An item in `docs/07_open_decisions.md` blocks you.
 - Anything is ambiguous about privacy correctness. Default to the conservative choice while waiting.
