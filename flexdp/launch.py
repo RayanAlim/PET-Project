@@ -70,6 +70,30 @@ def run_public_router(cfg):
     return path
 
 
+def owner_budget(cfg, info):
+    """Per-owner ledger in Track 3's scheme (flexdp/privacy/budget.py). Only for runs that carve disjoint splits
+    (data.disjoint_splits); earlier recipes keep their single-ledger RDP composition in meta["dp"]."""
+    if not info.get("splits"):
+        return None
+    from flexdp.privacy.budget import DELTA, Ledger
+    dp, ri = cfg.get("dp", {}) or {}, info.get("router_init", {})
+    target = float(dp["target_eps"]) if dp.get("enabled") and dp.get("target_eps") is not None else float("inf")
+    led = Ledger(cfg.get("owner") or "", target, float(info.get("dp_delta") or dp.get("delta") or DELTA))
+    if "router_init" in info["splits"]:
+        led.add("router_init", "router_init", ri.get("eps", float("inf")) if ri.get("private") else float("inf"),
+                note=f"{ri.get('method')}; m={ri.get('n_docs')}")
+    if dp.get("enabled"):
+        led.add("dp_sgd", "train", info["dp_eps"], history=[(info["noise_multiplier"], info["sample_rate"], info["steps"])],
+                note=f"accountant={info.get('accountant')}")
+    else:
+        led.add("sgd", "train", float("inf"), note="non-private training")
+    if ((cfg.get("release") or {}).get("calibrate_bias") or {}).get("enabled"):
+        led.add("bias_calibration", None, 0.0, note="public data and the released router rows only")
+    if cfg.get("recipe") == "R3":  # a recipe that claims completeness must stay within its target
+        led.check()
+    return led.to_json()
+
+
 def run_calibrate_bias(cfg, rel_dir, cb):
     """Set the release's router bias from PUBLIC data only (flexdp/merge/calibrate.py); post-processing, no owner data."""
     from flexdp.data.loaders import DocDataset, load_docs
@@ -105,6 +129,10 @@ def run_train_expert(cfg):
     model, info = train_expert(cfg, tracker, rdir)
     info["gpu_hours"] = (time.time() - t0) / 3600 * n_gpus()
     meta = base_meta(cfg, run_id, info)
+    meta["budget"] = owner_budget(cfg, info)
+    if meta["budget"] is not None:
+        meta["eps_total_per_owner"] = meta["budget"]["eps_total"]
+        meta["data"]["splits"] = info.get("splits")
     rel_dir = os.path.join(ROOT, "releases", run_id)
     if cfg.get("mode", "moe") == "moe":
         release_expert(model, 1, rel_dir, meta)
