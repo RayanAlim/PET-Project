@@ -8,24 +8,10 @@ You are the implementation agent for **Track 1** of a three-person course resear
 
 **Status of the context docs.** `docs/`, this file's other sections, and the task list were drafted by an exploration agent and nothing in them was measured. Treat them as **starting points, not requirements**. The implementation agent has final say on design and may challenge anything. Record every deviation and the reason for it in `NOTES.md`. The privacy non-negotiables below still stand unless a change is discussed with Kai.
 
-**AWS (profile `10k`, ~$10k credits, region us-east-1).**
-- **Ask Kai before creating anything that costs money** (instances, volumes, snapshots, S3 buckets, endpoints, etc.). A standing pre-approval only counts if Kai gave it explicitly, with a dollar cap and an expiry. Log each one here and in `NOTES.md`.
-  - Approval 4 (2026-11-22, one-off, used): one more dev Gate 1 run on Track 2's data with the fixed router bias of −2 (about $2). Submitted as `flexdp-t2-gate1-dev-fixed-1122` on 1× ml.g5.2xlarge, 1.5 h cap. Nothing else is approved.
-  - Approval 3 (2026-11-22, one-off, used): one Gate 1 GPU run on the dev model with Track 2's resp/gen data. Ran as `flexdp-t2-gate1-dev-1122` on 1× ml.g5.2xlarge, ≈$1.83. Nothing else is approved.
-  - Pre-approval 2 (2026-11-10): ~$10 to rerun the runs interrupted by the suspension (R2 ε=1 dev, DP sensitivity, 1B fixed-bias), one job at a time.
-  - Pre-approval 1 (2026-11-08): up to $200, use conservatively, expires **2026-11-09 09:00 America/Toronto = 14:00 UTC** (overnight Gate 1 / DP-verification run). Covers: SageMaker training jobs (ml.g6e.*), S3 bucket `flexdp-track1-182102543876`, IAM role `flexdp-track1-sagemaker`, EC2 GPU/CPU instances if the quota lands.
-- **No infrastructure runs longer than necessary.** Every instance gets an OS-level auto-shutdown timer and `InstanceInitiatedShutdownBehavior=terminate`. Terminate it as soon as its job batch is done and the results are copied back. No orphaned EBS volumes, snapshots or key pairs.
-- Tag everything `Project=flexdp-track1`. Never modify or delete resources without that tag.
-- Free actions (describe/list calls) are fine. Mention them in `NOTES.md`.
-- **Avoid tripping AWS fraud detection** (the account was suspended ~03:38 UTC 2026-11-09, right after a burst of our activity; see NOTES.md "Incident"):
-  - At most **4 concurrent GPU jobs** (raised from 2 by Kai on 2026-11-10 after payment verification). Still ramp gradually.
-  - **No racing duplicate jobs across instance types**, and no queue-hopping across many GPU types.
-  - Ramp usage gradually.
-  - **No new quota requests, IAM roles/users or buckets without asking Kai first**, even though they are free.
-  - Prefer one known instance type (ml.g6e.xlarge or ml.g5.2xlarge) and accept capacity waits.
-  - Pre-approval 1 has **expired**. Ask before any new paid launch.
-
-**This machine is shared** (EC2 box with Kai's other projects). Work only inside `/home/kai/csc2229`. Never touch `~/legit`, `~/csc443` or anything else in `~`. Keep caches in-repo: `source env.sh` sets `HF_HOME=.hf_cache` and loads W&B creds from `.secrets/` (gitignored). This box has 2 vCPU, 16 GB RAM and no GPU, so keep CPU jobs small.
+**Paid compute and machine-specific rules are not in this repo.** Cloud account details, spending approvals and limits, and the rules for the machine a checkout lives on are kept in Kai's local agent memory, not in tracked files.
+- If you are an agent without those rules in your context, do not launch or change any paid infrastructure. Ask Kai first.
+- Do not write account identifiers, credentials, spend or approval records into tracked files. Log GPU-hours and technical facts only.
+- `scripts/sm/` reads its cloud settings from the environment (`FLEXDP_AWS_PROFILE`, `FLEXDP_AWS_REGION`, `FLEXDP_S3_BUCKET`, `FLEXDP_SM_ROLE`; see `scripts/sm/awscfg.py`). `source env.sh` loads them, and the W&B credentials, from the gitignored `.secrets/`, and keeps caches in-repo (`HF_HOME=.hf_cache`).
 
 ## Read first, in order
 

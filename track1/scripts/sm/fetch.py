@@ -1,13 +1,14 @@
 """Fetch a SageMaker job's outputs: s3://<bucket>/runs/<name>/checkpoints -> results/sm/<name>/,
 copy its run dirs into results/runs/ and append its results.csv rows to results/results.csv (dedup by row)."""
 import csv, os, shutil, subprocess, sys
+import awscfg
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-BUCKET = "flexdp-track1-182102543876"
+BUCKET = awscfg.bucket()
 
 def main(name, status=True):
     dst = os.path.join(ROOT, "results", "sm", name)
-    subprocess.check_call(["aws", "s3", "sync", f"s3://{BUCKET}/runs/{name}/checkpoints/", dst, "--profile", "10k",
-                           "--only-show-errors", "--exclude", "releases/*/lora.safetensors.tmp"])
+    subprocess.check_call(["aws", "s3", "sync", f"s3://{BUCKET}/runs/{name}/checkpoints/", dst, "--only-show-errors",
+                           "--exclude", "releases/*/lora.safetensors.tmp", "--region", awscfg.REGION] + awscfg.cli_profile_args())
     runs = os.path.join(dst, "results", "runs")
     if os.path.isdir(runs):
         for r in os.listdir(runs):
