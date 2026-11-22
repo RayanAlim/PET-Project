@@ -1,50 +1,92 @@
-# Track 2 data release (v2: two owners)
+# Track 2 data releases
 
-Two data owners are carved out of **DDXPlus** synthetic patient records, split by pathology:
+Data owners are carved out of **DDXPlus** synthetic patient records, split by pathology.
+There are two frozen releases:
 
-| owner | institution it stands in for | pathologies | note style (templates) |
+| release | owners | members vs. non-members | status |
 |---|---|---|---|
-| `resp` | respiratory & ENT clinic | 23: ICD-10 chapter J + whooping cough, TB, otitis media, pulmonary neoplasm, sarcoidosis | 0, 1 |
-| `gen` | cardiology / emergency / internal medicine | 26: everything else | 2, 3 |
+| `data/v3` | `resp`, `cardio`, `gen` | **profile-disjoint** (no held-out record shares a profile with a member) | current |
+| `data/v2` | `resp`, `gen` | DDXPlus train vs. validate files | frozen; Gate 1 was run on it |
 
-The owners' patients and pathologies are disjoint. Their symptoms overlap: cough, dyspnea
-and chest pain show up for both, so routing has to use content, not just keywords.
+Both are built by `prepare.py` (`CONFIG_V3`, `CONFIG_V2`). v2 still rebuilds byte-identically.
+
+## Owners (v3)
+
+| owner | institution it stands in for | pathologies | members | note style (templates) |
+|---|---|---|---|---|
+| `resp` | respiratory & ENT clinic | 23: ICD-10 chapter J + whooping cough, TB, otitis media, pulmonary neoplasm, sarcoidosis | 22,225 | 0, 1 |
+| `cardio` | cardiology clinic | 8: ICD-10 chapter I (AFib, PSVT, stable/unstable angina, NSTEMI/STEMI, myocarditis, pericarditis, pulmonary embolism) | 20,000 | 4, 5 |
+| `gen` | emergency / internal medicine | 18: everything else (GI, neuro, infectious, allergy, ...) | 17,654 | 2, 3 |
+
+In v2, `cardio`'s pathologies were part of `gen`, and `resp` is defined the same way in both releases.
+
+The owners' patients and pathologies are disjoint. Their symptoms overlap: shortness of breath,
+chest pain and cough appear in a fifth or more of every owner's held-out records (cough is rarer
+for `cardio`, at 8%). So routing has to use content, not just keywords. Expect `cardio`/`resp` and `cardio`/`gen` to be harder to tell apart than in v2.
+
 Each owner writes in its own note style, the way real institutions do. To remove that
-formatting signal and test routing on content alone, set `owner_templates` to `[0,1,2,3]`
-for both owners in `CONFIG`.
+formatting signal and test routing on content alone, give every owner all templates in
+`owner_templates`.
 
-Public / routing-negative data: C4 (general) and PubMed abstracts (hard negative, medical but not owner data).
+`cardio` has only 8 pathologies, so its cap is 2,500 per pathology (others: 1,000). This keeps the
+three owners at a similar size and canaries at 7–8% of each train set. Owner sizes still differ
+by about 25%. Report per-owner ε and utility, not one averaged number.
+
+Public / routing-negative data: C4 (general) and PubMed abstracts (hard negative, medical but
+not owner data). These are identical in v2 and v3.
 
 ## Rebuild
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-bash flexdp_data/download.sh            # raw/ : DDXPlus (figshare), C4 shard, PubMed, OLMo-2 tokenizer
-.venv/bin/python -m flexdp_data.prepare --raw raw --out data/v2
+bash flexdp_data/download.sh                      # raw/: DDXPlus, C4 shard, PubMed, OLMo-2 tokenizer
+.venv/bin/python -m flexdp_data.prepare --version v3     # -> data/v3
+.venv/bin/python -m flexdp_data.check_hashes data/v3     # must print 15/15 files match
 ```
 
-The build is deterministic (seed 2229). Before training, compare the output hashes in
-`data/v2/MANIFEST.json` with your teammates'. Any change to `CONFIG`, `RESP_PATHOLOGIES`,
-`ddx_phrases.py`, `render.py` or `wordlist.txt` changes the data, so bump the version (`data/v3`).
+The build is deterministic (seed 2229). `expected_hashes/v2.json` and `expected_hashes/v3.json`
+are the reference hashes, so check yours before training. Any change to a `CONFIG_*`, an owner list,
+`ddx_phrases.py`, templates 0–5 in `render.py`, or `wordlist.txt` changes the data. In that case,
+add a new version (`CONFIG_V4`, `data/v4`) instead of editing an existing one.
 
 ## Layout (JSONL, one document per line = one training sequence = one DP unit)
 
-| file | resp | gen | role |
-|---|---|---|---|
-| `<owner>/train.jsonl` | 23,838 | 27,339 | members (records + inserted canary copies), shuffled |
-| `<owner>/heldout.jsonl` | 2,996 | 3,009 | non-members for MIA; same pathology mix as that owner's members |
-| `<owner>/diag_eval.jsonl` | 1,134 | 1,300 | utility: up to 50 per pathology; score `target` given `prompt` |
-| `<owner>/router_init.jsonl` | 1,000 | 1,000 | **subset of members** for the router vector (counts toward DP budget) |
-| `public/c4.jsonl`, `public/pubmed.jsonl` | | | 10,000 / 5,000 public docs |
-| `canary_manifest.jsonl` | 1,060 | 1,060 | every canary, inserted or not, with `owner` and ground truth |
+| file | resp | cardio | gen | role |
+|---|---|---|---|---|
+| `<owner>/train.jsonl` | 23,862 | 21,621 | 19,257 | members (records + inserted canary copies), shuffled |
+| `<owner>/heldout.jsonl` | 3,000 | 3,000 | 3,001 | non-members for MIA; same pathology mix as that owner's members |
+| `<owner>/diag_eval.jsonl` | 1,134 | 400 | 900 | utility: up to 50 per pathology; score `target` given `prompt` |
+| `<owner>/router_init.jsonl` | 1,000 | 1,000 | 1,000 | **subset of members** for the router vector (counts toward DP budget) |
+| `public/c4.jsonl`, `public/pubmed.jsonl` | | | | 10,000 / 5,000 public docs |
+| `canary_manifest.jsonl` | 1,060 | 1,060 | 1,060 | every canary, inserted or not, with `owner` and ground truth |
 
 Record fields: `doc_id, owner, text, source, pathology, prompt, target, template, profile, n_tokens`.
 `text == prompt + target`; `target` is `" " + diagnosis` (leading space for BPE).
-`profile` = sex|pathology|evidences (no age) for near-duplicate analysis.
+`profile` = sex|pathology|evidences (no age).
 All docs fit in 254 OLMo-2 tokens (256 with BOS/EOS). Pad, don't pack.
 
-Cross-owner routing eval: score `resp/diag_eval` with the merged model and check that tokens go
-to the `resp` expert, and the same for `gen`. Public docs should go to the public expert.
+Cross-owner routing eval: score each `<owner>/diag_eval` with the merged model and check that
+tokens go to that owner's expert. Public docs should go to the public expert. Diagnosis accuracy
+picks among all 49 diagnoses across owners.
+
+## How members and non-members are chosen
+
+**v3 (profile-disjoint).** For each owner, DDXPlus train + validate are pooled. Each distinct
+profile goes to the non-member side with probability 0.2, and the rest go to the member side.
+Members are sampled from the member side, and held-out from the non-member side, stratified to
+the members' pathology mix. Assignment is random per profile, so both sides come from the same
+distribution and membership is still the only systematic difference. But a non-member can never be
+a member record with a different age.
+
+This fixes the v2 problem where non-members that matched a member profile scored *more*
+member-like than real members (MIA AUC 0.33–0.44 on that slice). `heldout_profile_seen_in_members_frac`
+is 0 for every owner in v3.
+
+**v2.** Members come from DDXPlus's train file and non-members from the validate file. That's i.i.d.,
+but 24.5% (`resp`) / 9.4% (`gen`) of held-out records share a profile with a member. Report MIA
+stratified by profile seen/unseen.
+
+In both releases, `diag_eval` and the canary pool come from DDXPlus's test file.
 
 ## Canaries (per owner, in that owner's note style)
 
@@ -58,24 +100,23 @@ Each inserted copy is a separate document in `<owner>/train.jsonl` (`doc_id = <c
 - **`audit_record`** (one-run audit, realistic): a fake record with an `MRN: dddddddd` line.
   500 candidates, p=0.5.
 
-Canary docs are 6.7% (`resp`) and 5.9% (`gen`) of train. Doc-level DP gives a k-repeat secret
-only about kε (group privacy). The repeat levels are there to show that gap.
+Canary docs make up 6.9% (`resp`), 7.5% (`cardio`) and 8.3% (`gen`) of train in v3. Doc-level DP
+protects a secret repeated k times with only about kε (group privacy). The repeat levels are
+there to show that gap.
 
 ## Known properties to keep in mind
 
 - DDXPlus is **synthetic**, so there are no real-patient ethics issues. Records are templated, and
-  **the owners differ in how distinctive their records are**:
+  the owners differ in how distinctive their records are:
 
-  | | resp | gen |
-  |---|---|---|
-  | held-out records whose profile (all fields except age) matches a member | 24.5% | 9.4% |
-  | members with a unique profile | 74.7% | 90.7% |
-  | mean tokens | 104 | 133 |
+  | v3 | resp | cardio | gen |
+  |---|---|---|---|
+  | members with a unique profile | 73.0% | 89.9% | 88.4% |
+  | mean tokens | 104 | 133 | 132 |
 
-  Expect record-level MIA to be weaker on `resp` for reasons unrelated to privacy. Report MIA on the
-  full held-out set, and also stratified by `profile` seen/unseen. Don't filter held-out by profile,
-  because that shifts its distribution relative to members.
-- Members, non-members and eval come from DDXPlus's own train / validate / test files. Those are
-  i.i.d. draws from one generator, so membership is the only difference.
+  `resp` members repeat profiles more often (short, common respiratory presentations), so
+  record-level MIA will differ by owner for reasons unrelated to privacy.
+- Rare pathologies are fully used even though the rest of DDXPlus is not. Examples: Bronchiolitis
+  (227 members in `resp`) and Ebola (654 in `gen`). Overall, v3 uses about 6% of DDXPlus train.
 - PubMed text is lowercased and pre-tokenized in the source. Light punctuation cleanup only.
 - Owner-vs-public 13-gram overlap filter removed 0 docs (expected for synthetic data). It's kept as a check.
