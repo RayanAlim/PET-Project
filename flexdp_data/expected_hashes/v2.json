@@ -1,0 +1,13 @@
+{
+  "canary_manifest.jsonl": "bdb38f72097c5ae7afd3bc6303fce5c5d5da2c4b9872adedcbe93400f70cdbcd",
+  "gen/diag_eval.jsonl": "fdfdea070e7b1353aaf2495c3b6e88cd20a4cb39d76295f0346e8e83b08f6dde",
+  "gen/heldout.jsonl": "86813e72c506b3d3098745f4ff408fc3ecab9c1b427f40c4c1812b5c733cf837",
+  "gen/router_init.jsonl": "912368745c4abfdcf4954ced73956c223a502ebf629ddf5b8e9fa1be09b671dc",
+  "gen/train.jsonl": "a717f9581905c91bb6da68d0c4aebced9782575ac71e84fa0f5ad29511d250c1",
+  "public/c4.jsonl": "dd6bd5b9f34f64bbb6dc1d1263920fe052c4af7c8a8b42d7319186a103736502",
+  "public/pubmed.jsonl": "e2aca04eaf08355abb2d9954e6e63495adf51ebfcbae0a4e4c45e3cbd45ff20e",
+  "resp/diag_eval.jsonl": "bb7cddea2cbad2f3bebd546328964f184d946a4e9db86cb56d72f7b93c9d2736",
+  "resp/heldout.jsonl": "e0dba1de60e8a6997fbadc198832c384d1594a836a13682dc0c9df74898d6776",
+  "resp/router_init.jsonl": "9eaa8f7af7417bf47830f7760e9cb888d190aed45b527e35fc7709bca02858fb",
+  "resp/train.jsonl": "d64ddf5d41e385af346ca5f34dd72b682c104d3898fd00c6d08f9d251558f906"
+}
