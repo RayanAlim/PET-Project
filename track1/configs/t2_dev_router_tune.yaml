@@ -1,0 +1,16 @@
+# Router tuning after the merge on Track 2 data, dev model (flexdp/train/router_tune.py).
+# Pass the releases on the command line:  releases=[releases/<resp>,releases/<gen>]
+# Private iff router_tune.target_eps is set (per-owner epsilon of THIS stage; it composes with the expert's own).
+_base: t2_dev_v2.yaml
+kind: router_tune
+tag: t2_dev_rt
+router_tune:
+  epochs: 2            # of the smaller owner's data
+  logical_batch: 256   # expected Poisson batch per owner per round
+  physical_batch: 8    # fp32, three experts, full graph: 32 runs out of memory on a 24 GB card
+  public_batch: 64     # public docs per round, non-private
+  lr: 1.0e-3
+  max_grad_norm: public_median   # median per-sample router-gradient norm on public docs (no owner data)
+  target_eps: null     # null => non-private reference
+  seed: 0
+  hyperparam_source: "logical batch 256, 2 epochs, Adam lr 1e-3 = the a-priori DP settings of the math/code stand-in runs; clip from public data"

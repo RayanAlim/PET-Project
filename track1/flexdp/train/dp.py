@@ -75,8 +75,15 @@ def train_dp(cfg, model, train_ds, pad, lora_p, router_p, tracker, rdir, info, d
     delta = float(D.get("delta") or min(1e-6, 1.0 / (10 * N)))
     C = float(D.get("max_grad_norm", 1.0))
     prior = [tuple(h) for h in info.get("router_init", {}).get("accountant_history", [])]
+    acct = str(D.get("accountant", "rdp"))  # "prv" = Track 3's recommendation (flexdp/privacy/budget.py); "rdp" = the earlier runs
+    cal = {"accountant": "opacus_rdp_interim"}
     if D.get("noise_multiplier") is not None:
         sigma = float(D["noise_multiplier"])
+    elif acct == "prv":
+        if prior:
+            raise ValueError("accountant=prv expects the router init on a disjoint split (no same-split composition)")
+        from flexdp.privacy.budget import calibrate_sgd
+        sigma, cal = calibrate_sgd(float(D["target_eps"]), delta, q, steps)
     else:
         sigma = calibrate_sigma(float(D["target_eps"]), delta, q, steps, prior_history=prior)
     groups = [{"params": lora_p, "lr": float(T["lr"])}]
@@ -147,13 +154,18 @@ def train_dp(cfg, model, train_ds, pad, lora_p, router_p, tracker, rdir, info, d
                     break
     model.eval()
     info["router_update_norm"] = float(sum(((p.detach() - p0) ** 2).sum() for p, p0 in zip(router_p, router_init_w)) ** 0.5) if router_p else 0.0
-    eps = rdp_eps(pe.accountant.history, delta)
+    init_private = bool(prior) or bool(info.get("router_init", {}).get("private", False))  # same ledger, or a disjoint split
+    eps_rdp = rdp_eps(pe.accountant.history, delta)
+    eps = eps_rdp
+    if cal["accountant"] == "opacus_prv":
+        from flexdp.privacy.budget import sgd_eps
+        eps = min(eps_rdp, sgd_eps(sigma, q, step, delta, "prv"))  # both are valid upper bounds for what ran
     info.update({"steps": step, "tokens": tokens_seen, "epochs": step * q, "wall_s": time.time() - t0,
-                 "logical_batch": logical, "dp_eps": eps, "dp_delta": delta, "noise_multiplier": sigma, "max_grad_norm": C,
-                 "sample_rate": q, "accountant": "opacus_rdp_interim",
-                 "private_params": (["router_init"] if prior else []) + (["lora", "router"] if router_private else ["lora"]),
+                 "logical_batch": logical, "dp_eps": eps, "dp_eps_rdp": eps_rdp, "dp_delta": delta, "noise_multiplier": sigma, "max_grad_norm": C,
+                 "sample_rate": q, "accountant": cal["accountant"], "n_train_docs": N, "calibration": cal,
+                 "private_params": (["router_init"] if init_private else []) + (["lora", "router"] if router_private else ["lora"]),
                  "accountant_history": [list(h) for h in pe.accountant.history[:len(prior)]] + [[sigma, q, step]],
-                 "complete": bool(prior) and router_private,
+                 "complete": init_private and router_private,
                  "recipe_note": {"R1": "incomplete by design: router trained non-privately",
                                  "R2": "incomplete: router init non-private",
                                  "R3": "complete (no router tuning); DP init = REFERENCE impl, Track 3 to replace"}.get(recipe, "")})

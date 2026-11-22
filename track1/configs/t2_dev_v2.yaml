@@ -1,0 +1,10 @@
+# Track 2 data, dev model, recipe v2 (2026-11-22):
+#  - learned router bias during training (as before), then the release's bias is set per layer from PUBLIC data
+#    (flexdp/merge/calibrate.py): smallest q in the grid whose standalone model keeps public ppl within tol_pct of base.
+#    Inputs are the released router rows and public text only, so this is post-processing (no privacy cost).
+#  - epochs: see NOTES.md "leakage regime" (chosen on the gen owner as the surrogate; a-priori for resp).
+_base: t2_dev.yaml
+tag: t2_dev_v2
+train: {epochs: 3}
+release: {calibrate_bias: {enabled: true, q_grid: [0.9, 0.99, 0.999, 0.9999], tol_pct: 3.0, n_cal: 1000, n_val: 500, seed: 0}}
+hyperparam_source: "lr/batch/rank from the math/code stand-in runs; tol_pct=3 is the Gate 1 'within a few %' criterion, fixed a priori; epochs from the gen-only sweep (surrogate owner)"

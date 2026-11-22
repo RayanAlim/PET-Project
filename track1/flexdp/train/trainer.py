@@ -9,7 +9,7 @@ from torch.utils.data import DataLoader, Subset
 from safetensors import safe_open
 from transformers import AutoTokenizer
 
-from flexdp.data.loaders import batches, eval_sample_seed, file_sha256, load_docs, make_collate, read_jsonl_rows, resolve_shard
+from flexdp.data.loaders import DocDataset, batches, eval_sample_seed, file_sha256, load_docs, make_collate, read_jsonl_rows, resolve_shard
 from flexdp.eval.quick_eval import eval_model
 from flexdp.merge.load import load_base
 from flexdp.merge.release import load_public_router, model_slug, release_expert, save_public_router
@@ -73,7 +73,37 @@ def build_public_router(cfg, tracker=None):
 
 
 # ------------------------------------------------------------------------------------------------
-def build_two_expert_model(cfg, dev, dtype, tok, pad, train_ds):
+def carve_disjoint_splits(train_ds, train_spec, spec):
+    """Track 3's accounting: a record is read by exactly one mechanism. `spec` names the splits that are NOT used for
+    (DP-)SGD, each by a data-independent rule:
+        router_init: {file: router_init}                      doc ids listed in Track 2's split file
+        router_tune: {hash_mod: 11, keep: 0, id_contains: "-m-"}   hash of the record id
+    Returns (training set without those records, the router-init records or None, a summary for meta.json)."""
+    from flexdp.data.loaders import in_hash_split
+    members, summary = {}, {}
+    for name, rule in spec.items():
+        if rule.get("file"):
+            want = {r["doc_id"] for r in read_jsonl_rows(train_spec, rule["file"])}
+            ids = {d for d in train_ds.doc_ids if d in want}
+        else:
+            ids = {d for d in train_ds.doc_ids if in_hash_split(d, int(rule["hash_mod"]), int(rule.get("keep", 0)), rule.get("id_contains"))}
+        members[name], summary[name] = ids, {"rule": rule, "n": len(ids)}
+    names = list(members)
+    for i, a in enumerate(names):  # a record in two held-out splits goes to the first one listed
+        for b in names[i + 1:]:
+            members[b] -= members[a]
+            summary[b]["n"] = len(members[b])
+    held = set().union(*members.values()) if members else set()
+    sub = lambda keep: DocDataset([x for x, d in zip(train_ds.input_ids, train_ds.doc_ids) if keep(d)],
+                                  [d for d in train_ds.doc_ids if keep(d)], dict(train_ds.meta))
+    out = sub(lambda d: d not in held)
+    init = sub(lambda d: d in members["router_init"]) if "router_init" in members else None
+    summary["train"] = {"n": len(out), "rule": "all remaining records"}
+    out.meta = {**train_ds.meta, "n_docs_after_disjoint_splits": len(out)}
+    return out, init, summary
+
+
+def build_two_expert_model(cfg, dev, dtype, tok, pad, train_ds, init_ds=None):
     lora = LoraCfg(**cfg["lora"])
     g = cfg["gating"]
     gating = GatingCfg(top_k=g.get("top_k_train", -1), softmax_mode=g.get("softmax_mode", "all_then_topk"),
@@ -90,7 +120,9 @@ def build_two_expert_model(cfg, dev, dtype, tok, pad, train_ds):
     info = {"public_router": pub_path, "router_init_scale": scale, "public_router_sha256": file_sha256(pub_path)}
     if ri.get("method", "public_hidden_mean") == "public_hidden_mean":
         # S_i: n_docs owner TRAIN docs (non-private in R0-R2; Track 3's dp_router_vectors replaces this in R3)
-        if ri.get("doc_split"):
+        if init_ds is not None:
+            sub_ds, idx = init_ds, None  # the router-init split was carved out of training (data.disjoint_splits)
+        elif ri.get("doc_split"):
             # Track 2 ships the router-init member subset as its own file; use exactly those docs.
             want = {r["doc_id"] for r in read_jsonl_rows(cfg["data"]["train"], ri["doc_split"])}
             idx = [i for i, d in enumerate(train_ds.doc_ids) if d in want]
@@ -99,13 +131,41 @@ def build_two_expert_model(cfg, dev, dtype, tok, pad, train_ds):
         else:
             rng = random.Random(ri.get("seed", 0))
             idx = rng.sample(range(len(train_ds)), min(ri.get("n_docs", 1000), len(train_ds)))
-        sub = [train_ds[i] for i in idx]
+        sub = [train_ds[i] for i in idx] if idx is not None else [sub_ds[i] for i in range(len(sub_ds))]
         col = make_collate(pad)
         bs = cfg["train"].get("eval_batch_size", 8)
         mu = compute_router_vectors(model, (col(sub[i:i + bs]) for i in range(0, len(sub), bs)))
         set_router_rows(model, r_pub, {1: mu}, scales)
         info.update({"method": "public_hidden_mean", "private": False, "n_docs": len(sub),
-                     "doc_split": ri.get("doc_split")})
+                     "doc_split": ri.get("doc_split"), "disjoint_from_training": init_ds is not None})
+    elif ri["method"] == "dp_gauss":
+        # Track 3's M_init: ONE Gaussian mechanism on the whole router-init split (disjoint from training):
+        # each record's stacked per-layer mean hidden state, centred on the public mean, clipped jointly to C_init;
+        # noise N(0, (z C)^2) on the sum; divided by the public m. z from the analytic Gaussian calibration.
+        from flexdp.model.router_init import dp_router_vectors_reference, per_doc_stacked
+        from flexdp.privacy.budget import DELTA, calibrate_router_init, gaussian_eps
+        if init_ds is None:
+            raise ValueError("router_init.method=dp_gauss needs data.disjoint_splits.router_init (a split disjoint from training)")
+        D = cfg["dp"]
+        delta = float(D.get("delta") or DELTA)
+        eps_init = float(ri.get("eps", D["target_eps"]))  # disjoint split => may run at the full target (max rule)
+        z = float(ri["z"]) if ri.get("z") is not None else calibrate_router_init(eps_init, delta)
+        mu_pub = r_pub / scales.unsqueeze(1)  # public, unscaled
+        col = make_collate(pad)
+        bs = cfg["train"].get("eval_batch_size", 8)
+        pub = load_docs(cfg["data"]["public"], "train", tok, cfg["data"]["seq_len"], max_docs=256)
+        pv = per_doc_stacked(model, (col([pub[i] for i in range(j, min(j + bs, len(pub)))]) for j in range(0, len(pub), bs)))
+        clip = float(torch.quantile((pv - mu_pub).reshape(len(pv), -1).norm(dim=1).float(), float(ri.get("clip_quantile", 0.9))))
+        m = len(init_ds)
+        sub = [init_ds[i] for i in range(m)]
+        ov = per_doc_stacked(model, (col(sub[j:j + bs]) for j in range(0, m, bs)))
+        gen = torch.Generator().manual_seed(int(ri.get("seed", 0)) + 12345)
+        mu, dinfo = dp_router_vectors_reference(ov, mu_pub, clip, z, m=float(m), generator=gen)
+        set_router_rows(model, r_pub, {1: mu}, scales)
+        info.update(dinfo)
+        info.update({"method": "dp_gauss", "private": True, "eps": gaussian_eps(z, delta) if z > 0 else float("inf"), "delta": delta,
+                     "z_init": z, "C_init": clip, "m": m, "n_docs": m, "split": "router_init", "disjoint_from_training": True,
+                     "calibration": "analytic Gaussian (Balle and Wang 2018)", "clip_source": "0.9-quantile of centred norms on 256 public docs"})
     elif ri["method"] == "dp_ref":
         # R3 reference: Poisson-subsampled, centred (on public mu_pub), jointly-clipped Gaussian mean.
         from flexdp.model.router_init import dp_router_vectors_reference, per_doc_stacked
@@ -185,12 +245,15 @@ def train_expert(cfg, tracker, rdir):
     train_ds = load_docs(D["train"], "train", tok, D["seq_len"], doc_subset=D.get("doc_subset"),
                          long_doc_policy=D.get("long_doc_policy", "truncate"), max_docs=D.get("max_train_docs"))
     info = {"data": train_ds.meta, "train_shard_hash": file_sha256(resolve_shard(D["train"]))}
+    init_ds = None
+    if D.get("disjoint_splits"):
+        train_ds, init_ds, info["splits"] = carve_disjoint_splits(train_ds, D["train"], D["disjoint_splits"])
     if D.get("canary_manifest"):
         cm = D["canary_manifest"] if os.path.isabs(D["canary_manifest"]) else os.path.join(ROOT, D["canary_manifest"])
         info["canary_manifest_hash"] = file_sha256(cm)
     mode = cfg.get("mode", "moe")
     if mode == "moe":
-        model, ri_info = build_two_expert_model(cfg, dev, dtype, tok, pad, train_ds)
+        model, ri_info = build_two_expert_model(cfg, dev, dtype, tok, pad, train_ds, init_ds=init_ds)
         info["router_init"] = ri_info
         set_trainable(model, 1, train_router=cfg.get("train_router", True), train_lora=True)
         heldout = load_docs(D["train"], "heldout", tok, D["seq_len"], max_docs=64, sample_seed=eval_sample_seed(D["train"]))

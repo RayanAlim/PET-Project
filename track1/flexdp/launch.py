@@ -7,6 +7,7 @@ kinds:
   train_expert   train one owner's expert (moe or dense mode, DP or not) -> releases/<run_id>/ + meta.json
   eval           evaluate base / standalone / merged models -> results.csv rows
   gate1          public_router (if missing) -> train each owner -> eval base/standalone/merged -> Gate 1 summary
+  router_tune    (DP) tuning of the router rows of merged releases -> tuned release copies -> eval
 Every run writes results/runs/<run_id>/meta.json and metrics.jsonl.
 """
 import copy, json, os, sys, time
@@ -69,6 +70,55 @@ def run_public_router(cfg):
     return path
 
 
+def owner_budget(cfg, info):
+    """Per-owner ledger in Track 3's scheme (flexdp/privacy/budget.py). Only for runs that carve disjoint splits
+    (data.disjoint_splits); earlier recipes keep their single-ledger RDP composition in meta["dp"]."""
+    if not info.get("splits"):
+        return None
+    from flexdp.privacy.budget import DELTA, Ledger
+    dp, ri = cfg.get("dp", {}) or {}, info.get("router_init", {})
+    target = float(dp["target_eps"]) if dp.get("enabled") and dp.get("target_eps") is not None else float("inf")
+    led = Ledger(cfg.get("owner") or "", target, float(info.get("dp_delta") or dp.get("delta") or DELTA))
+    if "router_init" in info["splits"]:
+        led.add("router_init", "router_init", ri.get("eps", float("inf")) if ri.get("private") else float("inf"),
+                note=f"{ri.get('method')}; m={ri.get('n_docs')}")
+    if dp.get("enabled"):
+        led.add("dp_sgd", "train", info["dp_eps"], history=[(info["noise_multiplier"], info["sample_rate"], info["steps"])],
+                note=f"accountant={info.get('accountant')}")
+    else:
+        led.add("sgd", "train", float("inf"), note="non-private training")
+    if ((cfg.get("release") or {}).get("calibrate_bias") or {}).get("enabled"):
+        led.add("bias_calibration", None, 0.0, note="public data and the released router rows only")
+    if cfg.get("recipe") == "R3":  # a recipe that claims completeness must stay within its target
+        led.check()
+    return led.to_json()
+
+
+def run_calibrate_bias(cfg, rel_dir, cb):
+    """Set the release's router bias from PUBLIC data only (flexdp/merge/calibrate.py); post-processing, no owner data."""
+    from flexdp.data.loaders import DocDataset, load_docs
+    from flexdp.merge.calibrate import calibrate_release
+    from flexdp.merge.load import load_merged
+    from flexdp.train.trainer import device_and_dtype, public_router_path, tokenizer_for
+    dev, dtype, amp = device_and_dtype(cfg)
+    tok, pad = tokenizer_for(cfg["base_model"])
+    n_cal, n_val = cb.get("n_cal", 1000), cb.get("n_val", 500)
+    pub = load_docs(cfg["data"]["public"], "train", tok, cfg["data"]["seq_len"], max_docs=n_cal + n_val, sample_seed=cb.get("seed", 0))
+    n_cal = min(n_cal, max(1, len(pub) - 1))
+    part = lambda a, b: DocDataset(pub.input_ids[a:b], pub.doc_ids[a:b], pub.meta)
+    g = cfg.get("gating", {})
+    model = load_merged(cfg["base_model"], public_router_path(cfg["base_model"], cfg.get("router_init", {})), [rel_dir],
+                        top_k=g.get("top_k_train", -1), softmax_mode=g.get("softmax_mode", "all_then_topk"),
+                        renorm=g.get("renorm", False), dtype=dtype, device=dev)
+    info = calibrate_release(model, rel_dir, part(0, n_cal), part(n_cal, len(pub)), pad, q_grid=tuple(cb.get("q_grid", (0.9, 0.99, 0.999, 0.9999))),
+                             tol_pct=cb.get("tol_pct", 3.0), batch_size=cfg.get("eval", {}).get("batch_size", 16), device=dev, amp=amp,
+                             extra_meta={"public_data": cfg["data"]["public"], "seed": cb.get("seed", 0)})
+    print(f"bias calibration: q={info['q']} public ppl base {info['public_ppl_base']:.3f} trained-bias {info['public_ppl_trained_bias']:.3f} "
+          f"calibrated {info['public_ppl_calibrated']:.3f} (tolerance met: {info['met_tolerance']})")
+    del model
+    return info
+
+
 def run_train_expert(cfg):
     from flexdp.merge.release import release_expert
     from flexdp.train.trainer import train_expert
@@ -79,9 +129,18 @@ def run_train_expert(cfg):
     model, info = train_expert(cfg, tracker, rdir)
     info["gpu_hours"] = (time.time() - t0) / 3600 * n_gpus()
     meta = base_meta(cfg, run_id, info)
+    meta["budget"] = owner_budget(cfg, info)
+    if meta["budget"] is not None:
+        meta["eps_total_per_owner"] = meta["budget"]["eps_total"]
+        meta["data"]["splits"] = info.get("splits")
     rel_dir = os.path.join(ROOT, "releases", run_id)
     if cfg.get("mode", "moe") == "moe":
         release_expert(model, 1, rel_dir, meta)
+        cb = (cfg.get("release") or {}).get("calibrate_bias") or {}
+        if cb.get("enabled"):
+            del model
+            model = None
+            meta["bias_calibration"] = run_calibrate_bias(cfg, rel_dir, cb)
     else:
         from flexdp.merge.release import save_file  # dense-LoRA release
         from flexdp.model.lora import LoRALinear
@@ -206,6 +265,115 @@ def summarize(results, releases):
     return s
 
 
+def run_router_tune(cfg):
+    """Router tuning on a merge of existing releases (flexdp/train/router_tune.py; DP if router_tune.target_eps is set).
+    Writes tuned COPIES of the releases (same LoRA, tuned router row, bias re-calibrated on public data), then evaluates."""
+    import shutil
+    from safetensors.torch import load_file, save_file
+    from flexdp.data.loaders import file_sha256, load_docs, resolve_shard
+    from flexdp.merge.load import load_merged, read_meta
+    from flexdp.model.upcycle import moe_modules
+    from flexdp.train.router_tune import tune_routers
+    from flexdp.train.trainer import device_and_dtype, public_router_path, seed_all, tokenizer_for
+    RT, releases, D = cfg["router_tune"], list(cfg["releases"]), cfg["data"]
+    run_id = cfg.get("run_id") or new_run_id({**cfg, "kind": "router_tune", "owner": None})
+    rdir = run_dir(run_id)
+    tracker = Tracker(run_id, cfg, rdir)
+    t0 = time.time()
+    seed_all(int(RT.get("seed", 0)))
+    dev, dtype, amp = device_and_dtype(cfg)
+    if not RT.get("bf16", False):  # fp32 by default: per-sample gradients of this stage are only verified in fp32
+        dtype, amp = torch.float32, False
+    tok, pad = tokenizer_for(cfg["base_model"])
+    metas = [read_meta(r) for r in releases]
+    owners = [m["owner"] for m in metas]
+    pub_path = public_router_path(cfg["base_model"], cfg.get("router_init", {}))
+    mk = cfg.get("merge", {})
+    model = load_merged(cfg["base_model"], pub_path, releases, top_k=mk.get("top_k", -1),
+                        softmax_mode=mk.get("softmax_mode", "all_then_topk"), renorm=mk.get("renorm", False), dtype=dtype, device=dev)
+    # each owner tunes on exactly the documents its expert was trained on (canaries included)
+    owner_ds = {o: load_docs(cfg["owner_shards"][o], "train", tok, D["seq_len"], long_doc_policy=D.get("long_doc_policy", "truncate"),
+                             max_docs=D.get("max_train_docs")) for o in owners}
+    if RT.get("doc_hash_mod"):  # tune on a split picked by a hash of the record id (disjoint from training in DP recipes)
+        from flexdp.data.loaders import hash_subset
+        owner_ds = {o: hash_subset(ds, int(RT["doc_hash_mod"]), int(RT.get("doc_hash_keep", 0)), RT.get("doc_id_contains", "-m-"))
+                    for o, ds in owner_ds.items()}
+    public_ds = load_docs(D["public"], "train", tok, D["seq_len"], max_docs=int(RT.get("n_public_docs", 4000)), sample_seed=int(RT.get("seed", 0)))
+    prior = {}
+    for o, m in zip(owners, metas):  # what the owner already spent on its expert, if that was an accounted mechanism
+        if (m.get("dp") or {}).get("enabled"):
+            prior[o] = [tuple(h) for h in (m.get("router_init") or {}).get("accountant_history", [])] + \
+                       [(m["dp"]["noise_multiplier"], m["dp"]["sample_rate"], m["dp"]["steps"])]
+    info = tune_routers(model, owner_ds, public_ds, pad, RT, dev=dev, amp=amp, prior_history=prior, tracker=tracker)
+    info.update({"run_id": run_id, "tuning_split": ({"rule": "sha256(doc_id) % mod == keep", "mod": RT.get("doc_hash_mod"), "keep": RT.get("doc_hash_keep", 0), "id_contains": RT.get("doc_id_contains", "-m-")} if RT.get("doc_hash_mod") else "full training set"), "source_releases": [os.path.basename(r.rstrip("/")) for r in releases],
+                 "train_shard_hash": {o: file_sha256(resolve_shard(cfg["owner_shards"][o])) for o in owners},
+                 "public_data": D["public"], "public_router_sha256": file_sha256(pub_path),
+                 "hyperparam_source": RT.get("hyperparam_source", cfg.get("hyperparam_source")), "git_commit": git_commit()})
+    mods = moe_modules(model)
+    tuned = []
+    for i, (o, rel) in enumerate(zip(owners, releases)):
+        dst = os.path.join(ROOT, "releases", f"{os.path.basename(rel.rstrip('/'))}-rt_{cfg.get('tag', 'rt')}")
+        if os.path.exists(dst):
+            shutil.rmtree(dst)
+        shutil.copytree(rel, dst)
+        rp = os.path.join(dst, "router.safetensors")
+        shutil.copyfile(rp, os.path.join(dst, "router_pre_tuning.safetensors"))
+        t = load_file(rp)
+        for l, m in enumerate(mods):
+            t[f"layers.{l}.router.weight"] = m.routers[i].weight.detach().float().cpu().contiguous()
+        save_file(t, rp)
+        meta = read_meta(dst)
+        meta["router_tuning"] = info
+        d = info["per_owner"][o]
+        tune_rule = (((meta.get("data") or {}).get("splits") or {}).get("router_tune") or {}).get("rule")
+        mine = {"hash_mod": RT.get("doc_hash_mod"), "keep": int(RT.get("doc_hash_keep", 0)), "id_contains": RT.get("doc_id_contains", "-m-")}
+        if meta.get("budget") and tune_rule and info["private"] and \
+                {k: tune_rule.get(k, 0 if k == "keep" else None) for k in mine} == mine:
+            # Track 3's scheme: the expert was trained WITHOUT the tuning split and tuning read only that split,
+            # so the stages combine by max (flexdp/privacy/budget.py)
+            from flexdp.privacy.budget import Ledger
+            b = meta["budget"]
+            led = Ledger(o, b["target_eps"], b["delta"])
+            for e in b["entries"]:
+                led.add(e["name"], e["split"], e["eps"], history=e["history"], note=e["note"])
+            led.add("router_tuning", "router_tune", d["eps_router_tuning"], history=d["accountant_history"],
+                    note=f"n={d['n_docs']}; rows of all owners")
+            if meta.get("recipe") == "R3":
+                led.check()
+            meta["budget"] = led.to_json()
+            meta["eps_total_per_owner"] = d["eps_total"] = meta["budget"]["eps_total"]
+            d["composition"] = "max over disjoint splits"
+        elif d.get("eps_total") is not None and d["eps_total"] != float("inf"):
+            meta["eps_total_per_owner"] = d["eps_total"]  # same split as the expert's DP-SGD: composed in RDP
+            d["composition"] = "RDP composition with the expert's DP-SGD (same split)"
+        elif info["private"]:
+            d["composition"] = "expert not private or split not disjoint: no finite total claimed"
+            if meta.get("budget"):
+                meta["eps_total_per_owner"] = float("inf") if not (meta.get("dp") or {}).get("enabled") else meta["eps_total_per_owner"]
+        write_json(os.path.join(dst, "meta.json"), meta)
+        tuned.append(dst)
+    del model
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    cb = (cfg.get("release") or {}).get("calibrate_bias") or {}
+    cal = {}
+    if cb.get("enabled"):  # the rows changed, so the public-data bias is recomputed for each tuned release
+        for o, dst in zip(owners, tuned):
+            cal[o] = run_calibrate_bias(cfg, dst, cb)
+    wall = time.time() - t0
+    write_json(os.path.join(rdir, "meta.json"), {"run_id": run_id, "track": 1, "kind": "router_tune", "base_model": cfg["base_model"],
+                                                  "recipe": cfg.get("recipe"), "router_tuning": info, "bias_calibration": cal,
+                                                  "tuned_releases": tuned, "git_commit": git_commit(), "hardware": hardware(),
+                                                  "wall_s": wall, "gpu_hours": wall / 3600 * n_gpus()})
+    tracker.summary({"gpu_hours": wall / 3600 * n_gpus(), "wall_s": wall})
+    tracker.finish()
+    print("tuned releases -> " + " ".join(tuned))
+    c = copy.deepcopy(cfg)
+    c["eval"]["domains"] = {"public": D["public"], **{o: cfg["owner_shards"][o] for o in owners}, **cfg.get("eval", {}).get("extra_domains", {})}
+    c["run_id"] = None
+    return run_eval(c, tuned, tag="router_tune_eval", group=run_id)
+
+
 def run_gate1(cfg):
     from flexdp.train.trainer import public_router_path
     group = cfg.get("group") or new_run_id({"kind": "gate1", "tag": cfg.get("tag")})
@@ -237,6 +405,8 @@ def main(argv):
         run_eval(cfg, cfg["releases"])
     elif kind == "gate1":
         run_gate1(cfg)
+    elif kind == "router_tune":
+        run_router_tune(cfg)
     else:
         raise ValueError(kind)
 

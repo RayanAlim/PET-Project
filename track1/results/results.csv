@@ -89,3 +89,11 @@ gate1_eval_t2_dev_fixed_m2_20261122-161618,2026-11-22,1,R0,,base,,HuggingFaceTB/
 gate1_eval_t2_dev_fixed_m2_20261122-161618,2026-11-22,1,R0,resp,standalone,,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.0112,27.3708,,,0.8534,,,gate1_eval; track2_v2,1.2824,14.0504,34.7917,,
 gate1_eval_t2_dev_fixed_m2_20261122-161618,2026-11-22,1,R0,gen,standalone,,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.0112,28.2991,,,0.8508,,,gate1_eval; track2_v2,12.6005,1.2532,46.3633,,
 gate1_eval_t2_dev_fixed_m2_20261122-161618,2026-11-22,1,R0,resp+gen,merged,resp+gen,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.0112,28.8264,,,0.5808,,,gate1_eval; track2_v2,2.9395,1.4653,48.2326,1.6571,0.2121
+gate1_eval_t2_dev_v2_ep3_20261122-201325,2026-11-22,1,R0,,base,,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.0115,24.6511,,,,,,gate1_eval; track2_v2,24.2304,26.0698,22.1776,,
+gate1_eval_t2_dev_v2_ep3_20261122-201325,2026-11-22,1,R0,resp,standalone,,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.0115,30.6419,,,0.5148,,,gate1_eval; track2_v2,1.2604,13.9433,46.7663,,
+gate1_eval_t2_dev_v2_ep3_20261122-201325,2026-11-22,1,R0,gen,standalone,,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.0115,31.1926,,,0.5116,,,gate1_eval; track2_v2,13.4506,1.2332,60.2433,,
+gate1_eval_t2_dev_v2_ep3_20261122-201325,2026-11-22,1,R0,resp+gen,merged,resp+gen,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.0115,30.6087,,,0.3627,,,gate1_eval; track2_v2,2.5154,1.4589,54.2762,1.255,0.2256
+gate1_eval_t2_dev_v2_ep3_20261122-211552,2026-11-22,1,R0,,base,,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.0115,24.6511,,,,,,gate1_eval; track2_v2,24.2304,26.0698,22.1776,,
+gate1_eval_t2_dev_v2_ep3_20261122-211552,2026-11-22,1,R0,resp,standalone,,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.0115,25.2301,,,0.9198,,,gate1_eval; track2_v2,1.2872,11.316,27.1719,,
+gate1_eval_t2_dev_v2_ep3_20261122-211552,2026-11-22,1,R0,gen,standalone,,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.0115,24.9562,,,0.9083,,,gate1_eval; track2_v2,10.1537,1.2789,29.1492,,
+gate1_eval_t2_dev_v2_ep3_20261122-211552,2026-11-22,1,R0,resp+gen,merged,resp+gen,HuggingFaceTB/SmolLM2-135M,inf,,,0,,0.0115,25.5578,,,0.653,,,gate1_eval; track2_v2,2.1338,1.6564,31.9995,0.8466,0.3775

@@ -1,0 +1,19 @@
+# DP expert on Track 2 data, dev model, in Track 3's accounting scheme (flexdp/privacy/budget.py). Recipe v3:
+#   - each owner's records are split by data-independent rules into router_init (Track 2's file), router_tune
+#     (hash of the record id, ordinary notes only) and train (everything else, canaries included)
+#   - router init = ONE Gaussian mechanism on the router_init split; DP-SGD on the train split;
+#     disjoint splits => eps_total = max, so each runs at the full target
+#   - delta = 1e-5, PRV calibration with RDP logged alongside
+#   - released bias calibrated on public data (post-processing)
+# Train one owner:  python -m flexdp.launch configs/t2_dp_dev_v3.yaml kind=train_expert owner=resp data.train=jsonl:data/track2_v2/resp
+_base: t2_dev_v2.yaml
+tag: t2_dev_dp
+recipe: R3
+data:
+  disjoint_splits:
+    router_init: {file: router_init}
+    router_tune: {hash_mod: 11, keep: 0, id_contains: "-m-"}
+router_init: {method: dp_gauss, clip_quantile: 0.9}
+dp: {enabled: true, target_eps: 8.0, delta: 1.0e-5, accountant: prv, max_grad_norm: 1.0, logical_batch: 256, physical_batch: 32}
+train: {epochs: 10, lr: 1.0e-3, router_lr: 1.0e-3, log_every: 5, warmup_frac: 0.05}
+hyperparam_source: "lr 1e-3, clip 1, logical batch 256: a-priori DP settings of the math/code stand-in runs; epochs from the gen-only leakage sweep (surrogate owner); delta and accountant from Track 3"
