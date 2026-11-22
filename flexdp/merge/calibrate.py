@@ -43,9 +43,10 @@ def public_gaps(model, ds, pad_id, batch_size=16, device="cpu", amp=False):
 
     def grab(l, m):
         def hook(mod, inp):
-            x = inp[0].detach().float()
-            w = torch.cat([r.weight for r in m.routers], 0).float() - m.router_pub.weight.float()   # [n,h]
-            cur[l] = x @ w.T                                                                     # [B,T,n]
+            with torch.autocast(device_type=inp[0].device.type, enabled=False):   # fp32 like FlexMoEFFN.router_logits
+                x = inp[0].detach().float()
+                w = torch.cat([r.weight for r in m.routers], 0).float() - m.router_pub.weight.float()   # [n,h]
+                cur[l] = (x @ w.T).float()                                                       # [B,T,n]
         return hook
 
     hooks = [m.register_forward_pre_hook(grab(l, m)) for l, m in enumerate(mods)]
@@ -55,7 +56,7 @@ def public_gaps(model, ds, pad_id, batch_size=16, device="cpu", amp=False):
             ids, attn = ids.to(device), attn.to(device)
             with torch.autocast(device_type="cuda", dtype=torch.bfloat16, enabled=amp):
                 model(input_ids=ids, attention_mask=attn)
-            out.append(torch.stack([cur[l][attn.bool()] for l in range(len(mods))]).cpu())
+            out.append(torch.stack([cur[l][attn.bool()] for l in range(len(mods))]).float().cpu())
     finally:
         for h in hooks:
             h.remove()
@@ -64,7 +65,7 @@ def public_gaps(model, ds, pad_id, batch_size=16, device="cpu", amp=False):
 
 def quantile_bias(gaps, q):
     """[L, tokens, n] -> [L, n], never positive."""
-    return torch.clamp(-torch.quantile(gaps, q, dim=1), max=0.0)
+    return torch.clamp(-torch.quantile(gaps.float(), q, dim=1), max=0.0)  # quantile() rejects half-precision input
 
 
 def calibrate_release(model, release_dir, cal_ds, val_ds, pad_id, q_grid=(0.9, 0.99, 0.999, 0.9999), tol_pct=3.0,

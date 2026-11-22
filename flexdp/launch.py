@@ -7,6 +7,7 @@ kinds:
   train_expert   train one owner's expert (moe or dense mode, DP or not) -> releases/<run_id>/ + meta.json
   eval           evaluate base / standalone / merged models -> results.csv rows
   gate1          public_router (if missing) -> train each owner -> eval base/standalone/merged -> Gate 1 summary
+  router_tune    (DP) tuning of the router rows of merged releases -> tuned release copies -> eval
 Every run writes results/runs/<run_id>/meta.json and metrics.jsonl.
 """
 import copy, json, os, sys, time
@@ -236,6 +237,88 @@ def summarize(results, releases):
     return s
 
 
+def run_router_tune(cfg):
+    """Router tuning on a merge of existing releases (flexdp/train/router_tune.py; DP if router_tune.target_eps is set).
+    Writes tuned COPIES of the releases (same LoRA, tuned router row, bias re-calibrated on public data), then evaluates."""
+    import shutil
+    from safetensors.torch import load_file, save_file
+    from flexdp.data.loaders import file_sha256, load_docs, resolve_shard
+    from flexdp.merge.load import load_merged, read_meta
+    from flexdp.model.upcycle import moe_modules
+    from flexdp.train.router_tune import tune_routers
+    from flexdp.train.trainer import device_and_dtype, public_router_path, seed_all, tokenizer_for
+    RT, releases, D = cfg["router_tune"], list(cfg["releases"]), cfg["data"]
+    run_id = cfg.get("run_id") or new_run_id({**cfg, "kind": "router_tune", "owner": None})
+    rdir = run_dir(run_id)
+    tracker = Tracker(run_id, cfg, rdir)
+    t0 = time.time()
+    seed_all(int(RT.get("seed", 0)))
+    dev, dtype, amp = device_and_dtype(cfg)
+    if not RT.get("bf16", False):  # fp32 by default: per-sample gradients of this stage are only verified in fp32
+        dtype, amp = torch.float32, False
+    tok, pad = tokenizer_for(cfg["base_model"])
+    metas = [read_meta(r) for r in releases]
+    owners = [m["owner"] for m in metas]
+    pub_path = public_router_path(cfg["base_model"], cfg.get("router_init", {}))
+    mk = cfg.get("merge", {})
+    model = load_merged(cfg["base_model"], pub_path, releases, top_k=mk.get("top_k", -1),
+                        softmax_mode=mk.get("softmax_mode", "all_then_topk"), renorm=mk.get("renorm", False), dtype=dtype, device=dev)
+    # each owner tunes on exactly the documents its expert was trained on (canaries included)
+    owner_ds = {o: load_docs(cfg["owner_shards"][o], "train", tok, D["seq_len"], long_doc_policy=D.get("long_doc_policy", "truncate"),
+                             max_docs=D.get("max_train_docs")) for o in owners}
+    public_ds = load_docs(D["public"], "train", tok, D["seq_len"], max_docs=int(RT.get("n_public_docs", 4000)), sample_seed=int(RT.get("seed", 0)))
+    prior = {}
+    for o, m in zip(owners, metas):  # what the owner already spent on its expert, if that was an accounted mechanism
+        if (m.get("dp") or {}).get("enabled"):
+            prior[o] = [tuple(h) for h in (m.get("router_init") or {}).get("accountant_history", [])] + \
+                       [(m["dp"]["noise_multiplier"], m["dp"]["sample_rate"], m["dp"]["steps"])]
+    info = tune_routers(model, owner_ds, public_ds, pad, RT, dev=dev, amp=amp, prior_history=prior, tracker=tracker)
+    info.update({"run_id": run_id, "source_releases": [os.path.basename(r.rstrip("/")) for r in releases],
+                 "train_shard_hash": {o: file_sha256(resolve_shard(cfg["owner_shards"][o])) for o in owners},
+                 "public_data": D["public"], "public_router_sha256": file_sha256(pub_path),
+                 "hyperparam_source": RT.get("hyperparam_source", cfg.get("hyperparam_source")), "git_commit": git_commit()})
+    mods = moe_modules(model)
+    tuned = []
+    for i, (o, rel) in enumerate(zip(owners, releases)):
+        dst = os.path.join(ROOT, "releases", f"{os.path.basename(rel.rstrip('/'))}-rt_{cfg.get('tag', 'rt')}")
+        if os.path.exists(dst):
+            shutil.rmtree(dst)
+        shutil.copytree(rel, dst)
+        rp = os.path.join(dst, "router.safetensors")
+        shutil.copyfile(rp, os.path.join(dst, "router_pre_tuning.safetensors"))
+        t = load_file(rp)
+        for l, m in enumerate(mods):
+            t[f"layers.{l}.router.weight"] = m.routers[i].weight.detach().float().cpu().contiguous()
+        save_file(t, rp)
+        meta = read_meta(dst)
+        meta["router_tuning"] = info
+        d = info["per_owner"][o]
+        if d.get("eps_total") is not None and d["eps_total"] != float("inf"):
+            meta["eps_total_per_owner"] = d["eps_total"]
+        write_json(os.path.join(dst, "meta.json"), meta)
+        tuned.append(dst)
+    del model
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    cb = (cfg.get("release") or {}).get("calibrate_bias") or {}
+    cal = {}
+    if cb.get("enabled"):  # the rows changed, so the public-data bias is recomputed for each tuned release
+        for o, dst in zip(owners, tuned):
+            cal[o] = run_calibrate_bias(cfg, dst, cb)
+    wall = time.time() - t0
+    write_json(os.path.join(rdir, "meta.json"), {"run_id": run_id, "track": 1, "kind": "router_tune", "base_model": cfg["base_model"],
+                                                  "recipe": cfg.get("recipe"), "router_tuning": info, "bias_calibration": cal,
+                                                  "tuned_releases": tuned, "git_commit": git_commit(), "hardware": hardware(),
+                                                  "wall_s": wall, "gpu_hours": wall / 3600 * n_gpus()})
+    tracker.summary({"gpu_hours": wall / 3600 * n_gpus(), "wall_s": wall})
+    tracker.finish()
+    print("tuned releases -> " + " ".join(tuned))
+    c = copy.deepcopy(cfg)
+    c["eval"]["domains"] = {"public": D["public"], **{o: cfg["owner_shards"][o] for o in owners}, **cfg.get("eval", {}).get("extra_domains", {})}
+    c["run_id"] = None
+    return run_eval(c, tuned, tag="router_tune_eval", group=run_id)
+
+
 def run_gate1(cfg):
     from flexdp.train.trainer import public_router_path
     group = cfg.get("group") or new_run_id({"kind": "gate1", "tag": cfg.get("tag")})
@@ -267,6 +350,8 @@ def main(argv):
         run_eval(cfg, cfg["releases"])
     elif kind == "gate1":
         run_gate1(cfg)
+    elif kind == "router_tune":
+        run_router_tune(cfg)
     else:
         raise ValueError(kind)
 

@@ -80,3 +80,19 @@ def test_picks_smallest_q_within_tolerance(setup):
     model = load_merged(None, pub, [rel], base_model=copy.deepcopy(base))
     info = calibrate_release(model, rel, docs(24, 1), docs(12, 2), 0, q_grid=(0.9, 0.5), tol_pct=1e9, batch_size=4)
     assert info["q"] == 0.5 and info["met_tolerance"] is True and len(info["tried"]) == 1
+
+
+def test_half_precision_path(setup):
+    """On GPU the model runs under bf16 autocast; the gaps must come out fp32 and quantile must accept them
+    (regression: job flexdp-t2-dev-v2-epochs-1122 crashed in torch.quantile on a bf16 tensor)."""
+    base, pub, rel = setup
+    g16 = torch.randn(2, 50, 1, generator=torch.Generator().manual_seed(0)).to(torch.bfloat16)
+    assert torch.equal(quantile_bias(g16, 0.9), quantile_bias(g16.float(), 0.9))
+    model = load_merged(None, pub, [rel], base_model=copy.deepcopy(base))
+    with torch.autocast(device_type="cpu", dtype=torch.bfloat16):
+        gaps = public_gaps(model, docs(6, 0), 0, batch_size=3)
+    assert gaps.dtype == torch.float32 and torch.isfinite(gaps).all()
+    ref = public_gaps(load_merged(None, pub, [rel], base_model=copy.deepcopy(base)), docs(6, 0), 0, batch_size=3)
+    # bf16 activations, fp32 router arithmetic: same values up to half-precision noise
+    assert torch.corrcoef(torch.stack([gaps.flatten(), ref.flatten()]))[0, 1] > 0.999
+    assert float((gaps - ref).abs().max()) < 0.05 * float(ref.abs().max())
