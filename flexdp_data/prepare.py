@@ -1,6 +1,7 @@
-"""Build the frozen Track 2 data release: two data owners carved out of DDXPlus.
+"""Build the frozen Track 2 data releases: data owners carved out of DDXPlus.
 
-    python -m flexdp_data.prepare --raw raw --out data/v2
+    python -m flexdp_data.prepare --version v3 --raw raw     # -> data/v3 (three owners)
+    python -m flexdp_data.prepare --version v2 --raw raw     # -> data/v2 (two owners, frozen)
 
 Everything is driven by CONFIG and one seed, so rerunning on the same raw
 files reproduces byte-identical outputs (checked via MANIFEST.json hashes).
@@ -21,7 +22,7 @@ from tokenizers import Tokenizer
 from .render import Renderer
 
 # Owner "resp" = respiratory & ENT clinic: ICD-10 chapter J plus respiratory-site
-# conditions coded elsewhere. Owner "gen" = everything else (cardiology,
+# conditions coded elsewhere. In v2, owner "gen" = everything else (cardiology,
 # emergency, internal medicine). Symptoms overlap (cough, dyspnea, chest pain
 # appear in both), so routing is non-trivial.
 RESP_PATHOLOGIES = [
@@ -33,7 +34,15 @@ RESP_PATHOLOGIES = [
     "Whooping cough", "Tuberculosis", "Acute otitis media", "Pulmonary neoplasm", "Sarcoidosis",
 ]
 
-CONFIG = dict(
+# v3 adds owner "cardio" = cardiology clinic: ICD-10 chapter I (circulatory system).
+# "gen" keeps the rest (emergency, neurology, GI, infectious disease, internal medicine).
+CARDIO_PATHOLOGIES = [
+    "Atrial fibrillation", "PSVT", "Stable angina", "Unstable angina", "Possible NSTEMI / STEMI",
+    "Myocarditis", "Pericarditis", "Pulmonary embolism",
+]
+
+# v2 is frozen: Track 1 trained on it and checked its hashes. Do not edit this dict.
+CONFIG_V2 = dict(
     seed=2229,
     max_len=256,                  # model sequence length; docs must fit in max_len - 2 (BOS/EOS)
     owners=["resp", "gen"],
@@ -55,9 +64,38 @@ CONFIG = dict(
     audit_words=24,
 )
 
+CONFIG_V3 = dict(
+    CONFIG_V2,
+    owners=["resp", "cardio", "gen"],
+    owner_templates={"resp": [0, 1], "cardio": [4, 5], "gen": [2, 3]},
+    # owner -> pathologies; anything not listed goes to "gen"
+    owner_pathologies={"resp": RESP_PATHOLOGIES, "cardio": CARDIO_PATHOLOGIES},
+    # Members and non-members never share a profile (all fields except age). DDXPlus
+    # train + validate are pooled per owner, each distinct profile is assigned to the
+    # non-member side with this probability, and members / held-out are sampled from
+    # their own side. Both sides stay i.i.d. at the profile level, so membership is
+    # still the only difference, but a held-out record can no longer be a member
+    # with a different age (that made "seen" non-members look more member-like than
+    # members in v2).
+    # cardio has 8 pathologies vs 23 / 18, so it gets a higher cap to reach a
+    # similar size (~20k members) and keep canaries at ~7% of its train set
+    owner_cap_per_pathology={"cardio": 2500},
+    split="grouped_profile",
+    nonmember_profile_frac=0.2,
+)
 
-def owner_of(pathology):
-    return "resp" if pathology in RESP_PATHOLOGIES else "gen"
+CONFIGS = {"v2": CONFIG_V2, "v3": CONFIG_V3}
+CONFIG = CONFIG_V3  # latest
+
+
+def owner_map(C):
+    """pathology -> owner for config C (unlisted pathologies go to "gen")."""
+    m = {}
+    for owner, pathos in C.get("owner_pathologies", {"resp": RESP_PATHOLOGIES}).items():
+        for p in pathos:
+            assert p not in m, f"{p} assigned to two owners"
+            m[p] = owner
+    return m
 
 
 def sha256(path):
@@ -68,13 +106,13 @@ def sha256(path):
     return h.hexdigest()
 
 
-def load_patients(path):
+def load_patients(path, owners):
     df = pd.read_csv(path, usecols=["AGE", "SEX", "PATHOLOGY", "EVIDENCES"])
     ev = df.EVIDENCES.map(lambda s: tuple(sorted(ast.literal_eval(s))))
     # key = exact patient; profile = patient minus age (near-duplicate check)
     df["profile"] = df.SEX + "|" + df.PATHOLOGY + "|" + ev.map("|".join)
     df["key"] = df.AGE.astype(str) + "|" + df.profile
-    df["owner"] = df.PATHOLOGY.map(owner_of)
+    df["owner"] = df.PATHOLOGY.map(lambda p: owners.get(p, "gen"))
     return df.drop_duplicates("key")
 
 
@@ -105,21 +143,27 @@ def lens(rows):
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--version", default="v3", choices=sorted(CONFIGS))
     ap.add_argument("--raw", default="raw")
-    ap.add_argument("--out", default="data/v2")
+    ap.add_argument("--out", default=None, help="default: data/<version>")
     args = ap.parse_args()
-    C = CONFIG
+    args.out = args.out or os.path.join("data", args.version)
+    C = CONFIGS[args.version]
+    owners = owner_map(C)
     rng = np.random.default_rng(C["seed"])
     ddx = os.path.join(args.raw, "ddxplus")
     tok = Tokenizer.from_file(os.path.join(args.raw, "tokenizer", "tokenizer.json"))
     renderer = Renderer(os.path.join(ddx, "release_evidences.json"),
                         os.path.join(ddx, "release_conditions.json"))
-    assert set(RESP_PATHOLOGIES) <= set(renderer.patho_name), "unknown pathology in RESP_PATHOLOGIES"
+    assert set(owners) <= set(renderer.patho_name), "unknown pathology in owner lists"
+    assert set(C["owner_templates"]) == set(C["owners"]) and "gen" in C["owners"]
     limit = C["max_len"] - 2
     # dictionary words that are a single OLMo-2 token (built once from
     # /usr/share/dict/words and committed, so every machine gets the same list)
     word_vocab = open(os.path.join(os.path.dirname(__file__), "wordlist.txt")).read().split()
-    stats = {"config": C, "resp_pathologies": RESP_PATHOLOGIES, "owners": {}}
+    stats = {"config": C, "owners": {}}
+    if args.version == "v2":
+        stats["resp_pathologies"] = RESP_PATHOLOGIES
     outputs = {}
 
     def encode(text):
@@ -151,20 +195,31 @@ def main():
 
     # ---- 2. patients. Each DDXPlus release file feeds one role, so members /
     #         non-members / eval are disjoint patients by construction, and the
-    #         pathology split makes the two owners' data disjoint too.
-    train = load_patients(os.path.join(ddx, "release_train_patients"))
-    val = load_patients(os.path.join(ddx, "release_validate_patients"))
-    test = load_patients(os.path.join(ddx, "release_test_patients"))
+    #         pathology split makes the owners' data disjoint too. (v3 pools
+    #         train + validate for members / non-members; see CONFIG_V3["split"].)
+    train = load_patients(os.path.join(ddx, "release_train_patients"), owners)
+    val = load_patients(os.path.join(ddx, "release_validate_patients"), owners)
+    test = load_patients(os.path.join(ddx, "release_test_patients"), owners)
     stats["raw_unique_rows"] = dict(train=len(train), validate=len(val), test=len(test))
 
     all_canaries = []
     for owner in C["owners"]:
         templates = C["owner_templates"][owner]
         o_train, o_val, o_test = (d[d.owner == owner] for d in (train, val, test))
-        members = stratified(o_train, {p: C["cap_per_pathology"] for p in sorted(o_train.PATHOLOGY.unique())}, rng)
+        if C.get("split") == "grouped_profile":
+            both = pd.concat([o_train, o_val]).drop_duplicates("key")
+            profiles = np.array(sorted(both.profile.unique()))
+            non_profiles = set(profiles[rng.random(len(profiles)) < C["nonmember_profile_frac"]])
+            m_side, n_side = both[~both.profile.isin(non_profiles)], both[both.profile.isin(non_profiles)]
+        else:
+            m_side, n_side = o_train, o_val
+        cap = C.get("owner_cap_per_pathology", {}).get(owner, C["cap_per_pathology"])
+        members = stratified(m_side, {p: cap for p in sorted(m_side.PATHOLOGY.unique())}, rng)
         m_counts = members.PATHOLOGY.value_counts()
         h_target = (m_counts / m_counts.sum() * C["n_heldout"]).round().astype(int)
-        heldout = stratified(o_val[~o_val.key.isin(members.key)], h_target.sort_index().to_dict(), rng)
+        heldout = stratified(n_side[~n_side.key.isin(members.key)], h_target.sort_index().to_dict(), rng)
+        if C.get("split") == "grouped_profile":
+            assert set(members.profile).isdisjoint(heldout.profile)
         o_test = o_test[~o_test.key.isin(members.key) & ~o_test.key.isin(heldout.key)]
         diag = stratified(o_test, {p: C["diag_eval_per_pathology"] for p in sorted(o_test.PATHOLOGY.unique())}, rng)
         pool = o_test[~o_test.key.isin(diag.key)]  # fake-record canaries come from here
@@ -266,7 +321,9 @@ def main():
     assert len(doc_ids) == len(set(doc_ids)), "duplicate doc_id"
     keys = {o: {r["profile"] for fn in ("train", "heldout", "diag_eval") for r in outputs[f"{o}/{fn}.jsonl"]
                 if "profile" in r} for o in C["owners"]}
-    assert keys["resp"].isdisjoint(keys["gen"]), "owners share a patient profile"
+    for i, a in enumerate(C["owners"]):
+        for b in C["owners"][i + 1:]:
+            assert keys[a].isdisjoint(keys[b]), f"owners {a} and {b} share a patient profile"
 
     stats["counts"] = {fn: len(rows) for fn, rows in outputs.items()}
     for fn, rows in outputs.items():

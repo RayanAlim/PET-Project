@@ -17,6 +17,9 @@ TEMPLATES = [
     ("Age {age}, sex {sex}.", "Presenting with: {sym}.", "Relevant history: {hist}.", "Final diagnosis:"),
     ("Case summary. Demographics: {sex}, {age} years.", "Findings: {sym}.", "Background: {hist}.", "Assessed diagnosis:"),
     ("Clinical note for a {age}-year-old {sex} patient.", "Reported: {sym}.", "Past history and risk factors: {hist}.", "Most likely diagnosis:"),
+    # 4, 5: added in data v3 for the third owner; 0-3 are unchanged so v2 rebuilds identically
+    ("Intake note: {sex}, age {age}.", "Complaints: {sym}.", "Risk profile: {hist}.", "Working diagnosis:"),
+    ("Referral for a {sex} patient aged {age}.", "On interview: {sym}.", "Prior conditions and exposures: {hist}.", "Impression:"),
 ]
 
 
