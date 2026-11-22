@@ -1,0 +1,18 @@
+{
+  "run_id": "gate1_eval_t2_dev_fixed_m2_20261122-161618",
+  "kind": "eval",
+  "releases": [
+    "/opt/repo/releases/train_expert_resp_R0_t2_dev_fixed_m2_20261122-160314",
+    "/opt/repo/releases/train_expert_gen_R0_t2_dev_fixed_m2_20261122-160917"
+  ],
+  "base_model": "HuggingFaceTB/SmolLM2-135M",
+  "git_commit": "1096d25501deced1b8b9e4c25ed54925f9101c62",
+  "hardware": "1x NVIDIA A10G",
+  "wall_s": 40.423027753829956,
+  "gpu_hours": 0.011228618820508322,
+  "merge": {
+    "top_k": -1,
+    "softmax_mode": "all_then_topk",
+    "renorm": false
+  }
+}
