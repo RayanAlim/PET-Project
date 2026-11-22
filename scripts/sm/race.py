@@ -1,7 +1,8 @@
 """Race pairs of equivalent SageMaker jobs; when one leaves the capacity queue (starts Downloading/Training),
 stop the other. Prints one line per event; exits when every pair is resolved."""
-import sys, time, boto3
-sm = boto3.Session(profile_name="10k", region_name="us-east-1").client("sagemaker")
+import sys, time
+import awscfg
+sm = awscfg.session().client("sagemaker")
 pairs = [p.split(",") for p in sys.argv[1:]]
 done = set()
 def state(n):

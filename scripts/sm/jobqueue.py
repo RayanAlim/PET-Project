@@ -2,10 +2,11 @@
   python scripts/sm/jobqueue.py job.sh:ml.g6e.4xlarge:3 other.sh:ml.g6.2xlarge:2 ...
 A job is submitted when (#active flexdp jobs < MAX_ACTIVE) and its instance type has no active job.
 Prints one line per submission; exits when the queue is empty. Hard stop: never submits after STOP_UTC."""
-import datetime, subprocess, sys, time, boto3
+import datetime, subprocess, sys, time
+import awscfg
 MAX_ACTIVE = int(__import__("os").environ.get("MAX_ACTIVE", "4"))
 STOP_UTC = datetime.datetime(2026, 11, 9, 12, 30, tzinfo=datetime.timezone.utc)  # no new launches after this
-sm = boto3.Session(profile_name="10k", region_name="us-east-1").client("sagemaker")
+sm = awscfg.session().client("sagemaker")
 queue = [a.split(":") for a in sys.argv[1:]]
 while queue:
     if datetime.datetime.now(datetime.timezone.utc) > STOP_UTC:

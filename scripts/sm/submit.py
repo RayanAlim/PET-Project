@@ -6,17 +6,17 @@ Code = git-tracked files + public_routers/ (tar.gz); data = data/standin + data/
 Outputs: s3://<bucket>/runs/<job-name>/checkpoints/ (continuous sync) -> fetch with scripts/sm/fetch.py.
 Every job has a hard MaxRuntimeInSeconds; billing stops when the job ends."""
 import argparse, hashlib, io, os, subprocess, sys, tarfile, time
-import boto3
+import awscfg
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-BUCKET = "flexdp-track1-182102543876"
-ROLE = "arn:aws:iam::182102543876:role/flexdp-track1-sagemaker"
+BUCKET = awscfg.bucket()
+ROLE = awscfg.role()
 IMAGE = "763104351884.dkr.ecr.us-east-1.amazonaws.com/pytorch-training:2.10.0-gpu-py313-cu130-ubuntu22.04-sagemaker-v2.5"
 TAGS = [{"Key": "Project", "Value": "flexdp-track1"}]
 
 
 def sess():
-    return boto3.Session(profile_name="10k", region_name="us-east-1")
+    return awscfg.session()
 
 
 def code_tar(include=()):
