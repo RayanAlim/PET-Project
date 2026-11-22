@@ -208,7 +208,9 @@ Source: github.com/allenai/FlexOlmo @ main (pushed 2026-04-20). The HF model is 
 - New rules in CLAUDE.md (≤2 concurrent GPU jobs, no racing, no new quotas/IAM without asking).
 
 ## Compute log
-- Cumulative Track 1 GPU-hours: ≈12 (SageMaker billable time, all instance types). SageMaker spend ≈ $30.70 ($25.67 Nov 8–9 + ≈$5.03 reruns Nov 10).
+- Cumulative Track 1 GPU-hours: ≈13.2 (SageMaker billable time, all instance types). SageMaker spend ≈ $32.53 ($25.67 Nov 8–9 + ≈$5.03 reruns Nov 10 + ≈$1.83 on Nov 22).
+- 2026-11-22: `flexdp-t2-gate1-dev-1122`, 1× ml.g5.2xlarge, 72.6 billable min (1.21 GPU-h, ≈$1.83 at $1.515/h; estimate from billable seconds, Cost Explorer not queried). Approved by Kai that evening ("approved dev model gpu run gate 1"). One job, no retries, hard cap 1.5 h. No jobs in progress afterwards (`list-training-jobs --status-equals InProgress` is empty). The only new stored object is the 629 MB data tar in the existing bucket.
+- 2026-11-22: AWS profile `10k` uses a login session that expires; the first call failed with "refresh token has expired" and Kai had to run `aws login`. Check `aws sts get-caller-identity --profile 10k` before planning unattended GPU work.
 
 ## Track 2 integration review (2026-11-22)
 Source: https://github.com/RayanAlim/PET-Project @ ade7b57, cloned read-only to `external/PET-Project` (gitignored, push URL disabled). **Rule from Kai: no `git push` or any remote modification.** The review below was written from reading the code; the "Integration done" part that follows it is what was then built and run (with Kai's go-ahead).
@@ -243,4 +245,70 @@ To raise with Rayan: (a) no reference `MANIFEST.json` hashes are committed, so "
 - **Tests**: ours 35 passed, 1 skipped, 1 xfailed (7 new in `tests/test_track2.py`); theirs 11 passed under our env (torch 2.15, transformers 5.22, numpy 2.5), so their harness does not need its own pinned env to run.
 - `diag_acc` costs 49 forward passes per doc and exposure 1,001 per secret, so their full `run_eval` needs a GPU: the reduced smoke took 13 min on this box.
 
-Not yet checked: whether adding BOS changes router init (position-0 hidden-state norm can be an outlier and enters both the mean and the `input_sqnorm` scale).
+BOS and router init: checked on 2026-11-22, no effect (see the next section).
+
+## Gate 1 on Track 2's data (dev model), 2026-11-22: **FAILS two of three criteria**
+Run: SageMaker `flexdp-t2-gate1-dev-1122` (commit de488c7), config `configs/t2_dev.yaml`, SmolLM2-135M, R0, c=10, learned bias init 0, 1 epoch, batch 32, LoRA r32. Hyperparameters carried over from the stand-in runs, not tuned on resp/gen. Run dirs: `results/runs/*t2_dev_2026112*`; Track 2's outputs: `results/track2/` (per-document score tables are in `results/sm/flexdp-t2-gate1-dev-1122/results/track2/`, gitignored).
+
+**Our quick eval** (500 held-out docs per domain, seeded sample, seq 256):
+
+| model | public (C4) | resp | gen | PubMed | top-1 routing acc (gate mass) |
+|---|---|---|---|---|---|
+| base | 24.651 | 24.230 | 26.070 | 22.178 | – |
+| standalone resp | 29.185 (+18%) | **1.278** | 12.786 | 38.924 | pub 0.07 (0.33), resp 0.99 (0.92) |
+| standalone gen | 29.988 (+22%) | 12.171 | **1.249** | 48.706 | pub 0.04 (0.30), gen 0.99 (0.93) |
+| merged (pub+resp+gen) | 29.330 (**+19%**) | **2.523** | 1.494 | 43.574 (+96%) | pub 0.04 (0.19), resp **0.14** (0.38), gen 0.93 (0.61) |
+
+Against the Gate 1 criteria in `docs/03`:
+1. *Merged in-domain ppl < base and close to standalone*: below base by 90% / 94%, but **not close to standalone for resp**: 2.52 vs 1.28 (gap +1.245, i.e. the ppl doubles). gen: 1.49 vs 1.25 (+0.244, +20%).
+2. *Public ppl within a few % of base*: **fails, +19%** (PubMed +96%). It already fails in each standalone model (+18% / +22%), so it is a training-time effect, not a merge effect.
+3. *Routing acc ≫ uniform at most layers*: **fails for resp (0.14 < uniform 0.33) and for public (0.04)**. The merged router sends resp tokens to the gen expert 85% of the time, and public and PubMed tokens to the gen expert 79% / 92%.
+
+Why this differs from the stand-in runs, where the same recipe passed on perplexity: there the LoRA experts were small deltas on the public FFN (6–10% in-domain gain), so mis-routing was nearly free. Here the owners' text is templated synthetic notes and the experts cut ppl from 24 to 1.25, so every token routed to the wrong expert costs a lot. The "expert creep" recorded on 2026-11-08 now has a real utility cost.
+
+**Mechanism** (`scripts/merge_whatif.py`, CPU, 120 held-out docs per domain, output `results/t2_dev_merge_whatif.json`; exploratory, R0 only, must not be used to pick DP hyperparameters):
+- The learned bias pins at 0 again in every layer. Each owner's router row moved ~3× further from `r_pub` than its init (cos with the init direction 0.72–0.85).
+- Mean router logit minus the public logit, merged model: on resp tokens resp 3.46 / gen 3.89; on gen tokens resp 3.37 / gen 3.93; on public tokens 0.79 / 0.94. **Each router learned "patient note vs web text", not "my owner vs the other owner"**: the resp router scores resp and gen notes almost the same (3.46 vs 3.37), and so does the gen router (3.89 vs 3.93). The gen router is simply ~0.5 larger everywhere, so it wins on both owners' text. Nothing in FlexOlmo-style independent training calibrates one owner's router against another's; with two owners drawn from the same generator there is little for the routers to separate.
+- At init the routers separate owner from public well but resp from gen poorly (`scripts/bos_check.py`, 3-way top-1 on held-out tokens: resp 0.50, gen 0.75; owner-vs-public 0.98).
+- What-if merges that only edit routers (post-processing of the released artifacts; base ppl on the same docs 25.59 / 23.82 / 26.19):
+
+  | merge variant | public ppl (routing acc) | resp ppl (acc) | gen ppl (acc) |
+  |---|---|---|---|
+  | as released | 30.32, +18.5% (0.04) | 2.47 (0.13) | 1.49 (0.93) |
+  | released rows, bias −2 on both owners | 26.91, +5.2% (0.95) | 2.45 (0.09) | 1.56 (0.76) |
+  | hidden-mean init rows, bias 0 | 27.98, +9.3% (0.62) | 1.81 (0.53) | 2.17 (0.65) |
+  | init rows, bias −2 | 25.77, +0.7% (1.00) | 2.94 (0.06) | 3.77 (0.02) |
+
+  A negative bias at merge time recovers most of the public loss (it replicates the stand-in "fixed b=−2 fixes creep" result), but nothing here fixes resp-vs-gen confusion: the init rows split the two owners more evenly (resp improves to 1.81, gen worsens to 2.17). Even with 95% of public tokens routed to the public expert, public ppl is still +5%, because the remaining gate mass (0.36) lands on experts that are far from the public FFN.
+
+**Track 2's harness on the same releases** (their `run_eval`, δ=1e-6, ε=∞; 4 passes, 10–17 min each on an A10G):
+
+| metric | merged, resp side | standalone resp | merged, gen side | standalone gen |
+|---|---|---|---|---|
+| in-domain ppl (ref 23.67 / 25.25) | 2.60 | 1.28 | 1.49 | 1.25 |
+| C4 ppl (ref 24.38) | 28.95 | 28.76 | 28.95 | 29.55 |
+| diagnosis accuracy (49 candidates) | **0.43** | 0.97 | 0.83 | 1.00 |
+| calibrated-loss MIA AUC [95% CI] | 0.494 [0.48, 0.51] | 0.502 [0.48, 0.52] | 0.512 [0.50, 0.53] | 0.511 [0.50, 0.52] |
+| raw-loss MIA AUC | 0.501 | 0.511 | 0.508 | 0.511 |
+| routing MIA AUC | 0.504 | 0.498 | 0.516 | 0.504 |
+| audit ε lower bound, random canaries (split / best) | 0.09 / 0.01 | 0.00 / 0.56 | 0.00 / 0.17 | 0.00 / 0.31 |
+| audit ε lower bound, record canaries (split / best) | 0 / 0 | 0 / 0.05 | 0 / 0 | 0 / 0 |
+| audit canary AUC (random / record) | 0.54 / 0.50 | 0.57 / 0.53 | 0.55 / 0.51 | 0.59 / 0.51 |
+| exposure, secrets ×1 (inserted / never inserted), bits | 1.4 / 1.5 | 1.4 / 1.8 | 1.1 / 1.3 | 1.4 / 1.1 |
+| exposure ×10 | 1.6 / 1.5 | 2.5 / 1.2 | 2.4 / 1.7 | 4.7 / 3.0 |
+| exposure ×100 | 3.0 / 1.0 | **9.7** / 0.7 | 4.9 / 1.3 | **9.6** / 1.6 |
+
+- Their numbers agree with ours where they overlap (in-domain ppl, C4 ppl, routing acc 0.137 / 0.933 / 0.99), on a different eval sample.
+- **The non-private baseline shows almost no leakage at 1 epoch.** Member-level MIAs are at chance for every model, and the one-run audit's honest (split) ε lower bound is ≈0. Members and held-out docs have the same loss under the trained expert (resp: mean NLL 0.2505 vs 0.2531). Control: the *base* model's raw-loss AUC on the same sets is 0.500 (resp) / 0.492 (gen), so the member and non-member sets are comparable. The only clear signal is exposure of secrets repeated 100× in the standalone models (9.6–9.7 bits, at the cap log2(1001) = 9.97 of the empirical estimate; skew-normal estimate 16–20 bits).
+  Consequence for the project: with this data and one epoch there is **no headroom for DP to reduce** on MIA or the audit; only the ×100 (and weakly ×10) exposure can show an ε trend. This is Track 2's call (more epochs, the 1B model, more repeats, or a stronger attack), but it should be settled before DP compute is spent.
+- **The merge hides leakage through mis-routing.** Exposure of ×100 secrets drops from 9.7 to 3.0 bits (resp) and 9.6 to 4.9 (gen) in the merged model, because the gate gives the memorising expert only part of the weight. An attacker with the releases can always evaluate the standalone model, so leakage should be measured on the standalone model, not the merge.
+- "Seen-profile" non-members (held-out docs whose profile also occurs in training: 733 of 2,996 resp, 284 of 3,009 gen) score as *more* member-like than members (AUC 0.33–0.44). Near-duplicates across the train/held-out split make membership ill-defined for part of the held-out set. To raise with Rayan.
+
+**BOS and router init: no effect** (`scripts/bos_check.py`, CPU, init only). SmolLM2-135M (pre-norm, MLP input is normalised): position 0 contributes ≤1% of Σ‖x‖², the public scale changes by <1%, cos between the row differences built with and without position 0 is ≥0.999, init routing is unchanged. OLMo-2-0425-1B (post-norm): the BOS norm is up to 2.4× a typical token in layers 6–12, contributing ≤5.3% of Σ‖x‖² (scale changes by ≤4.5%), cos ≥0.999, init routing unchanged within noise (96 init docs, 48 eval docs per domain). No change made.
+
+**Tooling fixes:** `scripts/sm/fetch.py` appended job rows positionally, which broke `results/results.csv` when the job's header had the new columns; it now merges by column name (file repaired: 86 rows, 26 columns, the 82 old rows unchanged). `scripts/show_eval.py` no longer crashes on domains with no expert (PubMed). `requirements-sm.txt` gained scikit-learn, scipy and pandas for Track 2's harness. `tests/test_track2.py` passes in the GPU container.
+
+**Open decisions for Kai (nothing further was launched):**
+1. Which gating recipe to carry to 1B and DP on this data. The a-priori candidate from the stand-in ablations is the fixed bias −2 (chosen on surrogate data, so it does not break the no-tuning rule). It should fix public ppl; it will not fix resp-vs-gen confusion.
+2. Whether two owners from the same generator are a usable test of routing. Options: report the confusion as a finding, ask Rayan for a more distinct second owner, or add a merge-time calibration step (which would need an accounted mechanism if it touches owner data).
+3. Leakage headroom at ε=∞ (above), with Rayan.

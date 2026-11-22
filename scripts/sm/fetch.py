@@ -15,21 +15,19 @@ def main(name, status=True):
             shutil.copytree(os.path.join(runs, r), t, dirs_exist_ok=True)  # refresh (runs may have been partial)
     src_csv = os.path.join(dst, "results", "results.csv")
     if os.path.exists(src_csv):
+        # merge by column NAME under the current schema (job and local files may have different headers)
+        sys.path.insert(0, ROOT)
+        from flexdp.utils import RESULTS_COLS
         main_csv = os.path.join(ROOT, "results", "results.csv")
-        have = set()
-        if os.path.exists(main_csv):
-            with open(main_csv) as f:
-                have = {tuple(r) for r in csv.reader(f)}
-        with open(src_csv) as f:
-            rows = list(csv.reader(f))
-        new = not os.path.exists(main_csv)
-        with open(main_csv, "a", newline="") as f:
+        rows = []
+        for path in (main_csv, src_csv):
+            if os.path.exists(path):
+                with open(path, newline="") as f:
+                    rows += [tuple(r.get(k) or "" for k in RESULTS_COLS) for r in csv.DictReader(f)]
+        with open(main_csv, "w", newline="") as f:
             w = csv.writer(f)
-            for i, r in enumerate(rows):
-                if i == 0 and not new:
-                    continue
-                if tuple(r) not in have:
-                    w.writerow(r)
+            w.writerow(RESULTS_COLS)
+            w.writerows(dict.fromkeys(rows))  # dedup, keep order
     print(dst)
 
 if __name__ == "__main__":

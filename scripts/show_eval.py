@@ -20,4 +20,4 @@ for f in sorted(glob.glob(pat)):
                 dist = np.array(r["merged"][d]["routing_dist"])  # [L,E]
                 print(f"  merged routing dist on {d:6s} (mean over layers, experts={['public']+[k for k in s['merge_gap']]}):",
                       np.round(dist.mean(0), 3).tolist(), " min/max acc over layers:",
-                      round(min(r['merged'][d]['routing_acc_per_layer']), 2), round(max(r['merged'][d]['routing_acc_per_layer']), 2))
+                      *([round(min(r['merged'][d]['routing_acc_per_layer']), 2), round(max(r['merged'][d]['routing_acc_per_layer']), 2)] if 'routing_acc_per_layer' in r['merged'][d] else ['n/a (no expert for this domain)']))

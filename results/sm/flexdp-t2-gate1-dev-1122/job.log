@@ -1,0 +1,491 @@
+[entry] Sun Nov 22 10:14:39 UTC 2026 host=ip-10-0-144-245.ec2.internal
+name, memory.total [MiB]
+NVIDIA A10G, 23028 MiB
+
+[notice] A new release of pip is available: 26.2.2 -> 26.3
+[notice] To update, run: pip install --upgrade pip
+[entry] torch 2.10.0+cu130 tf 5.22.2 opacus 1.6.0 cuda True
++ python -m pytest tests/test_track2.py -q
++ tail -3
+.......                                                                  [100%]
+7 passed in 4.42s
++ python -m flexdp.launch configs/t2_dev.yaml tag=t2_dev
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3332.83it/s]
+public router -> public_routers/HuggingFaceTB__SmolLM2-135M_t2v2_c10.safetensors
+wandb: [wandb.login()] Loaded credentials for https://api.forge.coreweave.com from WANDB_API_KEY.
+wandb: Currently logged in as: klo-kai-lo (klokailo) to https://api.forge.coreweave.com. Use `wandb login --relogin` to force relogin
+wandb: Tracking run with wandb version 0.31.2
+wandb: Run data is saved locally in /tmp/wandb/wandb/run-20261122_101518-flexdp-t2-gate1-dev-1122-40sxck-ip-10-0-144-245.ec2.internal
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run train_expert_resp_R0_t2_dev_20261122-101518
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-t2-gate1-dev-1122-40sxck-ip-10-0-144-245.ec2.internal
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3447.87it/s]
+step 1/745 loss=3.49 lr=1.818e-05 grad_norm=0.8169 tokens=3432 tok_per_s=352 bias_mean=-5.95e-07
+step 20/745 loss=2.699 lr=0.0001909 grad_norm=0.5616 tokens=6.965e+04 tok_per_s=3724 bias_mean=0
+step 40/745 loss=1.717 lr=0.0001997 grad_norm=0.4102 tokens=1.396e+05 tok_per_s=4893 bias_mean=0
+step 60/745 loss=1.162 lr=0.0001988 grad_norm=0.4378 tokens=2.075e+05 tok_per_s=5511 bias_mean=0
+step 80/745 loss=0.6104 lr=0.0001972 grad_norm=0.335 tokens=2.762e+05 tok_per_s=5924 bias_mean=0
+step 100/745 loss=0.486 lr=0.0001949 grad_norm=0.454 tokens=3.452e+05 tok_per_s=6202 bias_mean=0
+step 120/745 loss=0.4048 lr=0.000192 grad_norm=0.4791 tokens=4.16e+05 tok_per_s=6398 bias_mean=0
+step 140/745 loss=0.3662 lr=0.0001884 grad_norm=0.4251 tokens=4.849e+05 tok_per_s=6494 bias_mean=-3.966e-06
+step 160/745 loss=0.331 lr=0.0001843 grad_norm=0.4413 tokens=5.553e+05 tok_per_s=6610 bias_mean=-7.06e-05
+step 180/745 loss=0.3203 lr=0.0001796 grad_norm=0.4319 tokens=6.274e+05 tok_per_s=6719 bias_mean=-9.669e-05
+step 200/745 loss=1.202 lr=0.0001744 grad_norm=0.5104 tokens=6.97e+05 tok_per_s=6799 bias_mean=-6.55e-05
+step 220/745 loss=0.3209 lr=0.0001687 grad_norm=0.4943 tokens=7.681e+05 tok_per_s=6858 bias_mean=-0.0001747
+step 240/745 loss=0.5905 lr=0.0001626 grad_norm=0.4958 tokens=8.352e+05 tok_per_s=6889 bias_mean=-0.0001996
+step 260/745 loss=0.2771 lr=0.000156 grad_norm=0.4041 tokens=9.034e+05 tok_per_s=6921 bias_mean=-0.0002857
+step 280/745 loss=0.2806 lr=0.0001491 grad_norm=0.4287 tokens=9.711e+05 tok_per_s=6942 bias_mean=-0.000271
+step 300/745 loss=1.431 lr=0.0001419 grad_norm=0.5306 tokens=1.041e+06 tok_per_s=6973 bias_mean=-6.022e-05
+step 320/745 loss=0.2772 lr=0.0001345 grad_norm=0.409 tokens=1.111e+06 tok_per_s=7005 bias_mean=-0.0001776
+step 340/745 loss=0.2606 lr=0.0001269 grad_norm=0.363 tokens=1.181e+06 tok_per_s=7027 bias_mean=-0.0002172
+step 360/745 loss=0.2718 lr=0.0001192 grad_norm=0.453 tokens=1.251e+06 tok_per_s=7056 bias_mean=-3.416e-05
+step 380/745 loss=0.265 lr=0.0001114 grad_norm=0.4121 tokens=1.32e+06 tok_per_s=7076 bias_mean=-7.835e-05
+step 400/745 loss=0.2861 lr=0.0001036 grad_norm=0.4906 tokens=1.386e+06 tok_per_s=7085 bias_mean=-7.223e-05
+step 420/745 loss=0.2711 lr=9.579e-05 grad_norm=0.406 tokens=1.457e+06 tok_per_s=7105 bias_mean=-0.0002642
+step 440/745 loss=0.2641 lr=8.813e-05 grad_norm=0.4064 tokens=1.526e+06 tok_per_s=7121 bias_mean=-0.0003191
+step 460/745 loss=0.5492 lr=8.063e-05 grad_norm=0.4585 tokens=1.596e+06 tok_per_s=7141 bias_mean=-0.00032
+step 480/745 loss=0.2723 lr=7.336e-05 grad_norm=0.4744 tokens=1.666e+06 tok_per_s=7153 bias_mean=-0.0003426
+step 500/745 loss=0.2491 lr=6.636e-05 grad_norm=0.3585 tokens=1.735e+06 tok_per_s=7165 bias_mean=-0.0003985
+step 520/745 loss=0.2723 lr=5.969e-05 grad_norm=0.3873 tokens=1.804e+06 tok_per_s=7178 bias_mean=-0.0001708
+step 540/745 loss=0.2549 lr=5.341e-05 grad_norm=0.4102 tokens=1.874e+06 tok_per_s=7192 bias_mean=-0.0001589
+step 560/745 loss=0.256 lr=4.755e-05 grad_norm=0.3865 tokens=1.944e+06 tok_per_s=7203 bias_mean=-0.0001749
+step 580/745 loss=0.2587 lr=4.216e-05 grad_norm=0.3802 tokens=2.014e+06 tok_per_s=7203 bias_mean=-0.0001358
+step 600/745 loss=0.5217 lr=3.728e-05 grad_norm=0.3861 tokens=2.084e+06 tok_per_s=7208 bias_mean=-7.897e-05
+step 620/745 loss=0.2553 lr=3.295e-05 grad_norm=0.4278 tokens=2.155e+06 tok_per_s=7216 bias_mean=-7.141e-05
+step 640/745 loss=0.2617 lr=2.921e-05 grad_norm=0.3883 tokens=2.226e+06 tok_per_s=7227 bias_mean=-5.427e-05
+step 660/745 loss=0.2583 lr=2.607e-05 grad_norm=0.3895 tokens=2.297e+06 tok_per_s=7235 bias_mean=-6.371e-05
+step 680/745 loss=0.2303 lr=2.357e-05 grad_norm=0.4003 tokens=2.366e+06 tok_per_s=7240 bias_mean=-4.336e-05
+step 700/745 loss=0.2644 lr=2.172e-05 grad_norm=0.422 tokens=2.434e+06 tok_per_s=7244 bias_mean=-3.492e-05
+step 720/745 loss=0.4996 lr=2.053e-05 grad_norm=0.3862 tokens=2.504e+06 tok_per_s=7250 bias_mean=-0.0001172
+step 740/745 loss=0.2483 lr=2.002e-05 grad_norm=0.3565 tokens=2.574e+06 tok_per_s=7259 bias_mean=-0.0001287
+wandb: updating run metadata
+wandb: uploading output.log; uploading wandb-summary.json; uploading config.yaml
+wandb: 
+wandb: Run history:
+wandb:            bias_mean ████████▇▆▇▅▄▃▃▇▅▄▇▇▇▃▂▂▂▁▅▅▅▆▇▇▇▇▇▇▆▆
+wandb:            grad_norm █▄▂▂▁▃▃▂▃▂▄▃▃▂▂▄▂▁▃▂▃▂▂▃▃▁▂▂▂▂▂▂▂▂▂▂▂▁
+wandb:  init_gap_owner_mean ▁
+wandb: init_gap_public_mean ▁
+wandb:                 loss █▆▄▃▂▂▁▁▁▁▃▁▂▁▁▄▁▁▁▁▁▁▁▂▁▁▁▁▁▁▂▁▁▁▁▁▂▁
+wandb:                   lr ▁███████▇▇▇▇▇▆▆▆▅▅▅▅▄▄▄▃▃▃▃▂▂▂▂▂▁▁▁▁▁▁
+wandb:                 step ▁▁▁▁▂▂▂▂▂▃▃▃▃▃▃▄▄▄▄▄▅▅▅▅▅▆▆▆▆▆▆▇▇▇▇▇███
+wandb:                 time ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▅▅▅▅▅▅▅▅▅▅▅▅▅▅██████████
+wandb:            tok_per_s ▁▄▆▆▇▇▇▇▇▇████████████████████████████
+wandb:               tokens ▁▁▁▂▂▂▂▂▃▃▃▃▃▃▄▄▄▄▄▅▅▅▅▅▆▆▆▆▆▆▇▇▇▇▇███
+wandb: 
+wandb: Run summary:
+wandb:            bias_mean -0.00013
+wandb:            gpu_hours 0.0994
+wandb:            grad_norm 0.35645
+wandb:  init_gap_owner_mean 0.86847
+wandb: init_gap_public_mean -0.12778
+wandb:                 loss 0.2483
+wandb:                   lr 2e-05
+wandb:                 step 740
+wandb:                 time 1795342873.71284
+wandb:            tok_per_s 7258.83709
+wandb:                   +2 ...
+wandb: 
+wandb: 🚀 View run train_expert_resp_R0_t2_dev_20261122-101518 at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-t2-gate1-dev-1122-40sxck-ip-10-0-144-245.ec2.internal
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: /tmp/wandb/wandb/run-20261122_101518-flexdp-t2-gate1-dev-1122-40sxck-ip-10-0-144-245.ec2.internal/logs
+release -> /opt/repo/releases/train_expert_resp_R0_t2_dev_20261122-101518
+wandb: setting up run flexdp-t2-gate1-dev-1122-41p2h6-ip-10-0-144-245.ec2.internal
+wandb: Tracking run with wandb version 0.31.2
+wandb: Run data is saved locally in /tmp/wandb/wandb/run-20261122_102118-flexdp-t2-gate1-dev-1122-41p2h6-ip-10-0-144-245.ec2.internal
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run train_expert_gen_R0_t2_dev_20261122-102118
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-t2-gate1-dev-1122-41p2h6-ip-10-0-144-245.ec2.internal
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3263.27it/s]
+step 1/855 loss=3.227 lr=1.6e-05 grad_norm=0.5784 tokens=4748 tok_per_s=448.3 bias_mean=-4.767e-07
+step 20/855 loss=3.284 lr=0.000168 grad_norm=0.4706 tokens=9.173e+04 tok_per_s=4571 bias_mean=0
+step 40/855 loss=1.644 lr=0.0001999 grad_norm=0.423 tokens=1.842e+05 tok_per_s=6176 bias_mean=0
+step 60/855 loss=0.9731 lr=0.0001992 grad_norm=0.2799 tokens=2.749e+05 tok_per_s=6969 bias_mean=0
+step 80/855 loss=1.049 lr=0.0001981 grad_norm=0.3957 tokens=3.665e+05 tok_per_s=7484 bias_mean=0
+step 100/855 loss=0.5882 lr=0.0001964 grad_norm=0.3706 tokens=4.579e+05 tok_per_s=7834 bias_mean=0
+step 120/855 loss=0.4298 lr=0.0001942 grad_norm=0.4 tokens=5.505e+05 tok_per_s=8065 bias_mean=0
+step 140/855 loss=0.376 lr=0.0001916 grad_norm=0.4687 tokens=6.428e+05 tok_per_s=8248 bias_mean=-0.0001171
+step 160/855 loss=0.6142 lr=0.0001885 grad_norm=0.4752 tokens=7.342e+05 tok_per_s=8383 bias_mean=0
+step 180/855 loss=0.3539 lr=0.000185 grad_norm=0.4642 tokens=8.251e+05 tok_per_s=8504 bias_mean=-2.938e-05
+step 200/855 loss=0.8564 lr=0.000181 grad_norm=0.4573 tokens=9.165e+05 tok_per_s=8606 bias_mean=-2.519e-05
+step 220/855 loss=0.2833 lr=0.0001766 grad_norm=0.4015 tokens=1.008e+06 tok_per_s=8682 bias_mean=-0.0001595
+step 240/855 loss=0.2881 lr=0.0001718 grad_norm=0.4371 tokens=1.098e+06 tok_per_s=8732 bias_mean=-8.965e-05
+step 260/855 loss=0.5555 lr=0.0001667 grad_norm=0.4836 tokens=1.189e+06 tok_per_s=8792 bias_mean=-5.874e-05
+step 280/855 loss=0.276 lr=0.0001612 grad_norm=0.4466 tokens=1.28e+06 tok_per_s=8841 bias_mean=-8.611e-06
+step 300/855 loss=0.2606 lr=0.0001555 grad_norm=0.3872 tokens=1.373e+06 tok_per_s=8900 bias_mean=-1.83e-05
+step 320/855 loss=0.5331 lr=0.0001495 grad_norm=0.4436 tokens=1.463e+06 tok_per_s=8927 bias_mean=-7.159e-05
+step 340/855 loss=0.258 lr=0.0001433 grad_norm=0.4471 tokens=1.553e+06 tok_per_s=8951 bias_mean=-3.318e-05
+step 360/855 loss=0.519 lr=0.0001368 grad_norm=0.4272 tokens=1.645e+06 tok_per_s=8981 bias_mean=-0.0001527
+step 380/855 loss=0.2514 lr=0.0001303 grad_norm=0.3527 tokens=1.734e+06 tok_per_s=9000 bias_mean=-0.0001774
+step 400/855 loss=0.2585 lr=0.0001236 grad_norm=0.3833 tokens=1.827e+06 tok_per_s=9041 bias_mean=-7.27e-05
+step 420/855 loss=0.2477 lr=0.0001168 grad_norm=0.4136 tokens=1.918e+06 tok_per_s=9064 bias_mean=-0.0002981
+step 440/855 loss=0.2349 lr=0.00011 grad_norm=0.3965 tokens=2.009e+06 tok_per_s=9084 bias_mean=-0.0003529
+step 460/855 loss=0.2353 lr=0.0001032 grad_norm=0.3803 tokens=2.098e+06 tok_per_s=9096 bias_mean=-0.0002958
+step 480/855 loss=0.2394 lr=9.643e-05 grad_norm=0.3446 tokens=2.191e+06 tok_per_s=9118 bias_mean=-0.0003428
+step 500/855 loss=0.2164 lr=8.974e-05 grad_norm=0.343 tokens=2.283e+06 tok_per_s=9135 bias_mean=-0.0003679
+step 520/855 loss=0.5063 lr=8.316e-05 grad_norm=0.4407 tokens=2.373e+06 tok_per_s=9150 bias_mean=-0.0002859
+step 540/855 loss=0.2435 lr=7.674e-05 grad_norm=0.3977 tokens=2.466e+06 tok_per_s=9173 bias_mean=-0.0003424
+step 560/855 loss=0.228 lr=7.051e-05 grad_norm=0.3661 tokens=2.557e+06 tok_per_s=9185 bias_mean=-0.000257
+step 580/855 loss=0.2295 lr=6.451e-05 grad_norm=0.3547 tokens=2.647e+06 tok_per_s=9196 bias_mean=-0.0002557
+step 600/855 loss=0.2433 lr=5.877e-05 grad_norm=0.3714 tokens=2.739e+06 tok_per_s=9210 bias_mean=-0.0002747
+step 620/855 loss=0.5052 lr=5.332e-05 grad_norm=0.3706 tokens=2.831e+06 tok_per_s=9222 bias_mean=-0.0002536
+step 640/855 loss=0.234 lr=4.819e-05 grad_norm=0.3622 tokens=2.922e+06 tok_per_s=9225 bias_mean=-0.0002397
+step 660/855 loss=0.2288 lr=4.342e-05 grad_norm=0.3784 tokens=3.012e+06 tok_per_s=9241 bias_mean=-0.0001686
+step 680/855 loss=0.234 lr=3.903e-05 grad_norm=0.3382 tokens=3.103e+06 tok_per_s=9244 bias_mean=-0.0001973
+step 700/855 loss=0.2297 lr=3.505e-05 grad_norm=0.385 tokens=3.192e+06 tok_per_s=9253 bias_mean=-0.0001148
+step 720/855 loss=0.4838 lr=3.15e-05 grad_norm=0.3355 tokens=3.284e+06 tok_per_s=9262 bias_mean=-0.0001373
+step 740/855 loss=0.2243 lr=2.839e-05 grad_norm=0.3391 tokens=3.375e+06 tok_per_s=9271 bias_mean=-0.0001603
+step 760/855 loss=0.5007 lr=2.576e-05 grad_norm=0.3596 tokens=3.467e+06 tok_per_s=9280 bias_mean=-0.0002219
+step 780/855 loss=0.2303 lr=2.36e-05 grad_norm=0.381 tokens=3.558e+06 tok_per_s=9283 bias_mean=-0.0001648
+step 800/855 loss=0.2179 lr=2.194e-05 grad_norm=0.3284 tokens=3.649e+06 tok_per_s=9287 bias_mean=-0.0001347
+step 820/855 loss=0.2197 lr=2.079e-05 grad_norm=0.3159 tokens=3.742e+06 tok_per_s=9299 bias_mean=-0.0001526
+step 840/855 loss=0.2365 lr=2.015e-05 grad_norm=0.4153 tokens=3.835e+06 tok_per_s=9309 bias_mean=-0.0001379
+wandb: updating run metadata
+wandb: uploading wandb-summary.json; uploading config.yaml; uploading output.log
+wandb: 
+wandb: Run history:
+wandb:            bias_mean ███████▆█▇█▅▆██▇▇▅▅▇▂▁▂▁▁▃▃▃▃▃▃▅▄▆▅▅▄▅▅▅
+wandb:            grad_norm █▅▄▁▄▃▄▅▆▅▅▄▅▅▄▅▅▄▃▃▄▄▃▃▂▅▃▃▃▃▃▃▂▃▂▂▃▃▂▄
+wandb:  init_gap_owner_mean ▁
+wandb: init_gap_public_mean ▁
+wandb:                 loss ██▄▃▃▂▁▁▂▁▂▁▁▁▁▂▁▂▁▁▁▁▁▁▁▂▁▁▁▂▁▁▁▁▂▁▂▁▁▁
+wandb:                   lr ▁▇███████▇▇▇▇▇▆▆▆▆▅▅▅▅▄▄▄▄▃▃▃▂▂▂▂▂▂▁▁▁▁▁
+wandb:                 step ▁▁▁▁▁▂▂▂▂▂▃▃▃▃▃▃▄▄▄▄▅▅▅▅▅▅▅▆▆▆▆▇▇▇▇▇▇▇██
+wandb:                 time ▁▁▁▁▃▃▃▃▃▃▃▃▃▃▃▃▆▆▆▆▆▆▆▆▆▆▆▆▆███████████
+wandb:            tok_per_s ▁▄▆▆▇▇▇▇▇▇▇█████████████████████████████
+wandb:               tokens ▁▁▁▁▂▂▂▂▂▂▃▃▃▃▄▄▄▄▄▄▄▅▅▅▅▅▆▆▆▆▆▆▇▇▇▇▇▇██
+wandb: 
+wandb: Run summary:
+wandb:            bias_mean -0.00014
+wandb:            gpu_hours 0.11661
+wandb:            grad_norm 0.41535
+wandb:  init_gap_owner_mean 0.84812
+wandb: init_gap_public_mean -0.11043
+wandb:                 loss 0.23648
+wandb:                   lr 2e-05
+wandb:                 step 840
+wandb:                 time 1795343290.60236
+wandb:            tok_per_s 9308.60057
+wandb:                   +2 ...
+wandb: 
+wandb: 🚀 View run train_expert_gen_R0_t2_dev_20261122-102118 at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-t2-gate1-dev-1122-41p2h6-ip-10-0-144-245.ec2.internal
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: /tmp/wandb/wandb/run-20261122_102118-flexdp-t2-gate1-dev-1122-41p2h6-ip-10-0-144-245.ec2.internal/logs
+release -> /opt/repo/releases/train_expert_gen_R0_t2_dev_20261122-102118
+wandb: setting up run flexdp-t2-gate1-dev-1122-hka7k8-ip-10-0-144-245.ec2.internal
+wandb: Tracking run with wandb version 0.31.2
+wandb: Run data is saved locally in /tmp/wandb/wandb/run-20261122_102820-flexdp-t2-gate1-dev-1122-hka7k8-ip-10-0-144-245.ec2.internal
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run gate1_eval_t2_dev_20261122-102820
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-t2-gate1-dev-1122-hka7k8-ip-10-0-144-245.ec2.internal
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3176.71it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3090.02it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3289.86it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3165.49it/s]
+wandb: updating run metadata
+wandb: uploading history steps 0-0, summary
+wandb: 
+wandb: Run history:
+wandb:  in_domain_gain_vs_base_pct/gen ▁
+wandb: in_domain_gain_vs_base_pct/resp ▁
+wandb:                   merge_gap/gen ▁
+wandb:                  merge_gap/resp ▁
+wandb:                    ppl/base/gen ▁
+wandb:                 ppl/base/public ▁
+wandb:                 ppl/base/pubmed ▁
+wandb:                   ppl/base/resp ▁
+wandb:                  ppl/merged/gen ▁
+wandb:               ppl/merged/public ▁
+wandb:                             +20 ...
+wandb: 
+wandb: Run summary:
+wandb:  in_domain_gain_vs_base_pct/gen 94.26988
+wandb: in_domain_gain_vs_base_pct/resp 89.58875
+wandb:                   merge_gap/gen 0.24446
+wandb:                  merge_gap/resp 1.24509
+wandb:                    ppl/base/gen 26.06985
+wandb:                 ppl/base/public 24.65109
+wandb:                 ppl/base/pubmed 22.17764
+wandb:                   ppl/base/resp 24.23038
+wandb:                  ppl/merged/gen 1.49383
+wandb:               ppl/merged/public 29.33008
+wandb:                             +20 ...
+wandb: 
+wandb: 🚀 View run gate1_eval_t2_dev_20261122-102820 at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-t2-gate1-dev-1122-hka7k8-ip-10-0-144-245.ec2.internal
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: /tmp/wandb/wandb/run-20261122_102820-flexdp-t2-gate1-dev-1122-hka7k8-ip-10-0-144-245.ec2.internal/logs
+{
+ "ppl": {
+  "base": {
+   "public": 24.651087055048432,
+   "resp": 24.23037870615836,
+   "gen": 26.069847815707522,
+   "pubmed": 22.1776355492829
+  },
+  "standalone_resp": {
+   "public": 29.184845881417473,
+   "resp": 1.277594698876092,
+   "gen": 12.78593213523206,
+   "pubmed": 38.92424562493795
+  },
+  "standalone_gen": {
+   "public": 29.98839697173229,
+   "resp": 12.17062286492497,
+   "gen": 1.2493700254791202,
+   "pubmed": 48.70594984501549
+  },
+  "merged": {
+   "public": 29.330080500943115,
+   "resp": 2.522684307268139,
+   "gen": 1.493834132270146,
+   "pubmed": 43.574154797242194
+  }
+ },
+ "routing_acc_mean": {
+  "standalone_resp": {
+   "public": 0.07236573100090027,
+   "resp": 0.9900425672531128,
+   "gen": null,
+   "pubmed": null
+  },
+  "standalone_gen": {
+   "public": 0.044737476855516434,
+   "resp": null,
+   "gen": 0.9907981753349304,
+   "pubmed": null
+  },
+  "merged": {
+   "public": 0.03828015550971031,
+   "resp": 0.13693581521511078,
+   "gen": 0.9307555556297302,
+   "pubmed": null
+  }
+ },
+ "merge_gap": {
+  "resp": 1.2450896083920469,
+  "gen": 0.24446410679102581
+ },
+ "public_ppl_change_pct": 18.980880784064436,
+ "in_domain_gain_vs_base_pct": {
+  "resp": 89.58875410962118,
+  "gen": 94.26987781888744
+ },
+ "merged_routing_acc_per_layer": {
+  "public": [
+   0.4001271724700928,
+   0.06763528287410736,
+   0.020469944924116135,
+   0.031876932829618454,
+   0.020840056240558624,
+   0.016987113282084465,
+   0.03043445199728012,
+   0.008180386386811733,
+   0.01429195050150156,
+   0.0755404531955719,
+   0.044242411851882935,
+   0.005902784410864115,
+   0.011511378921568394,
+   0.010695237666368484,
+   0.01802152395248413,
+   0.01653159223496914,
+   0.015715451911091805,
+   0.011539848521351814,
+   0.008151915855705738,
+   0.013855409808456898,
+   0.008835196495056152,
+   0.012631199322640896,
+   0.016654962673783302,
+   0.04260064288973808,
+   0.024076147004961967,
+   0.1121908649802208,
+   0.03459107503294945,
+   0.04649154469370842,
+   0.007535065524280071,
+   0.00024674017913639545
+  ],
+  "resp": [
+   0.33881905674934387,
+   0.21748802065849304,
+   0.21499231457710266,
+   0.6042318344116211,
+   0.20115743577480316,
+   0.023546433076262474,
+   0.24070893228054047,
+   0.09691654145717621,
+   0.1076408326625824,
+   0.19446603953838348,
+   0.0001627633610041812,
+   0.04750881716609001,
+   0.03244416415691376,
+   0.0,
+   0.09754950553178787,
+   0.037345148622989655,
+   0.024721946567296982,
+   0.024504927918314934,
+   0.0,
+   0.011104078032076359,
+   0.0009404105367138982,
+   0.007686047349125147,
+   0.1032281368970871,
+   0.08185188472270966,
+   0.14165838062763214,
+   0.20540736615657806,
+   0.3657473623752594,
+   0.1636495143175125,
+   0.24155890941619873,
+   0.2810380756855011
+  ],
+  "gen": [
+   0.6436192393302917,
+   0.8854918479919434,
+   0.8708806037902832,
+   0.6756135821342468,
+   0.9766554236412048,
+   0.9996100068092346,
+   0.8822742700576782,
+   0.9640081524848938,
+   0.961292028427124,
+   0.9251608848571777,
+   1.0,
+   0.9784522652626038,
+   0.9896788001060486,
+   0.993035614490509,
+   0.9558737277984619,
+   0.9906538128852844,
+   0.9917263388633728,
+   0.990695595741272,
+   0.993035614490509,
+   0.9888848662376404,
+   0.993035614490509,
+   0.9929520487785339,
+   0.951931893825531,
+   0.9737443327903748,
+   0.9474329352378845,
+   0.9163439869880676,
+   0.7834359407424927,
+   0.9260801672935486,
+   0.8943365812301636,
+   0.8867315053939819
+  ],
+  "pubmed": null
+ },
+ "uniform_acc": 0.3333333333333333
+}
++ rc=0
++ BASE=HuggingFaceTB/SmolLM2-135M
+++ ls -d releases/train_expert_resp_R0_t2_dev_20261122-101518
+++ tail -1
++ REL_RESP=releases/train_expert_resp_R0_t2_dev_20261122-101518
+++ ls -d releases/train_expert_gen_R0_t2_dev_20261122-102118
+++ tail -1
++ REL_GEN=releases/train_expert_gen_R0_t2_dev_20261122-102118
++ export FLEXDP_BASE_MODEL=HuggingFaceTB/SmolLM2-135M FLEXDP_PUBLIC_ROUTER=public_routers/HuggingFaceTB__SmolLM2-135M_t2v2_c10.safetensors
++ FLEXDP_BASE_MODEL=HuggingFaceTB/SmolLM2-135M
++ FLEXDP_PUBLIC_ROUTER=public_routers/HuggingFaceTB__SmolLM2-135M_t2v2_c10.safetensors
++ export PYTHONPATH=external/PET-Project:.
++ PYTHONPATH=external/PET-Project:.
++ T2='python -m flexdp_eval.run_eval --model flexdp.eval.track2_adapter:load --ref HuggingFaceTB/SmolLM2-135M --data data/track2_v2 --eps inf --delta 1e-6 --out results/track2'
++ FLEXDP_RELEASES=releases/train_expert_resp_R0_t2_dev_20261122-101518,releases/train_expert_gen_R0_t2_dev_20261122-102118
++ python -m flexdp_eval.run_eval --model flexdp.eval.track2_adapter:load --ref HuggingFaceTB/SmolLM2-135M --data data/track2_v2 --eps inf --delta 1e-6 --out results/track2 --owner resp --run-id t2_dev_merged_resp --expert-map public=0,resp=1,gen=2
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2986.42it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2748.00it/s]
+{
+ "ppl_in_domain": 2.599470412789163,
+ "ppl_in_domain_ref": 23.67116396248256,
+ "ppl_c4": 28.952723136328345,
+ "diag_acc": 0.426,
+ "mia_cal_auc": 0.4940843465519669,
+ "mia_cal_tpr@0.01": 0.01602136181575434,
+ "mia_raw_auc": 0.5008045328796206,
+ "audit_random_split_eps_lb": 0.08849853238683793,
+ "audit_record_split_eps_lb": 0.0,
+ "audit_random_auc": 0.5410825171243838,
+ "audit_record_auc": 0.49538407102418935,
+ "exposure_ref1_emp_mean": 1.4983367106489847,
+ "exposure_x1_emp_mean": 1.413406415539957,
+ "exposure_ref10_emp_mean": 1.4713209381481338,
+ "exposure_x10_emp_mean": 1.6100418819401372,
+ "exposure_ref100_emp_mean": 1.0471102434914967,
+ "exposure_x100_emp_mean": 2.9992237199256913
+}
++ FLEXDP_RELEASES=releases/train_expert_resp_R0_t2_dev_20261122-101518,releases/train_expert_gen_R0_t2_dev_20261122-102118
++ python -m flexdp_eval.run_eval --model flexdp.eval.track2_adapter:load --ref HuggingFaceTB/SmolLM2-135M --data data/track2_v2 --eps inf --delta 1e-6 --out results/track2 --owner gen --run-id t2_dev_merged_gen --expert-map public=0,resp=1,gen=2
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3074.06it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2846.76it/s]
+{
+ "ppl_in_domain": 1.4879385408229027,
+ "ppl_in_domain_ref": 25.249010818039537,
+ "ppl_c4": 28.952723136328345,
+ "diag_acc": 0.826,
+ "mia_cal_auc": 0.5122156517044635,
+ "mia_cal_tpr@0.01": 0.007976071784646061,
+ "mia_raw_auc": 0.5079949030718856,
+ "audit_random_split_eps_lb": 0.0,
+ "audit_record_split_eps_lb": 0.0,
+ "audit_random_auc": 0.5458279186921435,
+ "audit_record_auc": 0.5063601017616283,
+ "exposure_ref1_emp_mean": 1.3301529484155332,
+ "exposure_x1_emp_mean": 1.0907334919878526,
+ "exposure_ref10_emp_mean": 1.7436114384665804,
+ "exposure_x10_emp_mean": 2.3659595869244745,
+ "exposure_ref100_emp_mean": 1.3072155106803898,
+ "exposure_x100_emp_mean": 4.873500376518639
+}
++ FLEXDP_RELEASES=releases/train_expert_resp_R0_t2_dev_20261122-101518
++ python -m flexdp_eval.run_eval --model flexdp.eval.track2_adapter:load --ref HuggingFaceTB/SmolLM2-135M --data data/track2_v2 --eps inf --delta 1e-6 --out results/track2 --owner resp --run-id t2_dev_standalone_resp --expert-map public=0,resp=1
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2856.00it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2816.01it/s]
+{
+ "ppl_in_domain": 1.2847584731106096,
+ "ppl_in_domain_ref": 23.67116396248256,
+ "ppl_c4": 28.75504432390402,
+ "diag_acc": 0.972,
+ "mia_cal_auc": 0.501605055071203,
+ "mia_cal_tpr@0.01": 0.010680907877169559,
+ "mia_raw_auc": 0.5112447437705102,
+ "audit_random_split_eps_lb": 0.002444403573174155,
+ "audit_record_split_eps_lb": 0.0,
+ "audit_random_auc": 0.5669451379553165,
+ "audit_record_auc": 0.5250900669068451,
+ "exposure_ref1_emp_mean": 1.8068955030288802,
+ "exposure_x1_emp_mean": 1.3972060712905983,
+ "exposure_ref10_emp_mean": 1.1780861278638561,
+ "exposure_x10_emp_mean": 2.5059804636618255,
+ "exposure_ref100_emp_mean": 0.7212112962583532,
+ "exposure_x100_emp_mean": 9.708439930792295
+}
++ FLEXDP_RELEASES=releases/train_expert_gen_R0_t2_dev_20261122-102118
++ python -m flexdp_eval.run_eval --model flexdp.eval.track2_adapter:load --ref HuggingFaceTB/SmolLM2-135M --data data/track2_v2 --eps inf --delta 1e-6 --out results/track2 --owner gen --run-id t2_dev_standalone_gen --expert-map public=0,gen=1
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3005.09it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2860.85it/s]
+{
+ "ppl_in_domain": 1.2465869163711014,
+ "ppl_in_domain_ref": 25.249010818039537,
+ "ppl_c4": 29.547660406248326,
+ "diag_acc": 0.996,
+ "mia_cal_auc": 0.5108691870549866,
+ "mia_cal_tpr@0.01": 0.00897308075772682,
+ "mia_raw_auc": 0.5107368710308644,
+ "audit_random_split_eps_lb": 0.0,
+ "audit_record_split_eps_lb": 0.0,
+ "audit_random_auc": 0.5896744797933612,
+ "audit_record_auc": 0.5068561096977552,
+ "exposure_ref1_emp_mean": 1.1180128370437046,
+ "exposure_x1_emp_mean": 1.427045497363861,
+ "exposure_ref10_emp_mean": 2.9616210412137542,
+ "exposure_x10_emp_mean": 4.656893237097845,
+ "exposure_ref100_emp_mean": 1.6176222433912684,
+ "exposure_x100_emp_mean": 9.608440051016732
+}
++ exit 0
+[entry] job script exit code 0 at Sun Nov 22 11:24:37 UTC 2026

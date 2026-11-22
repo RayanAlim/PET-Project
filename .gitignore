@@ -12,3 +12,6 @@ results/runs/*/ckpt/
 .pytest_cache/
 .hf_cache/
 /external/
+
+# per-document score tables from Track 2 eval (large; kept locally and in S3)
+results/sm/**/track2/**/*.parquet
