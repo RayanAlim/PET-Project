@@ -16,7 +16,7 @@
 - [ ] Coordinated two-expert training with per-sequence-mean loss
 - [ ] `release()`, `merge()`, `load_merged()`, `load_standalone()`, public-router artifact
 - [ ] `quick_eval.py` (ppl, per-layer routing accuracy/distribution)
-- [ ] **Gate 1** on dev, then on 1B — report numbers to Kai
+- [ ] **Gate 1** on dev, then on 1B — report numbers to the user
 - [ ] LoRA vs full-FFN parity (should)
 
 **DP**
@@ -33,7 +33,7 @@
 - [ ] Seeds for key configs (should); mixed private/non-private merges (should)
 - [ ] RQ1 analysis: utility vs ε, merge gap, routing acc, router-row geometry, bias/init ablations under DP
 - [ ] Dense-LoRA + doc-subset training modes delivered to Tracks 2/3
-- [ ] 7B confirmation (stretch, needs Kai's OK)
+- [ ] 7B confirmation (stretch, needs the user's OK)
 
 ## Team task pool (summary)
 - **Shared:** models/domains, contracts, repo/infra, results table.

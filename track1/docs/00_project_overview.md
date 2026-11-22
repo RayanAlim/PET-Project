@@ -1,7 +1,7 @@
 # 00: Project Overview
 
 **Course:** CSC2229 Privacy-Enhancing Technologies, University of Toronto.
-**Team:** Kai Lo (Track 1, training pipeline), Rayan Awad Alim, and Sheza Munir (Tracks 2 and 3: data and attacks, privacy mechanisms and accounting).
+**Team:** the user (Track 1, training pipeline), Rayan Awad Alim, and Sheza Munir (Tracks 2 and 3: data and attacks, privacy mechanisms and accounting).
 **Working title:** *Private Contributions in Public Modular LLMs: Differential Privacy in Distributed MoE Training.*
 
 ## The setting

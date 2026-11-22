@@ -197,7 +197,7 @@ Account details, spend and approvals are kept out of this repo (see CLAUDE.md). 
   - 2026-11-22 `flexdp-t2-gate1-dev-1122`: 1× ml.g5.2xlarge (A10G), 72.6 billable min = 1.21 GPU-h. One job, no retries, 1.5 h cap.
 
 ## Track 2 integration review (2026-11-22)
-Source: https://github.com/RayanAlim/PET-Project @ ade7b57, cloned read-only to `external/PET-Project` (gitignored, push URL disabled). **Rule from Kai: no `git push` or any remote modification.** The review below was written from reading the code; the "Integration done" part that follows it is what was then built and run (with Kai's go-ahead).
+Source: https://github.com/RayanAlim/PET-Project @ ade7b57, cloned read-only to `external/PET-Project` (gitignored, push URL disabled). **Rule from the user: no `git push` or any remote modification.** The review below was written from reading the code; the "Integration done" part that follows it is what was then built and run (with the user's go-ahead).
 
 What the repo has: Track 2 only (all 11 commits by Rayan, 2026-11-09). `flexdp_data/` builds two owners from DDXPlus (`resp` 23,838 train docs, `gen` 27,339; all ≤254 OLMo-2 tokens), C4 + PubMed public docs, and canaries. `flexdp_eval/` has `score()`, MIAs, exposure, the one-run ε audit and a driver `run_eval`. **Nothing from Track 3** (no `budget.py`, no DP router init), so our interim RDP accountant and `dp_router_vectors_reference` are still the only implementations.
 
@@ -292,7 +292,7 @@ Why this differs from the stand-in runs, where the same recipe passed on perplex
 
 **Tooling fixes:** `scripts/sm/fetch.py` appended job rows positionally, which broke `results/results.csv` when the job's header had the new columns; it now merges by column name (file repaired: 86 rows, 26 columns, the 82 old rows unchanged). `scripts/show_eval.py` no longer crashes on domains with no expert (PubMed). `requirements-sm.txt` gained scikit-learn, scipy and pandas for Track 2's harness. `tests/test_track2.py` passes in the GPU container.
 
-**Open decisions for Kai (nothing further was launched):**
+**Open decisions for the user (nothing further was launched):**
 1. Which gating recipe to carry to 1B and DP on this data. The a-priori candidate from the stand-in ablations is the fixed bias −2 (chosen on surrogate data, so it does not break the no-tuning rule). It should fix public ppl; it will not fix resp-vs-gen confusion.
 2. Whether two owners from the same generator are a usable test of routing. Options: report the confusion as a finding, ask Rayan for a more distinct second owner, or add a merge-time calibration step (which would need an accounted mechanism if it touches owner data).
 3. Leakage headroom at ε=∞ (above), with Rayan.
