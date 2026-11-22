@@ -34,7 +34,7 @@ def base_meta(cfg, run_id, info=None):
                    "bias_init": G.get("bias_init", 0.0), "bias_max": G.get("bias_max", 0.0)},
         "router_init": {"method": ri.get("method", cfg.get("router_init", {}).get("method")),
                         "private": ri.get("private", False), "m": ri.get("m", 0), "clip": ri.get("clip"),
-                        "sigma": ri.get("sigma"), "eps": ri.get("eps"), "n_docs": ri.get("n_docs"),
+                        "sigma": ri.get("sigma"), "eps": ri.get("eps"), "n_docs": ri.get("n_docs"), "doc_split": ri.get("doc_split"),
                         "scale": ri.get("router_init_scale"), "public_router": ri.get("public_router"),
                         **{k: ri[k] for k in ("q_init", "eps_init_alone", "n_sampled", "frac_clipped", "accountant_history",
                                                  "public_router_sha256") if k in ri}},
@@ -48,7 +48,7 @@ def base_meta(cfg, run_id, info=None):
                   "epochs": info.get("epochs"), "lr": T.get("lr"), "router_lr": T.get("router_lr"),
                   "logical_batch": info.get("logical_batch"), "seed": T.get("seed", 0), "steps": info.get("steps")},
         "data": {"train_shard": cfg.get("data", {}).get("train"), "train_shard_hash": info.get("train_shard_hash"),
-                 "canary_manifest_hash": None, "doc_subset": cfg.get("data", {}).get("doc_subset"),
+                 "canary_manifest_hash": info.get("canary_manifest_hash"), "doc_subset": cfg.get("data", {}).get("doc_subset"),
                  "data_stats": info.get("data"), "standin": str(cfg.get("data", {}).get("train", "")).startswith("standin:")},
         "hyperparam_source": cfg.get("hyperparam_source", "dev defaults; non-private, stand-in data"),
         "git_commit": git_commit(), "gpu_hours": info.get("gpu_hours", 0.0), "hardware": hardware(),
@@ -107,7 +107,7 @@ def run_train_expert(cfg):
 
 def run_eval(cfg, releases, standalone_ref=None, tag="eval", group=None):
     """Evaluate base, each standalone release and the merged model on public/owner heldout sets."""
-    from flexdp.data.loaders import load_docs
+    from flexdp.data.loaders import eval_sample_seed, load_docs
     from flexdp.eval.quick_eval import eval_model
     from flexdp.merge.load import load_base, load_merged, read_meta
     from flexdp.train.trainer import device_and_dtype, public_router_path, tokenizer_for
@@ -115,7 +115,7 @@ def run_eval(cfg, releases, standalone_ref=None, tag="eval", group=None):
     tok, pad = tokenizer_for(cfg["base_model"])
     E = cfg.get("eval", {})
     n = E.get("n_docs", 500)
-    domains = {d: load_docs(spec, "heldout", tok, cfg["data"]["seq_len"], max_docs=n)
+    domains = {d: load_docs(spec, "heldout", tok, cfg["data"]["seq_len"], max_docs=n, sample_seed=eval_sample_seed(spec))
                for d, spec in E.get("domains", {"public": cfg["data"]["public"]}).items()}
     pub = public_router_path(cfg["base_model"], cfg.get("router_init", {}))
     run_id = cfg.get("run_id") or new_run_id({"kind": tag, "tag": cfg.get("tag")})
@@ -159,10 +159,11 @@ def run_eval(cfg, releases, standalone_ref=None, tag="eval", group=None):
         r = {"run_id": run_id, "date": time.strftime("%Y-%m-%d"), "track": 1, "recipe": metas[0].get("recipe", "R0") if metas else "",
              "owner": owner, "model_kind": kind, "merged_with": merged_with, "base_model": cfg["base_model"],
              "eps": metas[0]["dp"]["eps"] if metas and metas[0]["dp"]["enabled"] else "inf", "seed": cfg.get("train", {}).get("seed", 0),
-             "gpu_hours": round(wall / 3600 * n_gpus(), 4), "notes": f"{tag}; standin data"}
-        for d in ("public", "math", "code"):
-            if d in res:
-                r[f"ppl_{d}"] = round(res[d]["ppl"], 4)
+             "gpu_hours": round(wall / 3600 * n_gpus(), 4),
+             "notes": f"{tag}; " + ("standin data" if str(cfg["data"].get("train", "")).startswith("standin:")
+                                    else str(cfg["data"].get("release", "track2 data")))}
+        for d in res:  # columns that are not in RESULTS_COLS are dropped by append_result
+            r[f"ppl_{d}"] = round(res[d]["ppl"], 4)
         accs = [res[d]["routing_acc_mean"] for d in res if "routing_acc_mean" in res[d]]
         if accs:
             r["routing_acc_mean"] = round(float(np.mean(accs)), 4)
@@ -219,7 +220,8 @@ def run_gate1(cfg):
         rel, _ = run_train_expert(c)
         releases.append(rel)
     c = copy.deepcopy(cfg)
-    c["eval"]["domains"] = {"public": cfg["data"]["public"], **cfg["owner_shards"]}
+    c["eval"]["domains"] = {"public": cfg["data"]["public"], **{o: cfg["owner_shards"][o] for o in cfg["owners"]},
+                            **cfg.get("eval", {}).get("extra_domains", {})}
     c["run_id"] = None
     return run_eval(c, releases, tag="gate1_eval", group=group)
 

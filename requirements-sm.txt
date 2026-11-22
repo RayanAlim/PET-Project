@@ -6,3 +6,6 @@ wandb
 pyyaml
 pyarrow
 pytest
+scikit-learn
+scipy
+pandas

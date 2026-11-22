@@ -1,14 +1,19 @@
-"""Pluggable dataset-shard loader against docs/04 §2.
+"""Pluggable dataset-shard loader against docs/04 §2, plus Track 2's JSONL release.
 
 A shard = Parquet/Arrow with one record per document:
   doc_id (str), owner (str), split (train|heldout|mia_pool), input_ids (list[int]) OR text (str), source (str)
 If `input_ids` is present (Track 2's pre-tokenized format) it is used as-is (truncated to seq_len if needed);
 otherwise `text` is tokenized with the base model's tokenizer and cached under data/tok/.
 
+Track 2 release (flexdp_data in RayanAlim/PET-Project): spec `jsonl:<dir>` reads `<dir>/<split>.jsonl`
+(fields doc_id, text, source, ...). A split can be remapped and sliced: `jsonl:<dir>?train=c4[1000:],heldout=c4[:1000]`.
+These docs are encoded exactly like Track 2's score(): [BOS] + ids (BOS falls back to EOS), plus a closing EOS,
+so attacks score the same sequences the expert was trained on.
+
 Privacy invariant: ONE DOCUMENT = ONE SEQUENCE. No packing. Long docs are truncated (or dropped).
 Canaries (doc_id prefix 'canary_') are never filtered.
 """
-import hashlib, os
+import hashlib, json, os, random, re
 from dataclasses import dataclass
 from typing import List, Optional, Sequence
 import pyarrow as pa, pyarrow.parquet as pq
@@ -27,11 +32,46 @@ def file_sha256(path):
     return h.hexdigest()
 
 
-def resolve_shard(spec: str) -> str:
-    """'standin:math' -> data/standin/math.parquet; otherwise a path."""
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+
+
+def jsonl_source(spec: str, split: str):
+    """'jsonl:<dir>[?split=name[a:b],...]' -> (path of the file backing `split`, slice)."""
+    d, _, q = spec[len("jsonl:"):].partition("?")
+    remap = dict(kv.split("=", 1) for kv in q.split(",")) if q else {}
+    m = re.fullmatch(r"([^\[\]]+)(?:\[(-?\d*):(-?\d*)\])?", remap.get(split, split))
+    if not m:
+        raise ValueError(f"bad split spec {remap.get(split)!r} in {spec!r}")
+    name, a, b = m.groups()
+    sl = slice(int(a) if a else None, int(b) if b else None)
+    d = d if os.path.isabs(d) else os.path.join(ROOT, d)
+    return os.path.join(d, name + ".jsonl"), sl
+
+
+def read_jsonl_rows(spec: str, split: str):
+    path, sl = jsonl_source(spec, split)
+    with open(path) as f:
+        return [json.loads(line) for line in f][sl]
+
+
+def resolve_shard(spec: str, split: str = "train") -> str:
+    """'standin:math' -> data/standin/math.parquet; 'jsonl:<dir>' -> the file backing `split`; otherwise a path."""
     if spec.startswith("standin:"):
         return os.path.abspath(os.path.join(STANDIN_DIR, spec.split(":", 1)[1] + ".parquet"))
+    if spec.startswith("jsonl:"):
+        return jsonl_source(spec, split)[0]
     return spec
+
+
+def encode_like_track2(tokenizer, texts):
+    """[BOS] + ids + [EOS]; the first n+1 tokens are identical to flexdp_eval.score._encode."""
+    eos = tokenizer.eos_token_id
+    bos = tokenizer.bos_token_id if tokenizer.bos_token_id is not None else eos
+    out = []
+    for i in range(0, len(texts), 512):
+        enc = tokenizer(texts[i:i + 512], add_special_tokens=False, truncation=False)["input_ids"]
+        out.extend([bos] + e + ([eos] if eos is not None else []) for e in enc)
+    return out
 
 
 class DocDataset(Dataset):
@@ -50,11 +90,23 @@ class DocDataset(Dataset):
 
 def load_docs(spec: str, split: str, tokenizer, seq_len: int, doc_subset: Optional[Sequence[str]] = None,
               long_doc_policy: str = "truncate", max_docs: Optional[int] = None, min_tokens: int = 2,
-              tokenizer_slug: Optional[str] = None) -> DocDataset:
-    path = resolve_shard(spec)
-    cols = pq.read_schema(path).names
-    tbl = pq.read_table(path, filters=[("split", "==", split)])
-    if "input_ids" in cols:
+              tokenizer_slug: Optional[str] = None, sample_seed: Optional[int] = None) -> DocDataset:
+    """`max_docs` keeps the first docs in file order, or a seeded random sample if `sample_seed` is set
+    (Track 2's heldout files are ordered by pathology, so the first n are not representative)."""
+    path = resolve_shard(spec, split)
+    canary = set()
+    if spec.startswith("jsonl:"):
+        rows = read_jsonl_rows(spec, split)
+        doc_ids = [r["doc_id"] for r in rows]
+        canary = {r["doc_id"] for r in rows if str(r.get("source", "")).startswith("canary")}
+        ids = encode_like_track2(tokenizer, [r["text"] for r in rows])
+        tbl = None
+    else:
+        cols = pq.read_schema(path).names
+        tbl = pq.read_table(path, filters=[("split", "==", split)])
+    if tbl is None:
+        pass
+    elif "input_ids" in cols:
         ids = tbl.column("input_ids").to_pylist()
     else:
         slug = tokenizer_slug or tokenizer.name_or_path.replace("/", "__")
@@ -70,14 +122,18 @@ def load_docs(spec: str, split: str, tokenizer, seq_len: int, doc_subset: Option
                 ids.extend([e + [eos] if eos is not None else e for e in enc])  # doc boundary token
             os.makedirs(os.path.dirname(cache), exist_ok=True)
             pq.write_table(pa.table({"doc_id": tbl.column("doc_id"), "input_ids": ids}), cache)
-    doc_ids = tbl.column("doc_id").to_pylist()
+    if tbl is not None:
+        doc_ids = tbl.column("doc_id").to_pylist()
     keep_ids, keep_docs, n_trunc, n_drop = [], [], 0, 0
     subset = set(doc_subset) if doc_subset is not None else None
-    for d, x in zip(doc_ids, ids):
+    order = list(range(len(doc_ids)))
+    if sample_seed is not None:
+        random.Random(sample_seed).shuffle(order)
+    for d, x in ((doc_ids[i], ids[i]) for i in order):
         if subset is not None and d not in subset:
             continue
         if len(x) > seq_len:
-            if long_doc_policy == "drop" and not d.startswith("canary_"):
+            if long_doc_policy == "drop" and not (d.startswith("canary_") or d in canary):
                 n_drop += 1
                 continue
             x = x[:seq_len]
@@ -89,10 +145,16 @@ def load_docs(spec: str, split: str, tokenizer, seq_len: int, doc_subset: Option
         if max_docs and len(keep_ids) >= max_docs:
             break
     meta = {"shard": path, "split": split, "n_docs": len(keep_ids), "n_truncated": n_trunc, "n_dropped": n_drop,
-            "seq_len": seq_len, "long_doc_policy": long_doc_policy}
+            "seq_len": seq_len, "long_doc_policy": long_doc_policy, "n_canary_docs": sum(d in canary for d in keep_docs)}
     ds = DocDataset(keep_ids, keep_docs, meta)
     meta["n_tokens"] = ds.n_tokens()
     return ds
+
+
+def eval_sample_seed(spec: str) -> Optional[int]:
+    """Seed for subsampling eval docs: random for Track 2 JSONL (ordered files), first-n for the stand-ins
+    (kept so earlier stand-in results stay comparable)."""
+    return 0 if spec.startswith("jsonl:") else None
 
 
 def make_collate(pad_id: int):

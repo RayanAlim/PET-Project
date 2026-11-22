@@ -9,7 +9,7 @@ from torch.utils.data import DataLoader, Subset
 from safetensors import safe_open
 from transformers import AutoTokenizer
 
-from flexdp.data.loaders import batches, file_sha256, load_docs, make_collate, resolve_shard
+from flexdp.data.loaders import batches, eval_sample_seed, file_sha256, load_docs, make_collate, read_jsonl_rows, resolve_shard
 from flexdp.eval.quick_eval import eval_model
 from flexdp.merge.load import load_base
 from flexdp.merge.release import load_public_router, model_slug, release_expert, save_public_router
@@ -90,14 +90,22 @@ def build_two_expert_model(cfg, dev, dtype, tok, pad, train_ds):
     info = {"public_router": pub_path, "router_init_scale": scale, "public_router_sha256": file_sha256(pub_path)}
     if ri.get("method", "public_hidden_mean") == "public_hidden_mean":
         # S_i: n_docs owner TRAIN docs (non-private in R0-R2; Track 3's dp_router_vectors replaces this in R3)
-        rng = random.Random(ri.get("seed", 0))
-        idx = rng.sample(range(len(train_ds)), min(ri.get("n_docs", 1000), len(train_ds)))
+        if ri.get("doc_split"):
+            # Track 2 ships the router-init member subset as its own file; use exactly those docs.
+            want = {r["doc_id"] for r in read_jsonl_rows(cfg["data"]["train"], ri["doc_split"])}
+            idx = [i for i, d in enumerate(train_ds.doc_ids) if d in want]
+            if not idx:
+                raise ValueError(f"no docs of split {ri['doc_split']!r} are in the training set")
+        else:
+            rng = random.Random(ri.get("seed", 0))
+            idx = rng.sample(range(len(train_ds)), min(ri.get("n_docs", 1000), len(train_ds)))
         sub = [train_ds[i] for i in idx]
         col = make_collate(pad)
         bs = cfg["train"].get("eval_batch_size", 8)
         mu = compute_router_vectors(model, (col(sub[i:i + bs]) for i in range(0, len(sub), bs)))
         set_router_rows(model, r_pub, {1: mu}, scales)
-        info.update({"method": "public_hidden_mean", "private": False, "n_docs": len(sub)})
+        info.update({"method": "public_hidden_mean", "private": False, "n_docs": len(sub),
+                     "doc_split": ri.get("doc_split")})
     elif ri["method"] == "dp_ref":
         # R3 reference: Poisson-subsampled, centred (on public mu_pub), jointly-clipped Gaussian mean.
         from flexdp.model.router_init import dp_router_vectors_reference, per_doc_stacked
@@ -177,13 +185,16 @@ def train_expert(cfg, tracker, rdir):
     train_ds = load_docs(D["train"], "train", tok, D["seq_len"], doc_subset=D.get("doc_subset"),
                          long_doc_policy=D.get("long_doc_policy", "truncate"), max_docs=D.get("max_train_docs"))
     info = {"data": train_ds.meta, "train_shard_hash": file_sha256(resolve_shard(D["train"]))}
+    if D.get("canary_manifest"):
+        cm = D["canary_manifest"] if os.path.isabs(D["canary_manifest"]) else os.path.join(ROOT, D["canary_manifest"])
+        info["canary_manifest_hash"] = file_sha256(cm)
     mode = cfg.get("mode", "moe")
     if mode == "moe":
         model, ri_info = build_two_expert_model(cfg, dev, dtype, tok, pad, train_ds)
         info["router_init"] = ri_info
         set_trainable(model, 1, train_router=cfg.get("train_router", True), train_lora=True)
-        heldout = load_docs(D["train"], "heldout", tok, D["seq_len"], max_docs=64)
-        pub_heldout = load_docs(D["public"], "heldout", tok, D["seq_len"], max_docs=64)
+        heldout = load_docs(D["train"], "heldout", tok, D["seq_len"], max_docs=64, sample_seed=eval_sample_seed(D["train"]))
+        pub_heldout = load_docs(D["public"], "heldout", tok, D["seq_len"], max_docs=64, sample_seed=eval_sample_seed(D["public"]))
         info["init_gap_owner"] = router_gap_stats(model, heldout, pad, dev)
         info["init_gap_public"] = router_gap_stats(model, pub_heldout, pad, dev)
         tracker.log({"init_gap_owner_mean": float(np.mean(info["init_gap_owner"])),

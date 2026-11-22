@@ -179,6 +179,9 @@ Source: github.com/allenai/FlexOlmo @ main (pushed 2026-04-20). The HF model is 
 0. **The public router must be built ONCE and distributed as a fixed artifact, never rebuilt per job.** Rebuilding it from the same docs and seed on different GPUs (A10G vs L4, bf16) gave relative differences of ~1e-4. That is harmless for utility, but it breaks bit-exact merge consistency, and owners must train against the identical r_pub. So far every merge paired releases with the router from their own job; the post-suspension reruns ship the original file explicitly. Proposal: add `public_router_sha256` to `meta.json`, and have `load_merged` assert that it matches.
 1. `public_routers/<slug>.safetensors`: add `layers.{l}.input_sqnorm` [1] (E_public‖x_ℓ‖², the public router-scale constant) and safetensors metadata `router_init_scale`. This is additive, and readers that ignore it are unaffected.
 2. `meta.json`: add `gating.renorm`, `gating.bias_max`, `lora.full_ffn`, `mode` (moe|dense) and `data.standin`. All additive.
+3. **Track 2 release format (2026-11-22).** Accept Track 2's JSONL release as the dataset contract in place of §2/§3 (Parquet, `canary_` prefix, JSON manifest). Sequence format `[BOS] + ids + [EOS]`, 256 tokens.
+4. **`score()` contract (2026-11-22).** Accept Track 2's version in place of §4: `model.last_routing_probs` (list of `[B,T,E]`), loader `module:function(device)`. We provide `flexdp.eval.track2_adapter`.
+5. **Results table (2026-11-22).** Owner-specific columns appended for resp/gen/pubmed; Track 2 keeps its own table, joined on `run_id`.
 
 ## AWS / infra log
 - 2026-11-08 22:20 UTC: requested EC2 quota "Running On-Demand G and VT instances" 0 → 8 vCPU in us-east-1 (request id 7fe09b6b20fc4d868f20f587c0137ef8plVoP06r). The status went PENDING → CASE_OPENED (manual review). It is free.
@@ -206,3 +209,38 @@ Source: github.com/allenai/FlexOlmo @ main (pushed 2026-04-20). The HF model is 
 
 ## Compute log
 - Cumulative Track 1 GPU-hours: ≈12 (SageMaker billable time, all instance types). SageMaker spend ≈ $30.70 ($25.67 Nov 8–9 + ≈$5.03 reruns Nov 10).
+
+## Track 2 integration review (2026-11-22)
+Source: https://github.com/RayanAlim/PET-Project @ ade7b57, cloned read-only to `external/PET-Project` (gitignored, push URL disabled). **Rule from Kai: no `git push` or any remote modification.** The review below was written from reading the code; the "Integration done" part that follows it is what was then built and run (with Kai's go-ahead).
+
+What the repo has: Track 2 only (all 11 commits by Rayan, 2026-11-09). `flexdp_data/` builds two owners from DDXPlus (`resp` 23,838 train docs, `gen` 27,339; all ≤254 OLMo-2 tokens), C4 + PubMed public docs, and canaries. `flexdp_eval/` has `score()`, MIAs, exposure, the one-run ε audit and a driver `run_eval`. **Nothing from Track 3** (no `budget.py`, no DP router init), so our interim RDP accountant and `dp_router_vectors_reference` are still the only implementations.
+
+Where it differs from `docs/04` (all fixable on our side, no change to their repo needed):
+1. **Data format.** JSONL with `text`, one file per split (`<owner>/{train,heldout,diag_eval,router_init}.jsonl`, `public/{c4,pubmed}.jsonl`). `docs/04` §2 said Parquet with a `split` column. Our `load_docs` reads Parquet only. → add a JSONL source.
+2. **Sequence format (verified mismatch).** Their `score()` scores `[BOS] + ids` (BOS falls back to EOS). Our loader trains on `ids + [EOS]` with no BOS: checked for both OLMo-2-0425-1B and SmolLM2-135M, `add_special_tokens=True` adds nothing. Training and attack scoring would see different sequences. → the JSONL loader should encode exactly like their `_encode`, plus EOS (their length limit of 254 already reserves BOS + EOS).
+3. **Router hook.** They read `model.last_routing_probs`: a list with one `[B,T,E]` softmax tensor per layer. We expose `capture_router_logits()` → logits `[L,B,T,E]`. → thin wrapper module. With our default gating (all experts, no renorm) softmax(logits) is the actual gate weight.
+4. **Loader.** `run_eval --model module:function` calls `function(device=...)` and nothing else. → an adapter function that reads base model, public router and release dirs from env vars.
+5. **Canaries.** `doc_id` is `<owner>-can-NNNN-rNNN` (not prefix `canary_`), the manifest is JSONL with `type`/`n_repeats`. Our loader only uses the prefix to exempt canaries from `long_doc_policy=drop`; nothing is over length, so no effect. Each repeat is its own document = its own DP unit, as they document.
+6. **Results table.** Their `run_eval` appends to `<out>/results.csv` with its own columns. Ours writes `results/results.csv` with `RESULTS_COLS` (which hardcode `ppl_math`/`ppl_code`). → keep theirs in a separate dir, join on `run_id`; make our columns owner-generic.
+7. **δ.** Their audit defaults to δ=1e-5. Ours is min(1e-6, 1/(10N)) = 1e-6 at these N. → pass `--delta` from our `meta.json`.
+8. **Router init docs.** They ship `router_init.jsonl` (1,000 members per owner). We currently sample 1,000 train docs ourselves. → use theirs via `doc_subset`, so the router-vector attack knows the member set.
+9. **Public router.** `run_eval` uses the first 1,000 C4 docs for `ppl_c4` and public routing. → build `r_pub` from C4 docs after the first 1,000.
+
+To raise with Rayan: (a) no reference `MANIFEST.json` hashes are committed, so "compare hashes" has nothing to compare against; (b) pins (numpy 2.0.2, scipy 1.13.1) imply Python 3.9, ours is 3.12 with newer numpy/pandas, so build the data in a pinned env; (c) agree on BOS + ids + EOS; (d) the router-vector attack needs our embedder, which is `per_doc_stacked` (per-layer mean hidden state at the MLP input).
+
+### Integration done (2026-11-22, CPU only, $0)
+- **Data built here** in an env with their pins (numpy 2.0.2, pandas 2.3.3, pyarrow 21.0.0, tokenizers 0.22.2; Python 3.12). Counts match their README exactly. Copied to `data/track2_v2` (gitignored; `scripts/sm/submit.py` now ships it with GPU jobs). Output hashes (from `MANIFEST.json`), for Rayan to compare:
+  - `resp/train.jsonl` d64ddf5d41e385af…558f906, `gen/train.jsonl` a717f9581905c91b…511d250c1, `canary_manifest.jsonl` bdb38f72097c5ae7…f70cdbcd
+  - `resp/heldout` e0dba1de…, `gen/heldout` 86813e72…, `resp/router_init` 9eaa8f7a…, `gen/router_init` 91236874…, `public/c4` dd6bd5b9…, `public/pubmed` e2aca04e…, `resp/diag_eval` bb7cddea…, `gen/diag_eval` fdfdea07…
+- **Loader** (`flexdp/data/loaders.py`): new source `jsonl:<dir>[?split=file[a:b],...]`. Encodes `[BOS] + ids + [EOS]`; the first n+1 tokens are identical to their `score()._encode` (tested against their function). Canary docs are recognised by `source` and never dropped. Full-size check: resp 23,838 docs / 2.50M tokens, gen 27,339 / 3.68M under the OLMo-2 tokenizer, nothing truncated (SmolLM2: 4 resp docs truncated at 256).
+- **Held-out files are ordered by pathology** (first 500 resp docs cover 4 of 23 conditions). Our quick eval took the first n docs; for JSONL sources it now takes a seeded random sample (`eval_sample_seed`). Stand-in behaviour is unchanged.
+- **Router init** uses their `router_init.jsonl` members when `router_init.doc_split` is set (all 1,000 found for both owners). `meta.json` now records `data.canary_manifest_hash` and `router_init.doc_split`.
+- **Adapter** (`flexdp/eval/track2_adapter.py`): `Track2Model` sets `last_routing_probs` to the gate weights; `load(device=...)` reads `FLEXDP_BASE_MODEL`, `FLEXDP_PUBLIC_ROUTER`, `FLEXDP_RELEASES`.
+- **Results table**: `RESULTS_COLS` gained `ppl_resp, ppl_gen, ppl_pubmed, merge_gap_resp, merge_gap_gen` (appended; the existing file is rewritten under the new header on the next append). `FLEXDP_RESULTS_CSV` overrides the path. Track 2's `run_eval` should write to its own `--out` dir.
+- **Configs**: `t2_dev`, `t2_1b`, `t2_dp_dev`, `t2_dp_1b`, `t2_smoke_cpu`. Hyperparameters are carried over from the stand-in runs (surrogate domain), not tuned on resp/gen. Only the smoke config has been run.
+- **Smoke test** (SmolLM2-135M, 64 docs, 6 steps per owner, CPU): our `gate1` ran end to end on resp/gen, then their `run_eval` ran end to end on the merged 3-expert model through the adapter (utility, diagnosis accuracy, MIAs, routing metrics over 30 layers, audit, exposure). The numbers mean nothing at this size; the point is that every stage executes. Smoke artifacts were deleted.
+- **Bug in their code**: `run_eval` crashes in the audit section for any model, because `attacks.mia_metrics(..., n_boot=0)` indexes an empty bootstrap array. Fixed in the local clone only; the one-line fix is in `patches/track2_mia_nboot0.patch` for Rayan.
+- **Tests**: ours 35 passed, 1 skipped, 1 xfailed (7 new in `tests/test_track2.py`); theirs 11 passed under our env (torch 2.15, transformers 5.22, numpy 2.5), so their harness does not need its own pinned env to run.
+- `diag_acc` costs 49 forward passes per doc and exposure 1,001 per secret, so their full `run_eval` needs a GPU: the reduced smoke took 13 min on this box.
+
+Not yet checked: whether adding BOS changes router init (position-0 hidden-state norm can be an outlier and enters both the mean and the `input_sqnorm` scale).

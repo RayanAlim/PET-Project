@@ -1,0 +1,7 @@
+# DP-SGD (R2) on Track 2's release, dev model. NOT RUN YET. Same a-priori hyperparameters as dp_dev.yaml.
+_base: t2_dev.yaml
+tag: t2_dev_dp
+recipe: R2
+dp: {enabled: true, target_eps: 8.0, delta: null, max_grad_norm: 1.0, logical_batch: 256, physical_batch: 32}
+train: {epochs: 2, lr: 1.0e-3, router_lr: 1.0e-3, log_every: 5, warmup_frac: 0.05}
+hyperparam_source: "a priori (Li et al. 2022 defaults), same as the stand-in DP runs; not tuned on resp/gen"

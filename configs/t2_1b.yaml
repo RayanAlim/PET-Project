@@ -1,0 +1,16 @@
+# Gate 1 on Track 2's release at 1B. NOT RUN YET. Docs are <=256 tokens, so no gradient checkpointing is needed.
+_base: gate1_1b.yaml
+tag: t2_1b
+data:
+  release: track2_v2
+  public: "jsonl:data/track2_v2/public?train=c4[1000:],heldout=c4[:1000]"
+  train: "jsonl:data/track2_v2/resp"
+  canary_manifest: data/track2_v2/canary_manifest.jsonl
+  seq_len: 256
+  max_train_docs: null
+owners: [resp, gen]
+owner_shards: {resp: "jsonl:data/track2_v2/resp", gen: "jsonl:data/track2_v2/gen"}
+router_init: {scale: 10.0, doc_split: router_init, public_router: public_routers/allenai__OLMo-2-0425-1B_t2v2_c10.safetensors}
+train: {epochs: 1, batch_size: 32, grad_accum: 1, grad_checkpointing: false, eval_batch_size: 32}
+eval: {n_docs: 500, batch_size: 32, extra_domains: {pubmed: "jsonl:data/track2_v2/public?heldout=pubmed[:1000]"}}
+hyperparam_source: "carried over from the math/code stand-in runs (surrogate domain); not tuned on resp/gen"

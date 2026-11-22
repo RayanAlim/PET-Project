@@ -35,7 +35,7 @@ def code_tar(include=()):
 
 def data_tar_path():
     out = os.path.join(ROOT, "data", "sm_data.tar")
-    srcs = ["data/standin", "data/tok"]
+    srcs = [s for s in ["data/standin", "data/tok", "data/track2_v2"] if os.path.isdir(os.path.join(ROOT, s))]
     newest = max(os.path.getmtime(os.path.join(dp, f)) for s in srcs for dp, _, fs in os.walk(os.path.join(ROOT, s)) for f in fs)
     if not os.path.exists(out) or os.path.getmtime(out) < newest:
         subprocess.check_call(["tar", "-cf", out, "-C", ROOT] + srcs)
@@ -58,7 +58,7 @@ def preflight(blob, job):
             t.extractall(d)
         assert os.path.exists(os.path.join(d, "scripts/sm/jobs", job)), f"missing job script {job}"
         mods = ["flexdp.launch", "flexdp.train.trainer", "flexdp.train.dp", "flexdp.data.loaders", "flexdp.eval.quick_eval",
-                "flexdp.merge.load", "flexdp.model.router_init"]
+                "flexdp.merge.load", "flexdp.model.router_init", "flexdp.eval.track2_adapter"]
         code = "import importlib,sys; sys.path.insert(0,'.'); [importlib.import_module(m) for m in %r]; print('preflight ok')" % mods
         subprocess.check_call([sys.executable, "-c", code], cwd=d)
 

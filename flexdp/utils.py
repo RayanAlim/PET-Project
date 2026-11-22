@@ -3,10 +3,12 @@ import copy, csv, datetime, json, os, platform, subprocess, time
 import yaml
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-RESULTS_CSV = os.path.join(ROOT, "results", "results.csv")
+RESULTS_CSV = os.environ.get("FLEXDP_RESULTS_CSV") or os.path.join(ROOT, "results", "results.csv")
 RESULTS_COLS = ["run_id", "date", "track", "recipe", "owner", "model_kind", "merged_with", "base_model", "eps",
                 "delta", "eps_total_per_owner", "seed", "tokens", "gpu_hours", "ppl_public", "ppl_math", "ppl_code",
-                "routing_acc_mean", "merge_gap_math", "merge_gap_code", "notes"]
+                "routing_acc_mean", "merge_gap_math", "merge_gap_code", "notes",
+                # added 2026-11-22 for Track 2's owners (resp/gen) and its PubMed hard negative
+                "ppl_resp", "ppl_gen", "ppl_pubmed", "merge_gap_resp", "merge_gap_gen"]
 
 
 def deep_update(d, u):
@@ -86,6 +88,15 @@ def write_json(path, obj):
 def append_result(row: dict):
     os.makedirs(os.path.dirname(RESULTS_CSV), exist_ok=True)
     new = not os.path.exists(RESULTS_CSV)
+    if not new:  # columns were appended since this file was started: rewrite it once under the new header
+        with open(RESULTS_CSV, newline="") as f:
+            rd = csv.DictReader(f)
+            old, header = list(rd), rd.fieldnames
+        if header != RESULTS_COLS:
+            with open(RESULTS_CSV, "w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=RESULTS_COLS, extrasaction="ignore")
+                w.writeheader()
+                w.writerows({k: r.get(k, "") for k in RESULTS_COLS} for r in old)
     with open(RESULTS_CSV, "a", newline="") as f:
         w = csv.DictWriter(f, fieldnames=RESULTS_COLS, extrasaction="ignore")
         if new:

@@ -11,3 +11,4 @@ results/runs/*/ckpt/
 *.safetensors
 .pytest_cache/
 .hf_cache/
+/external/
