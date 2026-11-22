@@ -266,6 +266,10 @@ def run_router_tune(cfg):
     # each owner tunes on exactly the documents its expert was trained on (canaries included)
     owner_ds = {o: load_docs(cfg["owner_shards"][o], "train", tok, D["seq_len"], long_doc_policy=D.get("long_doc_policy", "truncate"),
                              max_docs=D.get("max_train_docs")) for o in owners}
+    if RT.get("doc_hash_mod"):  # tune on a split picked by a hash of the record id (disjoint from training in DP recipes)
+        from flexdp.data.loaders import hash_subset
+        owner_ds = {o: hash_subset(ds, int(RT["doc_hash_mod"]), int(RT.get("doc_hash_keep", 0)), RT.get("doc_id_contains", "-m-"))
+                    for o, ds in owner_ds.items()}
     public_ds = load_docs(D["public"], "train", tok, D["seq_len"], max_docs=int(RT.get("n_public_docs", 4000)), sample_seed=int(RT.get("seed", 0)))
     prior = {}
     for o, m in zip(owners, metas):  # what the owner already spent on its expert, if that was an accounted mechanism
@@ -273,7 +277,7 @@ def run_router_tune(cfg):
             prior[o] = [tuple(h) for h in (m.get("router_init") or {}).get("accountant_history", [])] + \
                        [(m["dp"]["noise_multiplier"], m["dp"]["sample_rate"], m["dp"]["steps"])]
     info = tune_routers(model, owner_ds, public_ds, pad, RT, dev=dev, amp=amp, prior_history=prior, tracker=tracker)
-    info.update({"run_id": run_id, "source_releases": [os.path.basename(r.rstrip("/")) for r in releases],
+    info.update({"run_id": run_id, "tuning_split": ({"rule": "sha256(doc_id) % mod == keep", "mod": RT.get("doc_hash_mod"), "keep": RT.get("doc_hash_keep", 0), "id_contains": RT.get("doc_id_contains", "-m-")} if RT.get("doc_hash_mod") else "full training set"), "source_releases": [os.path.basename(r.rstrip("/")) for r in releases],
                  "train_shard_hash": {o: file_sha256(resolve_shard(cfg["owner_shards"][o])) for o in owners},
                  "public_data": D["public"], "public_router_sha256": file_sha256(pub_path),
                  "hyperparam_source": RT.get("hyperparam_source", cfg.get("hyperparam_source")), "git_commit": git_commit()})

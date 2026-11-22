@@ -124,3 +124,16 @@ def test_non_private_mode_is_labelled(merged):
                         {"steps": 2, "logical_batch": 6, "physical_batch": 3, "public_batch": 2}, log=lambda *_: None)
     assert info["private"] is False
     assert all(d["eps_router_tuning"] == float("inf") and d["noise_multiplier"] is None for d in info["per_owner"].values())
+
+
+def test_hash_split_is_deterministic_and_keeps_canaries_out():
+    from flexdp.data.loaders import hash_subset, in_hash_split
+    ids = [f"resp-m-{i:06d}" for i in range(4000)] + [f"resp-can-{i:04d}-r000" for i in range(200)]
+    ds = DocDataset([[1, 2, 3]] * len(ids), ids, {})
+    a, b = hash_subset(ds, 11, 0, "-m-"), hash_subset(ds, 11, 0, "-m-")
+    assert a.doc_ids == b.doc_ids and 250 < len(a) < 480                      # about 1/11 of the ordinary notes
+    assert all("-m-" in d for d in a.doc_ids)
+    rest = hash_subset(ds, 11, 0, "-m-", invert=True)
+    assert len(rest) + len(a) == len(ds) and not set(rest.doc_ids) & set(a.doc_ids)
+    assert sum("-can-" in d for d in rest.doc_ids) == 200                     # every canary stays in the training part
+    assert in_hash_split("resp-m-000001", 11, 0) == in_hash_split("resp-m-000001", 11, 0)

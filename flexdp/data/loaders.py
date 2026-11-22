@@ -178,3 +178,17 @@ def batches(ds: DocDataset, batch_size: int, pad_id: int, sort_by_len=True):
     col = make_collate(pad_id)
     for i in range(0, len(order), batch_size):
         yield col([ds[j] for j in order[i:i + batch_size]])
+
+
+def in_hash_split(doc_id: str, mod: int, keep: int = 0, id_contains: Optional[str] = None) -> bool:
+    """Data-independent split rule: a record belongs to the split iff sha256(doc_id) % mod == keep (and, optionally,
+    its id contains `id_contains`, e.g. "-m-" for Track 2's ordinary notes so that canaries stay in training).
+    It depends only on the record's own id, so splits defined this way are disjoint by construction."""
+    if id_contains is not None and id_contains not in doc_id:
+        return False
+    return int(hashlib.sha256(doc_id.encode()).hexdigest(), 16) % mod == keep
+
+
+def hash_subset(ds: "DocDataset", mod: int, keep: int = 0, id_contains: Optional[str] = None, invert: bool = False) -> "DocDataset":
+    idx = [i for i, d in enumerate(ds.doc_ids) if in_hash_split(d, mod, keep, id_contains) != invert]
+    return DocDataset([ds.input_ids[i] for i in idx], [ds.doc_ids[i] for i in idx], {**ds.meta, "hash_split": {"mod": mod, "keep": keep, "id_contains": id_contains, "invert": invert, "n": len(idx)}})
