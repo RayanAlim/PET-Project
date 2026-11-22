@@ -325,8 +325,31 @@ def run_router_tune(cfg):
         meta = read_meta(dst)
         meta["router_tuning"] = info
         d = info["per_owner"][o]
-        if d.get("eps_total") is not None and d["eps_total"] != float("inf"):
-            meta["eps_total_per_owner"] = d["eps_total"]
+        tune_rule = (((meta.get("data") or {}).get("splits") or {}).get("router_tune") or {}).get("rule")
+        mine = {"hash_mod": RT.get("doc_hash_mod"), "keep": int(RT.get("doc_hash_keep", 0)), "id_contains": RT.get("doc_id_contains", "-m-")}
+        if meta.get("budget") and tune_rule and info["private"] and \
+                {k: tune_rule.get(k, 0 if k == "keep" else None) for k in mine} == mine:
+            # Track 3's scheme: the expert was trained WITHOUT the tuning split and tuning read only that split,
+            # so the stages combine by max (flexdp/privacy/budget.py)
+            from flexdp.privacy.budget import Ledger
+            b = meta["budget"]
+            led = Ledger(o, b["target_eps"], b["delta"])
+            for e in b["entries"]:
+                led.add(e["name"], e["split"], e["eps"], history=e["history"], note=e["note"])
+            led.add("router_tuning", "router_tune", d["eps_router_tuning"], history=d["accountant_history"],
+                    note=f"n={d['n_docs']}; rows of all owners")
+            if meta.get("recipe") == "R3":
+                led.check()
+            meta["budget"] = led.to_json()
+            meta["eps_total_per_owner"] = d["eps_total"] = meta["budget"]["eps_total"]
+            d["composition"] = "max over disjoint splits"
+        elif d.get("eps_total") is not None and d["eps_total"] != float("inf"):
+            meta["eps_total_per_owner"] = d["eps_total"]  # same split as the expert's DP-SGD: composed in RDP
+            d["composition"] = "RDP composition with the expert's DP-SGD (same split)"
+        elif info["private"]:
+            d["composition"] = "expert not private or split not disjoint: no finite total claimed"
+            if meta.get("budget"):
+                meta["eps_total_per_owner"] = float("inf") if not (meta.get("dp") or {}).get("enabled") else meta["eps_total_per_owner"]
         write_json(os.path.join(dst, "meta.json"), meta)
         tuned.append(dst)
     del model

@@ -1,0 +1,6 @@
+# DP router tuning in Track 3's scheme: tunes on the hash-picked router_tune split that recipe-v3 experts
+# (configs/t2_dp_dev_v3.yaml) did NOT train on, so it runs at the full target eps (max over disjoint splits).
+_base: t2_dev_router_tune.yaml
+recipe: R3
+tag: t2_dev_rt_v3
+router_tune: {doc_hash_mod: 11, doc_hash_keep: 0, doc_id_contains: "-m-", steps: 175, target_eps: 8.0, delta: 1.0e-5}
