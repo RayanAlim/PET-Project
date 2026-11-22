@@ -69,6 +69,31 @@ def run_public_router(cfg):
     return path
 
 
+def run_calibrate_bias(cfg, rel_dir, cb):
+    """Set the release's router bias from PUBLIC data only (flexdp/merge/calibrate.py); post-processing, no owner data."""
+    from flexdp.data.loaders import DocDataset, load_docs
+    from flexdp.merge.calibrate import calibrate_release
+    from flexdp.merge.load import load_merged
+    from flexdp.train.trainer import device_and_dtype, public_router_path, tokenizer_for
+    dev, dtype, amp = device_and_dtype(cfg)
+    tok, pad = tokenizer_for(cfg["base_model"])
+    n_cal, n_val = cb.get("n_cal", 1000), cb.get("n_val", 500)
+    pub = load_docs(cfg["data"]["public"], "train", tok, cfg["data"]["seq_len"], max_docs=n_cal + n_val, sample_seed=cb.get("seed", 0))
+    n_cal = min(n_cal, max(1, len(pub) - 1))
+    part = lambda a, b: DocDataset(pub.input_ids[a:b], pub.doc_ids[a:b], pub.meta)
+    g = cfg.get("gating", {})
+    model = load_merged(cfg["base_model"], public_router_path(cfg["base_model"], cfg.get("router_init", {})), [rel_dir],
+                        top_k=g.get("top_k_train", -1), softmax_mode=g.get("softmax_mode", "all_then_topk"),
+                        renorm=g.get("renorm", False), dtype=dtype, device=dev)
+    info = calibrate_release(model, rel_dir, part(0, n_cal), part(n_cal, len(pub)), pad, q_grid=tuple(cb.get("q_grid", (0.9, 0.99, 0.999, 0.9999))),
+                             tol_pct=cb.get("tol_pct", 3.0), batch_size=cfg.get("eval", {}).get("batch_size", 16), device=dev, amp=amp,
+                             extra_meta={"public_data": cfg["data"]["public"], "seed": cb.get("seed", 0)})
+    print(f"bias calibration: q={info['q']} public ppl base {info['public_ppl_base']:.3f} trained-bias {info['public_ppl_trained_bias']:.3f} "
+          f"calibrated {info['public_ppl_calibrated']:.3f} (tolerance met: {info['met_tolerance']})")
+    del model
+    return info
+
+
 def run_train_expert(cfg):
     from flexdp.merge.release import release_expert
     from flexdp.train.trainer import train_expert
@@ -82,6 +107,11 @@ def run_train_expert(cfg):
     rel_dir = os.path.join(ROOT, "releases", run_id)
     if cfg.get("mode", "moe") == "moe":
         release_expert(model, 1, rel_dir, meta)
+        cb = (cfg.get("release") or {}).get("calibrate_bias") or {}
+        if cb.get("enabled"):
+            del model
+            model = None
+            meta["bias_calibration"] = run_calibrate_bias(cfg, rel_dir, cb)
     else:
         from flexdp.merge.release import save_file  # dense-LoRA release
         from flexdp.model.lora import LoRALinear

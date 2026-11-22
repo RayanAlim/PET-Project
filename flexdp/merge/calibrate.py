@@ -1,0 +1,114 @@
+"""Public-data calibration of a released expert's router bias.
+
+Training on owner data alone never penalises a high router logit on PUBLIC tokens, so the expert takes weight on public
+text ("expert creep") and public perplexity degrades, mostly in the late layers. The bias can be set afterwards from
+public data only, per layer:
+
+    gap_l(x) = r_l . x - r_pub,l . x        on public tokens x, hidden states of the base model (expert switched off)
+    b_l      = min(0, -quantile_q(gap_l))
+
+so at most (1-q) of public tokens prefer the expert at any layer. q is chosen from a grid as the smallest value whose
+standalone model keeps public perplexity within `tol_pct` of the base model, measured on public validation docs.
+
+Privacy: the inputs are the released router rows and public text. For a DP release this is post-processing and costs
+no extra epsilon. Nothing here reads owner data.
+"""
+import json, os, shutil
+import torch
+from safetensors.torch import load_file, save_file
+
+from flexdp.data.loaders import batches
+from flexdp.eval.quick_eval import eval_domain
+from flexdp.model.upcycle import moe_modules
+
+OFF = float("-inf")  # bias that switches an expert off exactly (gate weight 0): hidden states equal the base model's
+
+
+def set_bias(mods, bias):
+    """bias: [L, n_owner_experts]."""
+    with torch.no_grad():
+        for l, m in enumerate(mods):
+            for i, r in enumerate(m.routers):
+                r.bias.fill_(float(bias[l, i]))
+
+
+@torch.no_grad()
+def public_gaps(model, ds, pad_id, batch_size=16, device="cpu", amp=False):
+    """(r_i - r_pub) . x for each owner expert i (no bias), on every non-pad token of `ds`, with all owner experts
+    switched off so that x is the base model's MLP input. Returns [L, tokens, n] (cpu, fp32).
+    Leaves the biases switched off."""
+    mods = moe_modules(model)
+    set_bias(mods, torch.full((len(mods), len(mods[0].routers)), OFF))
+    cur = {}
+
+    def grab(l, m):
+        def hook(mod, inp):
+            x = inp[0].detach().float()
+            w = torch.cat([r.weight for r in m.routers], 0).float() - m.router_pub.weight.float()   # [n,h]
+            cur[l] = x @ w.T                                                                     # [B,T,n]
+        return hook
+
+    hooks = [m.register_forward_pre_hook(grab(l, m)) for l, m in enumerate(mods)]
+    out = []
+    try:
+        for ids, attn in batches(ds, batch_size, pad_id):
+            ids, attn = ids.to(device), attn.to(device)
+            with torch.autocast(device_type="cuda", dtype=torch.bfloat16, enabled=amp):
+                model(input_ids=ids, attention_mask=attn)
+            out.append(torch.stack([cur[l][attn.bool()] for l in range(len(mods))]).cpu())
+    finally:
+        for h in hooks:
+            h.remove()
+    return torch.cat(out, 1)
+
+
+def quantile_bias(gaps, q):
+    """[L, tokens, n] -> [L, n], never positive."""
+    return torch.clamp(-torch.quantile(gaps, q, dim=1), max=0.0)
+
+
+def calibrate_release(model, release_dir, cal_ds, val_ds, pad_id, q_grid=(0.9, 0.99, 0.999, 0.9999), tol_pct=3.0,
+                      batch_size=16, device="cpu", amp=False, extra_meta=None):
+    """`model` = load_merged(base, public_router, [release_dir]) (the standalone two-expert model).
+    Rewrites <release_dir>/router.safetensors with the calibrated bias (the trained file is kept as
+    router_trained.safetensors) and records the choice in meta.json["bias_calibration"]."""
+    mods = moe_modules(model)
+    assert len(mods[0].routers) == 1, "calibrate one release at a time (standalone model)"
+    trained = torch.tensor([[float(m.routers[0].bias)] for m in mods])
+    kw = dict(batch_size=batch_size, device=device, amp=amp)
+    gaps = public_gaps(model, cal_ds, pad_id, **kw)             # leaves the expert off
+    base_ppl = eval_domain(model, val_ds, pad_id, **kw)["ppl"]
+    set_bias(mods, trained)
+    trained_ppl = eval_domain(model, val_ds, pad_id, **kw)["ppl"]
+    tried, chosen = [], None
+    for q in sorted(q_grid):
+        bias = quantile_bias(gaps, q)
+        set_bias(mods, bias)
+        ppl = eval_domain(model, val_ds, pad_id, **kw)["ppl"]
+        tried.append({"q": q, "public_ppl": ppl, "public_ppl_change_pct": 100 * (ppl / base_ppl - 1), "bias_mean": float(bias.mean())})
+        chosen = (q, bias, ppl)
+        if ppl <= base_ppl * (1 + tol_pct / 100):
+            break
+    q, bias, ppl = chosen
+    set_bias(mods, bias)
+    rp = os.path.join(release_dir, "router.safetensors")
+    keep = os.path.join(release_dir, "router_trained.safetensors")
+    if not os.path.exists(keep):
+        shutil.copyfile(rp, keep)
+    t = load_file(rp)
+    for l in range(len(mods)):
+        t[f"layers.{l}.router.bias"] = bias[l].reshape(1).float().contiguous()
+    save_file(t, rp)
+    info = {"method": "public_quantile", "q": q, "q_grid": list(sorted(q_grid)), "tol_pct": tol_pct,
+            "met_tolerance": bool(ppl <= base_ppl * (1 + tol_pct / 100)),
+            "n_cal_docs": len(cal_ds), "n_cal_tokens": int(gaps.shape[1]), "n_val_docs": len(val_ds),
+            "public_ppl_base": base_ppl, "public_ppl_trained_bias": trained_ppl, "public_ppl_calibrated": ppl,
+            "bias_trained_mean": float(trained.mean()), "bias_calibrated_mean": float(bias.mean()),
+            "bias_calibrated_by_layer": [round(float(b), 4) for b in bias[:, 0]], "tried": tried,
+            "privacy": "post-processing of the released router rows with public data only", **(extra_meta or {})}
+    mp = os.path.join(release_dir, "meta.json")
+    meta = json.load(open(mp))
+    meta["bias_calibration"] = info
+    with open(mp, "w") as f:
+        json.dump(meta, f, indent=2, default=str)
+    return info
