@@ -113,3 +113,61 @@ def calibrate_release(model, release_dir, cal_ds, val_ds, pad_id, q_grid=(0.9, 0
     with open(mp, "w") as f:
         json.dump(meta, f, indent=2, default=str)
     return info
+
+
+def calibrate_merge(model, release_dirs, cal_ds, val_ds, pad_id, q_grid=(0.9, 0.99, 0.999, 0.9999), tol_pct=3.0,
+                    batch_size=16, device="cpu", amp=False, extra_meta=None):
+    """Merge-time version: ONE q for all owners, chosen on the merged model.
+
+    Why: `calibrate_release` picks q per owner against its own standalone model, so two owners can end up at different
+    quantiles (e.g. 0.999 vs 0.99). Their biases then differ by a public-data constant that has nothing to do with the
+    owners' domains, and the owner with the looser quantile takes the other's tokens after the merge (NOTES.md,
+    2026-11-23). Here every owner gets b_l = min(0, -quantile_q(gap_l)) at the same q: the smallest q in the grid whose
+    MERGED model keeps public perplexity within `tol_pct` of the base model.
+
+    `model` = load_merged(base, public_router, release_dirs). Rewrites each release's router.safetensors bias (the
+    previous file is kept as router_pre_merge_cal.safetensors) and records meta.json["bias_calibration_merge"].
+    Privacy: released router rows + public text only (post-processing)."""
+    mods = moe_modules(model)
+    n = len(mods[0].routers)
+    assert n == len(release_dirs), "one release per owner expert, in the model's expert order"
+    before = torch.tensor([[float(r.bias) for r in m.routers] for m in mods])
+    kw = dict(batch_size=batch_size, device=device, amp=amp)
+    gaps = public_gaps(model, cal_ds, pad_id, **kw)             # [L, tokens, n]; leaves the experts off
+    base_ppl = eval_domain(model, val_ds, pad_id, **kw)["ppl"]
+    set_bias(mods, before)
+    before_ppl = eval_domain(model, val_ds, pad_id, **kw)["ppl"]
+    tried, chosen = [], None
+    for q in sorted(q_grid):
+        bias = quantile_bias(gaps, q)
+        set_bias(mods, bias)
+        ppl = eval_domain(model, val_ds, pad_id, **kw)["ppl"]
+        tried.append({"q": q, "public_ppl": ppl, "public_ppl_change_pct": 100 * (ppl / base_ppl - 1),
+                      "bias_mean_per_owner": [float(b) for b in bias.mean(0)]})
+        chosen = (q, bias, ppl)
+        if ppl <= base_ppl * (1 + tol_pct / 100):
+            break
+    q, bias, ppl = chosen
+    set_bias(mods, bias)
+    info = {"method": "public_quantile_common_q", "q": q, "q_grid": list(sorted(q_grid)), "tol_pct": tol_pct,
+            "met_tolerance": bool(ppl <= base_ppl * (1 + tol_pct / 100)), "n_owners": n,
+            "merged_with": [os.path.basename(d.rstrip("/")) for d in release_dirs],
+            "n_cal_docs": len(cal_ds), "n_cal_tokens": int(gaps.shape[1]), "n_val_docs": len(val_ds),
+            "public_ppl_base": base_ppl, "public_ppl_merged_before": before_ppl, "public_ppl_merged_calibrated": ppl,
+            "tried": tried, "privacy": "post-processing of the released router rows with public data only", **(extra_meta or {})}
+    for i, d in enumerate(release_dirs):
+        rp = os.path.join(d, "router.safetensors")
+        keep = os.path.join(d, "router_pre_merge_cal.safetensors")
+        if not os.path.exists(keep):
+            shutil.copyfile(rp, keep)
+        t = load_file(rp)
+        for l in range(len(mods)):
+            t[f"layers.{l}.router.bias"] = bias[l, i].reshape(1).float().contiguous()
+        save_file(t, rp)
+        mp = os.path.join(d, "meta.json")
+        meta = json.load(open(mp))
+        meta["bias_calibration_merge"] = {**info, "bias_before_mean": float(before[:, i].mean()), "bias_calibrated_mean": float(bias[:, i].mean()),
+                                          "bias_calibrated_by_layer": [round(float(b), 4) for b in bias[:, i]]}
+        with open(mp, "w") as f:
+            json.dump(meta, f, indent=2, default=str)
+    return info

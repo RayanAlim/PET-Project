@@ -1,0 +1,217 @@
+{
+  "run_id": "router_tune_R0_rt_np_20261122-221625",
+  "track": 1,
+  "kind": "router_tune",
+  "base_model": "HuggingFaceTB/SmolLM2-135M",
+  "recipe": "R0",
+  "router_tuning": {
+    "owners": [
+      "resp",
+      "gen"
+    ],
+    "private": false,
+    "steps": 187,
+    "logical_batch": 256,
+    "public_batch": 64,
+    "lr": 0.001,
+    "max_grad_norm": 0.10594192147254944,
+    "max_grad_norm_source": "median per-sample router-gradient norm on 64 public docs",
+    "seed": 0,
+    "accountant": "opacus_rdp_interim",
+    "wall_s": 3526.374946117401,
+    "row_move_rel": 0.2577938735485077,
+    "trained_params": "router rows of all owner experts (weights only); biases set afterwards from public data",
+    "per_owner": {
+      "resp": {
+        "n_docs": 23838,
+        "sample_rate": 0.010739155969460526,
+        "delta": 1e-06,
+        "noise_multiplier": null,
+        "sampled_total": 47502,
+        "clipped_frac": 1.0,
+        "empty_batches": 0,
+        "eps_router_tuning": Infinity,
+        "eps_total": Infinity
+      },
+      "gen": {
+        "n_docs": 27339,
+        "sample_rate": 0.00936391235963276,
+        "delta": 1e-06,
+        "noise_multiplier": null,
+        "sampled_total": 48082,
+        "clipped_frac": 1.0,
+        "empty_batches": 0,
+        "eps_router_tuning": Infinity,
+        "eps_total": Infinity
+      }
+    },
+    "run_id": "router_tune_R0_rt_np_20261122-221625",
+    "tuning_split": "full training set",
+    "source_releases": [
+      "train_expert_resp_R0_t2_dev_v2_ep10_20261122-211640",
+      "train_expert_gen_R0_t2_dev_gen_ep10_20261122-182133-cal"
+    ],
+    "train_shard_hash": {
+      "resp": "d64ddf5d41e385af346ca5f34dd72b682c104d3898fd00c6d08f9d251558f906",
+      "gen": "a717f9581905c91bb6da68d0c4aebced9782575ac71e84fa0f5ad29511d250c1"
+    },
+    "public_data": "jsonl:data/track2_v2/public?train=c4[1000:],heldout=c4[:1000]",
+    "public_router_sha256": "417e4bed4c818053b86fbf0d2d50eb6c74c56ca35d7b2957b4dc8bc93dc0404a",
+    "hyperparam_source": "logical batch 256, 2 epochs, Adam lr 1e-3 = the a-priori DP settings of the math/code stand-in runs; clip from public data",
+    "git_commit": "c2fd7464fe91f4b1ed8ecd0c5512ff0e5229e9a8"
+  },
+  "bias_calibration": {
+    "resp": {
+      "method": "public_quantile",
+      "q": 0.999,
+      "q_grid": [
+        0.9,
+        0.99,
+        0.999,
+        0.9999
+      ],
+      "tol_pct": 3.0,
+      "met_tolerance": true,
+      "n_cal_docs": 1000,
+      "n_cal_tokens": 210793,
+      "n_val_docs": 500,
+      "public_ppl_base": 24.40347218415971,
+      "public_ppl_trained_bias": 24.95180752499815,
+      "public_ppl_calibrated": 24.777225722122903,
+      "bias_trained_mean": -4.580041408538818,
+      "bias_calibrated_mean": -5.004329204559326,
+      "bias_calibrated_by_layer": [
+        -4.4852,
+        -2.4295,
+        -2.4402,
+        -3.6044,
+        -4.2918,
+        -4.3345,
+        -4.3937,
+        -5.2688,
+        -4.7028,
+        -4.1574,
+        -3.6717,
+        -2.8015,
+        -4.0752,
+        -3.1808,
+        -2.9545,
+        -2.9732,
+        -4.2082,
+        -4.5204,
+        -4.5398,
+        -4.2633,
+        -5.4054,
+        -5.4843,
+        -5.961,
+        -7.345,
+        -9.7218,
+        -9.2476,
+        -8.3986,
+        -8.8814,
+        -6.6166,
+        -5.7712
+      ],
+      "tried": [
+        {
+          "q": 0.9,
+          "public_ppl": 27.42531975065015,
+          "public_ppl_change_pct": 12.382859060736129,
+          "bias_mean": -2.8566784858703613
+        },
+        {
+          "q": 0.99,
+          "public_ppl": 25.379806950626335,
+          "public_ppl_change_pct": 4.000802668975778,
+          "bias_mean": -4.039656162261963
+        },
+        {
+          "q": 0.999,
+          "public_ppl": 24.777225722122903,
+          "public_ppl_change_pct": 1.5315588500795174,
+          "bias_mean": -5.004329204559326
+        }
+      ],
+      "privacy": "post-processing of the released router rows with public data only",
+      "public_data": "jsonl:data/track2_v2/public?train=c4[1000:],heldout=c4[:1000]",
+      "seed": 0
+    },
+    "gen": {
+      "method": "public_quantile",
+      "q": 0.99,
+      "q_grid": [
+        0.9,
+        0.99,
+        0.999,
+        0.9999
+      ],
+      "tol_pct": 3.0,
+      "met_tolerance": true,
+      "n_cal_docs": 1000,
+      "n_cal_tokens": 210793,
+      "n_val_docs": 500,
+      "public_ppl_base": 24.40347218415971,
+      "public_ppl_trained_bias": 24.968263702038282,
+      "public_ppl_calibrated": 25.010303845254107,
+      "bias_trained_mean": -3.9784340858459473,
+      "bias_calibrated_mean": -3.953738212585449,
+      "bias_calibrated_by_layer": [
+        -3.1546,
+        -2.3044,
+        -2.1967,
+        -2.9114,
+        -3.4663,
+        -3.9155,
+        -3.5169,
+        -4.2232,
+        -3.1531,
+        -2.9096,
+        -2.7875,
+        -2.6417,
+        -3.5347,
+        -3.4665,
+        -3.0723,
+        -2.4596,
+        -3.2741,
+        -3.6694,
+        -4.2618,
+        -3.5744,
+        -4.2333,
+        -4.7192,
+        -4.6122,
+        -6.9633,
+        -7.5155,
+        -5.1912,
+        -6.2587,
+        -5.9015,
+        -4.1137,
+        -4.6096
+      ],
+      "tried": [
+        {
+          "q": 0.9,
+          "public_ppl": 27.09805577061804,
+          "public_ppl_change_pct": 11.041804076582928,
+          "bias_mean": -2.7843780517578125
+        },
+        {
+          "q": 0.99,
+          "public_ppl": 25.010303845254107,
+          "public_ppl_change_pct": 2.486661146065483,
+          "bias_mean": -3.953738212585449
+        }
+      ],
+      "privacy": "post-processing of the released router rows with public data only",
+      "public_data": "jsonl:data/track2_v2/public?train=c4[1000:],heldout=c4[:1000]",
+      "seed": 0
+    }
+  },
+  "tuned_releases": [
+    "/opt/repo/releases/train_expert_resp_R0_t2_dev_v2_ep10_20261122-211640-rt_rt_np",
+    "/opt/repo/releases/train_expert_gen_R0_t2_dev_gen_ep10_20261122-182133-cal-rt_rt_np"
+  ],
+  "git_commit": "c2fd7464fe91f4b1ed8ecd0c5512ff0e5229e9a8",
+  "hardware": "1x NVIDIA A10G",
+  "wall_s": 3578.5603024959564,
+  "gpu_hours": 0.994044528471099
+}

@@ -1,6 +1,13 @@
-# DP router tuning in Track 3's scheme: tunes on the hash-picked router_tune split that recipe-v3 experts
+# DP router tuning in Track 3's scheme: tunes on the held-out router_tune split that recipe-v3 experts
 # (configs/t2_dp_dev_v3.yaml) did NOT train on, so it runs at the full target eps (max over disjoint splits).
+# data.disjoint_splits must be IDENTICAL to the experts' (the launcher compares it with each release's meta.json and
+# refuses otherwise): the tuning records are the hash-picked notes that are not already in the router_init split.
 _base: t2_dev_router_tune.yaml
 recipe: R3
 tag: t2_dev_rt_v3
-router_tune: {doc_hash_mod: 11, doc_hash_keep: 0, doc_id_contains: "-m-", steps: 175, target_eps: 8.0, delta: 1.0e-5}
+data:
+  disjoint_splits:
+    router_init: {file: router_init}
+    router_tune: {hash_mod: 11, keep: 0, id_contains: "-m-"}
+router_tune: {split: router_tune, steps: 175, target_eps: 8.0, delta: 1.0e-5}
+release: {calibrate_bias: {joint: true}}   # after tuning: one calibration quantile for all owners (flexdp/merge/calibrate.py)
