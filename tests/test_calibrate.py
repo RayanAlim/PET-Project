@@ -96,3 +96,45 @@ def test_half_precision_path(setup):
     # bf16 activations, fp32 router arithmetic: same values up to half-precision noise
     assert torch.corrcoef(torch.stack([gaps.flatten(), ref.flatten()]))[0, 1] > 0.999
     assert float((gaps - ref).abs().max()) < 0.05 * float(ref.abs().max())
+
+
+def test_merge_calibration_uses_one_q_for_all_owners(tmp_path):
+    """calibrate_merge: both owners get the public-quantile bias at the SAME q (chosen on the merged model); rows and
+    LoRA are untouched, the previous router file is kept, and the choice is recorded in each release's meta.json."""
+    from flexdp.merge.calibrate import calibrate_merge
+    base = make_model("tiny-olmo2")
+    rels, pub = [], str(tmp_path / "pub.safetensors")
+    for o, s, scale in (("resp", 0, 20.0), ("gen", 1, 5.0)):
+        m = train_few_steps(two_expert(copy.deepcopy(base), o, s), slot=1, steps=3)
+        with torch.no_grad():
+            for mm in moe_modules(m):
+                mm.routers[0].weight.mul_(scale); mm.routers[0].bias.fill_(-0.1 * (s + 1))
+        if not rels:
+            dump_public_router(m, pub)
+        rels.append(release_expert(m, 1, str(tmp_path / o), {"owner": o, "lora": {"rank": 8, "alpha": 16}}))
+    before = [load_file(os.path.join(r, "router.safetensors")) for r in rels]
+    lora = [sha(os.path.join(r, "lora.safetensors")) for r in rels]
+    cal, val = docs(24, 1), docs(12, 2)
+    model = load_merged(None, pub, rels, base_model=copy.deepcopy(base))
+    info = calibrate_merge(model, rels, cal, val, 0, q_grid=(0.5, 0.9), tol_pct=-100.0, batch_size=4)   # impossible tolerance
+    assert info["q"] == 0.9 and info["met_tolerance"] is False and info["n_owners"] == 2 and len(info["tried"]) == 2
+    L = len(moe_modules(model))
+    gaps = public_gaps(load_merged(None, pub, rels, base_model=copy.deepcopy(base)), cal, 0, batch_size=4)   # [L,tokens,2]
+    want = quantile_bias(gaps, 0.9)
+    for i, r in enumerate(rels):
+        after = load_file(os.path.join(r, "router.safetensors"))
+        kept = load_file(os.path.join(r, "router_pre_merge_cal.safetensors"))
+        assert sha(os.path.join(r, "lora.safetensors")) == lora[i]
+        for l in range(L):
+            assert torch.equal(after[f"layers.{l}.router.weight"], before[i][f"layers.{l}.router.weight"])
+            assert torch.equal(kept[f"layers.{l}.router.bias"], before[i][f"layers.{l}.router.bias"])
+        got = torch.stack([after[f"layers.{l}.router.bias"] for l in range(L)])[:, 0]
+        assert torch.allclose(got, want[:, i], atol=1e-5)
+        meta = json.load(open(os.path.join(r, "meta.json")))
+        assert meta["bias_calibration_merge"]["q"] == 0.9 and meta["owner"] == ("resp", "gen")[i]
+    # the rewritten releases reproduce the recorded merged public perplexity
+    fresh = load_merged(None, pub, rels, base_model=copy.deepcopy(base))
+    assert eval_domain(fresh, val, 0, batch_size=4)["ppl"] == pytest.approx(info["public_ppl_merged_calibrated"], rel=1e-4)
+    # a reachable tolerance stops at the first q that meets it
+    info2 = calibrate_merge(load_merged(None, pub, rels, base_model=copy.deepcopy(base)), rels, cal, val, 0, q_grid=(0.5, 0.9), tol_pct=1e9, batch_size=4)
+    assert info2["q"] == 0.5 and info2["met_tolerance"] is True

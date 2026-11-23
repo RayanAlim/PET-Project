@@ -193,10 +193,11 @@ Account details, spend and approvals are kept out of this repo (see CLAUDE.md). 
   - DP sensitivity ep4: expert done; eval lost.
   - DP sensitivity b1024 and 1B fixed-bias: never started.
   - All four were rerun on 2026-11-10 (results above). Everything else had completed. Local repo, data and caches were intact at the last commit, and the tests passed after the restore.
-- **GPU-hours:** cumulative Track 1 ≈16.7 (billable job time, all instance types) through `flexdp-t2-dev-oracle-sweep-1122`.
+- **GPU-hours:** cumulative Track 1 ≈24.8 (billable job time, all instance types) through `flexdp-t2-dev-v2-rt-1122b`.
   - 2026-11-22 `flexdp-t2-gate1-dev-1122`: 1× ml.g5.2xlarge (A10G), 72.6 billable min = 1.21 GPU-h. One job, no retries, 1.5 h cap.
   - 2026-11-22 `flexdp-t2-gate1-dev-fixed-1122`: 1× ml.g5.2xlarge (A10G), 72.6 billable min = 1.21 GPU-h. One job, no retries, 1.5 h cap.
   - 2026-11-22 `flexdp-t2-dev-oracle-sweep-1122`: 1× ml.g5.2xlarge (A10G), 139.9 billable min = 2.33 GPU-h. One job, no retries, 2.75 h cap.
+  - 2026-11-22 `flexdp-t2-dev-v2-epochs-1122` 0.46 GPU-h (stopped), `flexdp-t2-dev-v2-rt-1122` 0.06 GPU-h (failed in smoke), `flexdp-t2-dev-v2-rt-1122b` 7.58 GPU-h (stopped by its 7.5 h cap), all 1× ml.g5.2xlarge.
 
 ## Track 2 integration review (2026-11-22)
 Source: https://github.com/RayanAlim/PET-Project @ ade7b57, cloned read-only to `external/PET-Project` (gitignored, push URL disabled). **Rule from the user: no `git push` or any remote modification.** The review below was written from reading the code; the "Integration done" part that follows it is what was then built and run (with the user's go-ahead).
@@ -409,7 +410,7 @@ gen expert, standalone, learned-bias recipe, only the number of epochs changes (
 
 **Regime chosen: 10 epochs** (the user's call on my recommendation, 2026-11-22): it is the only setting where the audit's lower bound sits above the ε targets. For the 1B model the plan is to trim the grid, not the epochs.
 
-## Recipe v2 baseline, router tuning, and Track 3's accounting (2026-11-22, in progress)
+## Recipe v2 baseline, router tuning, and Track 3's accounting (2026-11-22)
 ### Recipe v2 at 3 epochs (dev, ε=∞), from `flexdp-t2-dev-v2-rt-1122b`
 Experts as in the first run but 3 epochs; release bias calibrated on public data (q=0.99 chosen for both owners by the 3% public tolerance; public ppl on validation docs: resp 30.2 → 25.0, gen 30.8 → 24.8, base 24.4). 500 held-out docs per domain:
 
@@ -420,7 +421,7 @@ Experts as in the first run but 3 epochs; release bias calibrated on public data
 | standalone gen | 24.956, +1.2% | 10.154 | 1.279 | 29.149 |
 | merged | 25.558, **+3.7%** | 2.134 | 1.656 | 31.999, +44% |
 
-The same experts without calibration gave merged public +24.2% and PubMed +145%. Gate 1's public criterion now passes; the merge gap remains (resp +0.85, gen +0.38) and routing accuracy between the owners is still low (resp top-1 0.31). 10-epoch numbers and Track 2's harness: pending in the same job.
+The same experts without calibration gave merged public +24.2% and PubMed +145%. Gate 1's public criterion now passes; the merge gap remains (resp +0.85, gen +0.38) and routing accuracy between the owners is still low (resp top-1 0.31). 10-epoch numbers and Track 2's harness: next section but one ("Recipe v2 at 10 epochs").
 
 ### DP router tuning after the merge (design change, approved by the user 2026-11-22)
 `flexdp/train/router_tune.py`, run kind `router_tune`, `tests/test_router_tune.py`. Every round each owner contributes a Poisson-sampled, per-sample-clipped, noised gradient for the router rows of ALL owners (nothing else is trainable), computed on its own records; a public batch contributes without noise; Adam on the mean. Each owner's cost is its own subsampled-Gaussian composition; the released object is the tuned rows. Biases are not trained; they are re-calibrated on public data afterwards. Output: tuned copies of the releases (`<release>-rt_<tag>`, the pre-tuning router kept as `router_pre_tuning.safetensors`).
@@ -434,7 +435,7 @@ The same experts without calibration gave merged public +24.2% and PubMed +145%.
 Her scheme: record-level add/remove neighbours; δ=1e-5; only two mechanisms read owner data, on DISJOINT splits (router init on a small split, DP-SGD on the rest), so ε_total = max(ε_init, ε_sgd); init = one Gaussian mechanism with analytic calibration; DP-SGD calibrated with PRV, RDP as cross-check; router tuning dropped; hyperparameters without the training data (a held-out tuning split is allowed, its records are not covered).
 - **Cross-check of her numbers with our code** (`tests/test_budget.py`): z_init = 0.6002 / 1.0812 / 3.7306 for ε = 8 / 4 / 1 (her table: 0.60 / 1.08 / 3.73). DP-SGD at N=20,000, B=256, 10 epochs: our RDP σ = 0.639 / 0.816 / 1.672 (hers 0.64 / 0.82 / 1.67); PRV needs 0.609 / 0.773 / 1.572. Her first row (3 epochs, ε=8, σ=0.58) is slightly conservative (ε=7.34 by our RDP). The MNIST reference point is ε≈2.60 with the conversion Opacus uses; 3.0 is the older conversion. δ=1e-5 instead of our earlier 1e-6 lowers σ by 5–9% at our sizes.
 - **Differences found and resolved in code** (recipe v3, `configs/t2_dp_dev_v3.yaml`, `flexdp/privacy/budget.py`):
-  1. Track 2's `router_init` split (1,000 notes per owner) is a SUBSET of `train`. `data.disjoint_splits` now carves it (and a hash-picked `router_tune` split of ~2,000 ordinary notes: sha256(doc_id) % 11 == 0, ids containing "-m-", so canaries stay in training) out of DP-SGD training. Sizes: resp 1,000 / 1,990 / ~20,850; gen 1,000 / 2,397 / ~23,940.
+  1. Track 2's `router_init` split (1,000 notes per owner) is a SUBSET of `train`. `data.disjoint_splits` now carves it (and a hash-picked `router_tune` split of ~2,000 ordinary notes: sha256(doc_id) % 11 == 0, ids containing "-m-", so canaries stay in training) out of DP-SGD training. Sizes (init / tune / train): resp 1,000 / 1,902 / 20,936; gen 1,000 / 2,303 / 24,036 (corrected 2026-11-23: the hash rule alone picks 1,990 / 2,397 notes, of which 88 / 94 are already in the init split and stay there).
   2. Router init `dp_gauss`: one Gaussian mechanism on the whole init split, centred on the public mean before the joint clip (our addition; lowers noise relative to signal), z from the analytic calibration, divided by the public m.
   3. DP-SGD: `dp.accountant: prv`, δ from the config; ε reported is the smaller of the PRV and RDP bounds for what ran; RDP is logged too.
   4. `meta.json["budget"]`: per-owner ledger, composition within a split, max across splits; a recipe labelled R3 refuses to exceed its target. Public bias calibration is an entry that reads no owner data (cost 0).
@@ -445,7 +446,74 @@ Her scheme: record-level add/remove neighbours; δ=1e-5; only two mechanisms rea
 ### Failures worth remembering
 - `flexdp-t2-dev-v2-epochs-1122` (stopped after 27.7 min): calibration crashed on GPU in `torch.quantile` on a bf16 tensor; CPU tests never ran the autocast path. Fixed (gaps computed in fp32 with autocast off) with a CPU regression test under bf16 autocast. The job had carried on with uncalibrated experts because the script did not stop on that error.
 - `flexdp-t2-dev-v2-rt-1122` (failed in its 3-minute smoke step): router tuning out of memory at physical batch 32. Jobs with new code paths now start with a tiny GPU smoke that exits before anything expensive.
-- GPU-hours: `flexdp-t2-dev-v2-epochs-1122` 0.46, `flexdp-t2-dev-v2-rt-1122` 0.06; `flexdp-t2-dev-v2-rt-1122b` running (7.5 h cap).
+- GPU-hours: `flexdp-t2-dev-v2-epochs-1122` 0.46, `flexdp-t2-dev-v2-rt-1122` 0.06; `flexdp-t2-dev-v2-rt-1122b` 7.58 (ran into its 7.5 h cap, see below).
+
+## Recipe v2 at 10 epochs, router-tuning results, merge-time calibration (2026-11-23)
+Job `flexdp-t2-dev-v2-rt-1122b` (commit c2fd746, 1× A10G, 7.58 GPU-h). It ran into its 7.5 h cap: each router-tuning run took ~1 GPU-h (19 s per round at physical batch 8), not the ~25 min estimated. Missing: the non-private tuning run on the split, and Track 2's harness on a tuned merge. Everything is R0 (ε=∞ experts) and evaluated on owner held-out data, so it is exploratory in the same sense as the previous section.
+
+### 10-epoch baseline (ε=∞), 500 held-out docs per domain
+Per-release calibration chose **q=0.999 for resp** (q=0.99 gave +3.2% on the validation docs, just over the 3% tolerance) and **q=0.99 for gen** (+2.3%).
+
+| model | public (C4) | resp | gen | PubMed |
+|---|---|---|---|---|
+| base | 24.651 | 24.230 | 26.070 | 22.178 |
+| standalone resp | 24.870, +0.9% | 1.444 | 11.381 | 24.269 |
+| standalone gen | 25.192, +2.2% | 11.716 | 1.348 | 30.548 |
+| merged | 25.501, +3.4% | **5.588** | 1.440 | 32.347 |
+
+- Held-out in-domain perplexity is worse than at 3 epochs (resp 1.287 → 1.444, gen 1.279 → 1.348): the non-private experts overfit at 10 epochs. That is the regime we picked on purpose (it is where the canaries leak).
+- **The merge collapses for resp**: resp tokens go to public 27% / resp 3% / gen 70% (top-1, mean over layers). At 3 epochs, where both owners got q=0.99, it was 13 / 31 / 56.
+- Cause: the two owners sit at different calibration quantiles. Their biases differ by a constant that comes from public data only (mean bias resp −4.58, gen −3.98), and between two similar owners that constant decides who wins.
+
+### Router tuning on the 10-epoch merge (per-release calibration after tuning)
+187 rounds on the full training sets (resp 23,838, gen 27,339 docs) or 175 rounds on the hash split (1,990 / 2,397 docs); logical batch 256 per owner, 64 public docs per round, C = 0.106 (public median; every owner sample was clipped), Adam lr 1e-3. Merged model:
+
+| variant | tuning ε (per owner) | σ resp / gen | q resp / gen after | public | resp | gen | resp tokens → resp | gen tokens → gen |
+|---|---|---|---|---|---|---|---|---|
+| no tuning | – | – | 0.999 / 0.99 | +3.4% | 5.588 | 1.440 | 0.03 | 0.72 |
+| full set, non-private | ∞ | – | 0.999 / 0.99 | +4.1% | 2.001 | 1.341 | 0.18 | 0.72 |
+| full set | 8 | 0.56 / 0.55 | 0.999 / 0.99 | +3.4% | 2.434 | 1.360 | 0.11 | 0.72 |
+| full set | 1 | 1.26 / 1.21 | 0.999 / 0.99 | +3.4% | 2.725 | 1.384 | 0.09 | 0.72 |
+| split | 8 | 1.45 / 1.28 | 0.999 / 0.99 | +3.3% | 2.814 | 1.390 | 0.09 | 0.71 |
+| split | 1 | 7.89 / 6.59 | **0.99 / 0.99** | +5.0% | 1.933 | 2.236 | 0.38 | 0.47 |
+
+- Tuning helps resp a lot (5.59 → 2.0–2.8) and gen a little, at every noise level, and standalone perplexity of the tuned copies does not get worse (resp 1.34–1.43, gen 1.27–1.31). Relative row movement: 0.26 non-private, 0.12 / 0.09 at ε = 8 / 1 on the full set, 0.08 / 0.05 on the split.
+- But the table mostly measures the calibration asymmetry: in the one row where both owners landed on q=0.99 the picture flips (resp best, gen worst). **The per-owner quantile is a confound and has to go before tuning can be judged.**
+- The merged resp perplexity stays far from standalone (1.44) in every row. Two similar owners are not separated by routers trained only against the public expert; this is the same finding as the oracle-router experiment, now at 10 epochs.
+- Cost: ~1 GPU-h per tuning run on the dev model, about the cost of one 10-epoch expert.
+
+### Track 2's harness on the 10-epoch baseline (ε=∞, audit δ=1e-6)
+| | standalone resp | standalone gen | merged, resp | merged, gen |
+|---|---|---|---|---|
+| in-domain ppl | 1.447 | 1.345 | 6.069 | 1.440 |
+| C4 ppl (ref 24.375) | 24.611 | 24.878 | 25.177 | 25.177 |
+| diagnosis accuracy | 0.816 | 0.948 | 0.056 | 0.906 |
+| MIA AUC raw / calibrated (all members) | 0.507 / 0.502 | 0.511 / 0.512 | 0.496 / 0.495 | 0.508 / 0.512 |
+| matched MIA AUC, raw (singleton profiles vs unseen) | 0.516 | 0.509 | 0.502 | 0.506 |
+| routing-feature MIA AUC | 0.502 | 0.503 | 0.505 | 0.503 |
+| audit, random canaries: AUC | 0.972 | 0.996 | 0.775 | 0.982 |
+| audit ε lower bound, split / best | 3.72 / 4.42 | 3.90 / 4.60 | 1.75 / 1.95 | 3.43 / 4.42 |
+| audit, record canaries: ε lower bound (best) | 0.10 | 0.00 | 0.14 | 0.01 |
+| exposure ×1 / ×10 / ×100 (bits) | 1.5 / 1.7 / 5.0 | 3.7 / 6.3 / 9.1 | 2.3 / 2.4 / 1.5 | 2.3 / 5.4 / 6.4 |
+
+- **There is leakage for DP to remove**: the one-run audit certifies ε ≥ 3.7–4.6 on both standalone experts, so an ε=1 expert must bring it below 1 and an ε=8 expert cannot be contradicted by it.
+- Ordinary notes stay at chance (matched AUC 0.51–0.52, intervals include 0.5), as at 1 and 3 epochs. `scripts/mia_matched.py` output: `results/t2_dev_v2_ep10_mia_matched.json`.
+- Public calibration lowers measured leakage: the same gen weights without calibration had exposure ×1 = 9.97 bits and matched AUC 0.548 (epoch sweep above); calibrated, 3.7 bits and 0.509. The expert is used less, so it leaks less through the model's outputs. The released weights are the same, so this is not a privacy guarantee.
+- The merged model leaks less than the standalone experts for resp only because resp tokens are mis-routed to gen (in-domain ppl 6.07, diagnosis accuracy 0.06).
+
+### Merge-time calibration with one quantile for all owners (design change)
+`flexdp.merge.calibrate.calibrate_merge`, run kind `merge_calibrate`, option `release.calibrate_bias.joint` for the bias after router tuning; `tests/test_calibrate.py::test_merge_calibration_uses_one_q_for_all_owners`.
+- Every owner gets b_l = min(0, −quantile_q(gap_l)) at the SAME q: the smallest q in the grid whose merged model keeps public perplexity within the tolerance. Done by whoever merges, from the released rows and public text; no privacy cost. Writes copies `<release>-mc_<tag>` (previous router file kept as `router_pre_merge_cal.safetensors`, choice recorded in `meta.json["bias_calibration_merge"]`).
+- The per-release calibration stays for standalone use of a release.
+- CPU preview on the 10-epoch baseline (40 held-out docs per domain, `scripts/calibrate_bias.py`): as released resp 5.46 / gen 1.45 (resp tokens → public 0.27 / resp 0.03 / gen 0.71); common q=0.99 resp **2.42** / gen **2.01** (resp tokens → 0.22 / 0.32 / 0.46; gen tokens → 0.24 / 0.24 / 0.53). More balanced, and the inter-owner confusion is still there, which is what tuning is for. 500-doc numbers for the baseline and every tuned variant are part of the next GPU job.
+- Caveat for the DP runs: this choice was motivated by non-private evaluation on resp and gen held-out data. It is a structural choice with no fitted number (the quantile grid and tolerance are unchanged), but it is still a design decision informed by these owners' data and is listed as such.
+
+### Accounting bug found before any DP run: tuning split overlapped the init split (fixed 2026-11-23)
+- The trainer carves the held-out splits in order (a note matching both rules stays in `router_init`), but router tuning applied the hash rule on its own. On the full data 88 (resp) / 94 (gen) notes are in both, so they would have been read by the DP router init AND by DP router tuning while the ledger combined the two by max. For those notes the claimed ε would have been too small.
+- Found by the tiny CPU smoke of the recipe-v3 job (30 vs 32 tuning notes). No reported number is affected: the tuning runs so far were on ε=∞ experts and claimed no total.
+- Fix: one function defines membership (`trainer.split_members`); the trainer and the tuner (`router_tune.split: router_tune`) both use it. Before tuning, the launcher checks that an R3 release's recorded split spec equals the tuning config's and that the number of tuning records equals the release's `data.splits.router_tune.n`, and refuses otherwise (`launch.reads_own_split`). Regression test: `tests/test_splits.py::test_tuning_reads_exactly_the_split_training_left_out`.
+- The split-tuning rows in the table above (N = 1,990 / 2,397) used the un-carved hash split; they are ε=∞-expert experiments and stay as they are.
 
 ## Interface change proposals (2026-11-22, additive)
 - `meta.json` of a release may carry `bias_calibration` (method, q, tolerance, public ppl before/after, per-layer bias). `router.safetensors` keeps its keys; the bias values are the calibrated ones, and `router_trained.safetensors` (same keys) holds the bias as trained. Loaders that ignore unknown files and meta keys are unaffected.
+- (2026-11-23) Merge-calibrated copies of releases (`<release>-mc_<tag>`): same keys in `router.safetensors` (bias set with one common quantile at merge time), the previous file kept as `router_pre_merge_cal.safetensors`, choice recorded in `meta.json["bias_calibration_merge"]`. Additive; loaders that ignore unknown files and meta keys are unaffected.

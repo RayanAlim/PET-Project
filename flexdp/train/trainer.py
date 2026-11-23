@@ -73,31 +73,47 @@ def build_public_router(cfg, tracker=None):
 
 
 # ------------------------------------------------------------------------------------------------
-def carve_disjoint_splits(train_ds, train_spec, spec):
-    """Track 3's accounting: a record is read by exactly one mechanism. `spec` names the splits that are NOT used for
-    (DP-)SGD, each by a data-independent rule:
-        router_init: {file: router_init}                      doc ids listed in Track 2's split file
-        router_tune: {hash_mod: 11, keep: 0, id_contains: "-m-"}   hash of the record id
-    Returns (training set without those records, the router-init records or None, a summary for meta.json)."""
+def split_members(train_ds, train_spec, spec):
+    """{split name: set of doc ids} for the held-out splits in `spec`, DISJOINT: a record that matches two rules goes
+    to the first split listed. Every stage that reads one of these splits must take its records from here (the DP-SGD
+    trainer through carve_disjoint_splits, router tuning through split_dataset), never from a rule applied on its own."""
     from flexdp.data.loaders import in_hash_split
-    members, summary = {}, {}
+    members = {}
     for name, rule in spec.items():
         if rule.get("file"):
             want = {r["doc_id"] for r in read_jsonl_rows(train_spec, rule["file"])}
             ids = {d for d in train_ds.doc_ids if d in want}
         else:
             ids = {d for d in train_ds.doc_ids if in_hash_split(d, int(rule["hash_mod"]), int(rule.get("keep", 0)), rule.get("id_contains"))}
-        members[name], summary[name] = ids, {"rule": rule, "n": len(ids)}
+        members[name] = ids
     names = list(members)
-    for i, a in enumerate(names):  # a record in two held-out splits goes to the first one listed
+    for i, a in enumerate(names):
         for b in names[i + 1:]:
             members[b] -= members[a]
-            summary[b]["n"] = len(members[b])
+    return members
+
+
+def _subset(ds, keep):
+    return DocDataset([x for x, d in zip(ds.input_ids, ds.doc_ids) if keep(d)], [d for d in ds.doc_ids if keep(d)], dict(ds.meta))
+
+
+def split_dataset(train_ds, train_spec, spec, name):
+    """The records of held-out split `name` (same membership as carve_disjoint_splits)."""
+    ids = split_members(train_ds, train_spec, spec)[name]
+    return _subset(train_ds, lambda d: d in ids)
+
+
+def carve_disjoint_splits(train_ds, train_spec, spec):
+    """Track 3's accounting: a record is read by exactly one mechanism. `spec` names the splits that are NOT used for
+    (DP-)SGD, each by a data-independent rule:
+        router_init: {file: router_init}                      doc ids listed in Track 2's split file
+        router_tune: {hash_mod: 11, keep: 0, id_contains: "-m-"}   hash of the record id
+    Returns (training set without those records, the router-init records or None, a summary for meta.json)."""
+    members = split_members(train_ds, train_spec, spec)
+    summary = {name: {"rule": spec[name], "n": len(ids)} for name, ids in members.items()}
     held = set().union(*members.values()) if members else set()
-    sub = lambda keep: DocDataset([x for x, d in zip(train_ds.input_ids, train_ds.doc_ids) if keep(d)],
-                                  [d for d in train_ds.doc_ids if keep(d)], dict(train_ds.meta))
-    out = sub(lambda d: d not in held)
-    init = sub(lambda d: d in members["router_init"]) if "router_init" in members else None
+    out = _subset(train_ds, lambda d: d not in held)
+    init = _subset(train_ds, lambda d: d in members["router_init"]) if "router_init" in members else None
     summary["train"] = {"n": len(out), "rule": "all remaining records"}
     out.meta = {**train_ds.meta, "n_docs_after_disjoint_splits": len(out)}
     return out, init, summary

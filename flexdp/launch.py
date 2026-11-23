@@ -119,6 +119,56 @@ def run_calibrate_bias(cfg, rel_dir, cb):
     return info
 
 
+def run_calibrate_merge(cfg, rel_dirs, cb):
+    """One common q for all owners, chosen on the MERGED model (flexdp/merge/calibrate.py: calibrate_merge). Rewrites
+    the bias in the given release dirs (callers pass copies). Public data only."""
+    from flexdp.data.loaders import DocDataset, load_docs
+    from flexdp.merge.calibrate import calibrate_merge
+    from flexdp.merge.load import load_merged
+    from flexdp.train.trainer import device_and_dtype, public_router_path, tokenizer_for
+    dev, dtype, amp = device_and_dtype(cfg)
+    tok, pad = tokenizer_for(cfg["base_model"])
+    n_cal, n_val = cb.get("n_cal", 1000), cb.get("n_val", 500)
+    pub = load_docs(cfg["data"]["public"], "train", tok, cfg["data"]["seq_len"], max_docs=n_cal + n_val, sample_seed=cb.get("seed", 0))
+    n_cal = min(n_cal, max(1, len(pub) - 1))
+    part = lambda a, b: DocDataset(pub.input_ids[a:b], pub.doc_ids[a:b], pub.meta)
+    mk = cfg.get("merge", {})
+    model = load_merged(cfg["base_model"], public_router_path(cfg["base_model"], cfg.get("router_init", {})), rel_dirs,
+                        top_k=mk.get("top_k", -1), softmax_mode=mk.get("softmax_mode", "all_then_topk"),
+                        renorm=mk.get("renorm", False), dtype=dtype, device=dev)
+    info = calibrate_merge(model, rel_dirs, part(0, n_cal), part(n_cal, len(pub)), pad, q_grid=tuple(cb.get("q_grid", (0.9, 0.99, 0.999, 0.9999))),
+                           tol_pct=cb.get("tol_pct", 3.0), batch_size=cfg.get("eval", {}).get("batch_size", 16), device=dev, amp=amp,
+                           extra_meta={"public_data": cfg["data"]["public"], "seed": cb.get("seed", 0)})
+    print(f"merge bias calibration: common q={info['q']} merged public ppl base {info['public_ppl_base']:.3f} before "
+          f"{info['public_ppl_merged_before']:.3f} calibrated {info['public_ppl_merged_calibrated']:.3f} (tolerance met: {info['met_tolerance']})")
+    del model
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    return info
+
+
+def run_merge_calibrate(cfg):
+    """kind=merge_calibrate: copy the given releases to <release>-mc_<tag>, set their biases jointly, evaluate."""
+    import shutil
+    from flexdp.merge.load import read_meta
+    releases = list(cfg["releases"])
+    owners = [read_meta(r)["owner"] for r in releases]
+    cb = (cfg.get("release") or {}).get("calibrate_bias") or {}
+    out = []
+    for rel in releases:
+        dst = os.path.join(ROOT, "releases", f"{os.path.basename(rel.rstrip('/'))}-mc_{cfg.get('tag', 'mc')}")
+        if os.path.exists(dst):
+            shutil.rmtree(dst)
+        shutil.copytree(rel, dst)
+        out.append(dst)
+    run_calibrate_merge(cfg, out, cb)
+    print("merge-calibrated releases -> " + " ".join(out))
+    c = copy.deepcopy(cfg)
+    c["eval"]["domains"] = {"public": cfg["data"]["public"], **{o: cfg["owner_shards"][o] for o in owners}, **cfg.get("eval", {}).get("extra_domains", {})}
+    c["run_id"] = None
+    return run_eval(c, out, tag="merge_cal_eval")
+
+
 def run_train_expert(cfg):
     from flexdp.merge.release import release_expert
     from flexdp.train.trainer import train_expert
@@ -265,6 +315,15 @@ def summarize(results, releases):
     return s
 
 
+def reads_own_split(meta, D, RT, n_docs):
+    """True iff router tuning read exactly the held-out split that this release's training left out: the same split
+    spec (every rule, same order) and the same number of records. Only then do the stages combine by max."""
+    splits = (meta.get("data") or {}).get("splits") or {}
+    spec = D.get("disjoint_splits") or {}
+    return bool(RT.get("split")) and RT["split"] in spec and list(spec) == [k for k in splits if k != "train"] and \
+        all((splits.get(k) or {}).get("rule") == v for k, v in spec.items()) and (splits.get(RT["split"]) or {}).get("n") == n_docs
+
+
 def run_router_tune(cfg):
     """Router tuning on a merge of existing releases (flexdp/train/router_tune.py; DP if router_tune.target_eps is set).
     Writes tuned COPIES of the releases (same LoRA, tuned router row, bias re-calibrated on public data), then evaluates."""
@@ -294,18 +353,27 @@ def run_router_tune(cfg):
     # each owner tunes on exactly the documents its expert was trained on (canaries included)
     owner_ds = {o: load_docs(cfg["owner_shards"][o], "train", tok, D["seq_len"], long_doc_policy=D.get("long_doc_policy", "truncate"),
                              max_docs=D.get("max_train_docs")) for o in owners}
-    if RT.get("doc_hash_mod"):  # tune on a split picked by a hash of the record id (disjoint from training in DP recipes)
+    if RT.get("split"):  # tune on a held-out split of data.disjoint_splits: the SAME membership the DP-SGD trainer carved out
+        from flexdp.train.trainer import split_dataset
+        owner_ds = {o: split_dataset(ds, cfg["owner_shards"][o], D["disjoint_splits"], RT["split"]) for o, ds in owner_ds.items()}
+    elif RT.get("doc_hash_mod"):  # exploratory: a hash rule applied on its own (may overlap other held-out splits; never the max rule)
         from flexdp.data.loaders import hash_subset
         owner_ds = {o: hash_subset(ds, int(RT["doc_hash_mod"]), int(RT.get("doc_hash_keep", 0)), RT.get("doc_id_contains", "-m-"))
                     for o, ds in owner_ds.items()}
     public_ds = load_docs(D["public"], "train", tok, D["seq_len"], max_docs=int(RT.get("n_public_docs", 4000)), sample_seed=int(RT.get("seed", 0)))
+    if RT.get("target_eps") is not None or RT.get("noise_multiplier") is not None:
+        for o, m in zip(owners, metas):  # refuse BEFORE spending anything: an R3 release may only be tuned on its own held-out split
+            if m.get("recipe") == "R3" and not reads_own_split(m, D, RT, len(owner_ds[o])):
+                raise ValueError(f"router tuning for an R3 release must read the release's own held-out split: {o} has splits "
+                                 f"{(m.get('data') or {}).get('splits')}, tuning would read {len(owner_ds[o])} records of split "
+                                 f"{RT.get('split')!r} with spec {D.get('disjoint_splits')}")
     prior = {}
     for o, m in zip(owners, metas):  # what the owner already spent on its expert, if that was an accounted mechanism
         if (m.get("dp") or {}).get("enabled"):
             prior[o] = [tuple(h) for h in (m.get("router_init") or {}).get("accountant_history", [])] + \
                        [(m["dp"]["noise_multiplier"], m["dp"]["sample_rate"], m["dp"]["steps"])]
     info = tune_routers(model, owner_ds, public_ds, pad, RT, dev=dev, amp=amp, prior_history=prior, tracker=tracker)
-    info.update({"run_id": run_id, "tuning_split": ({"rule": "sha256(doc_id) % mod == keep", "mod": RT.get("doc_hash_mod"), "keep": RT.get("doc_hash_keep", 0), "id_contains": RT.get("doc_id_contains", "-m-")} if RT.get("doc_hash_mod") else "full training set"), "source_releases": [os.path.basename(r.rstrip("/")) for r in releases],
+    info.update({"run_id": run_id, "tuning_split": ({"name": RT["split"], "disjoint_splits": D["disjoint_splits"]} if RT.get("split") else {"rule": "sha256(doc_id) % mod == keep", "mod": RT.get("doc_hash_mod"), "keep": RT.get("doc_hash_keep", 0), "id_contains": RT.get("doc_id_contains", "-m-")} if RT.get("doc_hash_mod") else "full training set"), "source_releases": [os.path.basename(r.rstrip("/")) for r in releases],
                  "train_shard_hash": {o: file_sha256(resolve_shard(cfg["owner_shards"][o])) for o in owners},
                  "public_data": D["public"], "public_router_sha256": file_sha256(pub_path),
                  "hyperparam_source": RT.get("hyperparam_source", cfg.get("hyperparam_source")), "git_commit": git_commit()})
@@ -325,10 +393,8 @@ def run_router_tune(cfg):
         meta = read_meta(dst)
         meta["router_tuning"] = info
         d = info["per_owner"][o]
-        tune_rule = (((meta.get("data") or {}).get("splits") or {}).get("router_tune") or {}).get("rule")
-        mine = {"hash_mod": RT.get("doc_hash_mod"), "keep": int(RT.get("doc_hash_keep", 0)), "id_contains": RT.get("doc_id_contains", "-m-")}
-        if meta.get("budget") and tune_rule and info["private"] and \
-                {k: tune_rule.get(k, 0 if k == "keep" else None) for k in mine} == mine:
+        same_split = reads_own_split(meta, D, RT, d["n_docs"])
+        if meta.get("budget") and info["private"] and same_split:
             # Track 3's scheme: the expert was trained WITHOUT the tuning split and tuning read only that split,
             # so the stages combine by max (flexdp/privacy/budget.py)
             from flexdp.privacy.budget import Ledger
@@ -357,7 +423,9 @@ def run_router_tune(cfg):
         torch.cuda.empty_cache()
     cb = (cfg.get("release") or {}).get("calibrate_bias") or {}
     cal = {}
-    if cb.get("enabled"):  # the rows changed, so the public-data bias is recomputed for each tuned release
+    if cb.get("enabled") and cb.get("joint"):  # the rows changed: recompute the public-data bias, one q for all owners
+        cal["joint"] = run_calibrate_merge(cfg, tuned, cb)
+    elif cb.get("enabled"):                    # ... or per release against its own standalone model
         for o, dst in zip(owners, tuned):
             cal[o] = run_calibrate_bias(cfg, dst, cb)
     wall = time.time() - t0
@@ -407,6 +475,8 @@ def main(argv):
         run_gate1(cfg)
     elif kind == "router_tune":
         run_router_tune(cfg)
+    elif kind == "merge_calibrate":
+        run_merge_calibrate(cfg)
     else:
         raise ValueError(kind)
 
