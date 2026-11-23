@@ -606,6 +606,30 @@ Bias calibration is a ledger entry with cost 0 (public data and released rows on
 - **No measurable leakage at ε = 8**: every audit lower bound is ≤ 0.5 (far below the claimed 8, so nothing contradicts the accounting), the audit AUCs are at chance, and the exposure of inserted secrets equals that of secrets that were never inserted (reference 0.8–1.2 bits), including the ×100 secrets that record-level ε does not formally cover.
 - **The price is content, not format**: perplexity stays low, but diagnosis accuracy falls from 0.82 / 0.95 to 0.37 / 0.45. The ε = 8 expert has learned how a note is written much better than which diagnosis follows from the symptoms.
 
+### Why public text breaks at ε = 8: gating what-ifs and the shape of the DP update (CPU, exploratory)
+`scripts/gating_whatif.py`, `scripts/temperature_whatif.py` (new) on the ε = 8 merge, 48 held-out docs per domain (base public perplexity on this sample ≈ 25.8); outputs `results/t2_dp_v3_e8_gating_whatif.json`, `results/t2_dp_v3_e8_temperature_whatif.json`. The temperature τ multiplies every expert's gap to the public row (r_i ← r_pub + τ(r_i − r_pub), b_i ← τ b_i(q)); with the common public quantile q this is post-processing. Owner held-out numbers are shown to judge the idea, not to pick a setting.
+
+| merge of the two ε = 8 experts | public | resp | gen | mean gate weight on public text: public / resp / gen |
+|---|---|---|---|---|
+| as released (q = 0.9999, τ = 1) | 35.9 | 3.04 | 3.61 | 0.60 / 0.20 / 0.20 |
+| q = 0.9999, τ = 2 / 4 / 8 | 33.9 / 32.0 / 31.6 | 3.21 / 3.60 / 3.98 | 3.86 / 4.40 / 5.54 | τ = 8: 0.985 / 0.008 / 0.007 |
+| q = 0.999, τ = 2 / 4 / 8 | 34.8 / 32.5 / 30.2 | 3.39 / 3.70 / 3.98 | 3.31 / 3.56 / 4.18 | τ = 8: 0.961 / 0.021 / 0.018 |
+| q = 0.99, τ = 2 / 4 / 8 | 55.3 / 57.6 / 61.1 | 2.57 / 2.59 / 2.71 | 3.81 / 4.81 / 7.08 | τ = 8: 0.800 / 0.113 / 0.086 |
+| top-1 routing (q = 0.9999) | 25.8 | 10.48 | 12.04 | 1 / 0 / 0 |
+
+- **No inference-time gate setting meets the tolerance and keeps the in-domain gain.** Top-1 restores public text but more than half of each owner's tokens then go to the public expert alone (resp 3.0 → 10.5). With τ = 8 the experts hold 1.5% of the mean gate weight on public text and public perplexity is still +22%.
+- **The DP expert itself is far more harmful off-domain than the non-private one.** With the trained bias (no calibration), standalone resp: ε = ∞ has mean public gap +2.06 (expert weight ≈ 0.9 on public text) and public perplexity 36.9; ε = 8 has mean public gap +0.46 (weight ≈ 0.6) and public perplexity 106.9.
+- **The ε = 8 LoRA update is spectrally flat.** Per LoRA matrix (90 per expert, rank 32), B·A of the resp experts:
+
+| | ‖BA‖_F gate / up / down | top singular value | effective rank (Σσ)²/Σσ² |
+|---|---|---|---|
+| ε = 8 (818 DP-Adam steps, lr 1e-3) | 3.00 / 2.98 / 2.35 | 0.88 / 0.84 / 0.67 | 30.5 / 30.9 / 30.5 |
+| ε = ∞ (10 epochs) | 4.42 / 3.78 / 2.45 | 4.11 / 3.43 / 1.93 | 5.8 / 7.3 / 10.4 |
+
+  The DP update has about the same Frobenius norm as the non-private one but spread evenly over all 32 directions: it is mostly accumulated noise (Adam turns per-step noise into steps of size ≈ lr in every coordinate) with the learned signal inside it. A random rank-32 perturbation of that size hurts every input; on owner text the signal outweighs it, on public text nothing does.
+- Consistent with the stand-in runs: 157 DP steps at the same lr left public text unchanged (+0.0%) and learned little; 818–939 steps learn the notes and break public text.
+- So there are two causes at ε = 8, weak router separation and a noisy expert, and the second cannot be post-processed away. The levers are in training (fewer or smaller steps, weight decay or a norm bound on the LoRA factors, lower rank, SGD instead of Adam, more router movement), and under non-negotiable 5 they have to be chosen on a surrogate, not on the owner's data. **Open design decision, raised with the user.**
+
 ## Interface change proposals (2026-11-22, additive)
 - `meta.json` of a release may carry `bias_calibration` (method, q, tolerance, public ppl before/after, per-layer bias). `router.safetensors` keeps its keys; the bias values are the calibrated ones, and `router_trained.safetensors` (same keys) holds the bias as trained. Loaders that ignore unknown files and meta keys are unaffected.
 - (2026-11-23) Merge-calibrated copies of releases (`<release>-mc_<tag>`): same keys in `router.safetensors` (bias set with one common quantile at merge time), the previous file kept as `router_pre_merge_cal.safetensors`, choice recorded in `meta.json["bias_calibration_merge"]`. Additive; loaders that ignore unknown files and meta keys are unaffected.
