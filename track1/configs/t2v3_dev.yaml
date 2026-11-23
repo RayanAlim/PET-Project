@@ -1,0 +1,16 @@
+# Track 2 data v3 (three owners from DDXPlus: resp, cardio, gen; ~172k / 146k / 172k training records; members and
+# held-out records are profile-disjoint), dev model, recipe v2 (learned bias, public-data calibration).
+# Data: build with Track 2's flexdp_data.prepare --version v3 (15/15 reference hashes), copy data/v3 to data/track2_v3.
+# The public data is the same as in v2, so the existing public router is reused.
+# NOT RUN YET. Epochs are a placeholder: the regime for v3 is an open decision (NOTES.md, 2026-11-23).
+_base: t2_dev_v2.yaml
+tag: t2v3_dev
+data:
+  release: track2_v3
+  public: "jsonl:data/track2_v3/public?train=c4[1000:],heldout=c4[:1000]"
+  train: "jsonl:data/track2_v3/resp"
+  canary_manifest: data/track2_v3/canary_manifest.jsonl
+owners: [resp, cardio, gen]
+owner_shards: {resp: "jsonl:data/track2_v3/resp", cardio: "jsonl:data/track2_v3/cardio", gen: "jsonl:data/track2_v3/gen"}
+eval: {extra_domains: {pubmed: "jsonl:data/track2_v3/public?heldout=pubmed[:1000]"}}
+train: {epochs: 1}
