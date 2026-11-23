@@ -65,7 +65,7 @@ CONFIG_V2 = dict(
 )
 
 CONFIG_V3 = dict(
-    CONFIG_V2,
+    {k: v for k, v in CONFIG_V2.items() if k != "cap_per_pathology"},
     owners=["resp", "cardio", "gen"],
     owner_templates={"resp": [0, 1], "cardio": [4, 5], "gen": [2, 3]},
     # owner -> pathologies; anything not listed goes to "gen"
@@ -77,9 +77,13 @@ CONFIG_V3 = dict(
     # still the only difference, but a held-out record can no longer be a member
     # with a different age (that made "seen" non-members look more member-like than
     # members in v2).
-    # cardio has 8 pathologies vs 23 / 18, so it gets a higher cap to reach a
-    # similar size (~20k members) and keep canaries at ~7% of its train set
-    owner_cap_per_pathology={"cardio": 2500},
+    # Members per owner: ~50% of the DDXPlus train file (1,025,602 rows) split
+    # evenly over the three owners, so per-owner N (and hence sampling rate at a
+    # fixed batch size) is about the same. Within an owner the per-pathology cap is
+    # water-filled: the largest cap whose total stays within the target, so rare
+    # pathologies are used in full and common ones are capped equally. cardio
+    # (8 pathologies) can fall a little short if its member side runs out.
+    members_per_owner=171_000,
     split="grouped_profile",
     nonmember_profile_frac=0.2,
 )
@@ -114,6 +118,16 @@ def load_patients(path, owners):
     df["key"] = df.AGE.astype(str) + "|" + df.profile
     df["owner"] = df.PATHOLOGY.map(lambda p: owners.get(p, "gen"))
     return df.drop_duplicates("key")
+
+
+def waterfill_cap(sizes, total):
+    """Largest per-group cap c with sum(min(size, c)) <= total."""
+    sizes = np.asarray(sizes)
+    lo, hi = 0, int(sizes.max())
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        lo, hi = (mid, hi) if np.minimum(sizes, mid).sum() <= total else (lo, mid - 1)
+    return lo
 
 
 def stratified(df, counts, rng):
@@ -213,7 +227,10 @@ def main():
             m_side, n_side = both[~both.profile.isin(non_profiles)], both[both.profile.isin(non_profiles)]
         else:
             m_side, n_side = o_train, o_val
-        cap = C.get("owner_cap_per_pathology", {}).get(owner, C["cap_per_pathology"])
+        if "members_per_owner" in C:
+            cap = waterfill_cap(m_side.PATHOLOGY.value_counts().values, C["members_per_owner"])
+        else:
+            cap = C["cap_per_pathology"]
         members = stratified(m_side, {p: cap for p in sorted(m_side.PATHOLOGY.unique())}, rng)
         m_counts = members.PATHOLOGY.value_counts()
         h_target = (m_counts / m_counts.sum() * C["n_heldout"]).round().astype(int)
@@ -301,6 +318,7 @@ def main():
         m_prof = Counter(r["profile"] for r in splits["members"])
         stats["owners"][owner] = dict(
             pathologies=dict(Counter(r["pathology"] for r in splits["members"]).most_common()),
+            **({"cap_per_pathology": int(cap)} if "members_per_owner" in C else {}),
             removed=dict(removed),
             tokens={k: lens(v) for k, v in splits.items()},
             canaries={f"{t}|level={l}|included={inc}": n for (t, l, inc), n in

@@ -23,7 +23,7 @@ Data isn't committed. The build is deterministic, and `check_hashes` compares yo
 with the reference hashes in `flexdp_data/expected_hashes/`.
 
 ## How you get the data
-You rebuild it! After cloning, run three commands. The downloads take a few minutes and the build about 1 minute:
+You rebuild it! After cloning, run three commands. The downloads take a few minutes and the build about 2 minutes:
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt 
 bash flexdp_data/download.sh
@@ -39,9 +39,11 @@ The last command should say `15/15 files match`. If it does, everyone is trainin
 fake patient records from DDXPlus, so there are no real patients and no ethics headaches. Each record is a short clinical note: age, symptoms, history, diagnosis.
 
 Three “hospitals” (v3):
-- resp: a lung and ENT clinic, about 22k notes
-- cardio: a heart clinic, about 20k notes
-- gen: ER and everything else, about 18k notes
+- resp: a lung and ENT clinic, about 171k notes
+- cardio: a heart clinic, about 144k notes
+- gen: ER and everything else, about 171k notes
+
+That's about half of DDXPlus. (v2 used only 5%.)
 
 They have different patients, different diseases and different note styles. That’s what FlexOlmo needs: each hospital trains its own expert.
 

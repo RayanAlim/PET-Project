@@ -30,6 +30,12 @@ def test_v3_owner_lists_disjoint():
     assert set(prepare.CARDIO_PATHOLOGIES).isdisjoint(prepare.RESP_PATHOLOGIES)
 
 
+def test_waterfill_cap():
+    assert prepare.waterfill_cap([10, 100, 100], 110) == 50      # 10 + 50 + 50
+    assert prepare.waterfill_cap([10, 100, 100], 1000) == 100    # everything fits
+    assert prepare.waterfill_cap([5, 5], 3) == 1
+
+
 def test_v2_config_frozen():
     C = prepare.CONFIGS["v2"]
     assert C["owners"] == ["resp", "gen"] and "split" not in C and "owner_pathologies" not in C

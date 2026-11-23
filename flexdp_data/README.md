@@ -9,14 +9,15 @@ There are two frozen releases:
 | `data/v2` | `resp`, `gen` | DDXPlus train vs. validate files | frozen; Gate 1 was run on it |
 
 Both are built by `prepare.py` (`CONFIG_V3`, `CONFIG_V2`). v2 still rebuilds byte-identically.
+v3 uses ~47% of DDXPlus train as members; v2 used 5%.
 
 ## Owners (v3)
 
 | owner | institution it stands in for | pathologies | members | note style (templates) |
 |---|---|---|---|---|
-| `resp` | respiratory & ENT clinic | 23: ICD-10 chapter J + whooping cough, TB, otitis media, pulmonary neoplasm, sarcoidosis | 22,225 | 0, 1 |
-| `cardio` | cardiology clinic | 8: ICD-10 chapter I (AFib, PSVT, stable/unstable angina, NSTEMI/STEMI, myocarditis, pericarditis, pulmonary embolism) | 20,000 | 4, 5 |
-| `gen` | emergency / internal medicine | 18: everything else (GI, neuro, infectious, allergy, ...) | 17,654 | 2, 3 |
+| `resp` | respiratory & ENT clinic | 23: ICD-10 chapter J + whooping cough, TB, otitis media, pulmonary neoplasm, sarcoidosis | 170,964 | 0, 1 |
+| `cardio` | cardiology clinic | 8: ICD-10 chapter I (AFib, PSVT, stable/unstable angina, NSTEMI/STEMI, myocarditis, pericarditis, pulmonary embolism) | 144,420 | 4, 5 |
+| `gen` | emergency / internal medicine | 18: everything else (GI, neuro, infectious, allergy, ...) | 170,986 | 2, 3 |
 
 In v2, `cardio`'s pathologies were part of `gen`, and `resp` is defined the same way in both releases.
 
@@ -28,9 +29,17 @@ Each owner writes in its own note style, the way real institutions do. To remove
 formatting signal and test routing on content alone, give every owner all templates in
 `owner_templates`.
 
-`cardio` has only 8 pathologies, so its cap is 2,500 per pathology (others: 1,000). This keeps the
-three owners at a similar size and canaries at 7–8% of each train set. Owner sizes still differ
-by about 25%. Report per-owner ε and utility, not one averaged number.
+**Size.** v3 uses 486,370 member records, about 47% of the DDXPlus train file (v2 used 5%).
+Each owner targets 171,000 members (`members_per_owner`), so per-owner N, and with it the DP
+sampling rate at a fixed batch size, is about the same. Within an owner, the per-pathology cap is
+water-filled: rare pathologies are used in full, and common ones are capped at the same level
+(resp 8,436, gen 10,453, cardio 24,901 per pathology). `cardio` has only 8 pathologies, so it runs
+out at 144,420 members, which is everything on its member side. That's 16% below the other two.
+Report per-owner ε and utility, not one averaged number.
+
+One epoch over all three owners is about 61M tokens, roughly 8× v2. At Track 1's measured 1B rate
+(~4.9k tok/s on an L40S), that's about 1.2 GPU-h per owner per epoch. The build takes about 2 minutes,
+needs about 5 GB of RAM, and writes 700 MB.
 
 Public / routing-negative data: C4 (general) and PubMed abstracts (hard negative, medical but
 not owner data). These are identical in v2 and v3.
@@ -53,9 +62,9 @@ add a new version (`CONFIG_V4`, `data/v4`) instead of editing an existing one.
 
 | file | resp | cardio | gen | role |
 |---|---|---|---|---|
-| `<owner>/train.jsonl` | 23,862 | 21,621 | 19,257 | members (records + inserted canary copies), shuffled |
-| `<owner>/heldout.jsonl` | 3,000 | 3,000 | 3,001 | non-members for MIA; same pathology mix as that owner's members |
-| `<owner>/diag_eval.jsonl` | 1,134 | 400 | 900 | utility: up to 50 per pathology; score `target` given `prompt` |
+| `<owner>/train.jsonl` | 172,561 | 146,024 | 172,608 | members (records + inserted canary copies), shuffled |
+| `<owner>/heldout.jsonl` | 2,998 | 3,000 | 2,994 | non-members for MIA; same pathology mix as that owner's members |
+| `<owner>/diag_eval.jsonl` | 1,135 | 400 | 900 | utility: up to 50 per pathology; score `target` given `prompt` |
 | `<owner>/router_init.jsonl` | 1,000 | 1,000 | 1,000 | **subset of members** for the router vector (counts toward DP budget) |
 | `public/c4.jsonl`, `public/pubmed.jsonl` | | | | 10,000 / 5,000 public docs |
 | `canary_manifest.jsonl` | 1,060 | 1,060 | 1,060 | every canary, inserted or not, with `owner` and ground truth |
@@ -100,9 +109,12 @@ Each inserted copy is a separate document in `<owner>/train.jsonl` (`doc_id = <c
 - **`audit_record`** (one-run audit, realistic): a fake record with an `MRN: dddddddd` line.
   500 candidates, p=0.5.
 
-Canary docs make up 6.9% (`resp`), 7.5% (`cardio`) and 8.3% (`gen`) of train in v3. Doc-level DP
-protects a secret repeated k times with only about kε (group privacy). The repeat levels are
-there to show that gap.
+Canary docs make up about 1% of train in v3 (0.9% `resp`, 1.1% `cardio`, 0.9% `gen`), down from
+6–8% at v2 size. Doc-level DP protects a secret repeated k times with only about kε (group privacy).
+The repeat levels are there to show that gap.
+
+With 8× more data per epoch, a canary inserted once is seen as rarely as before but among far more
+other records. Re-check Gate 2 (leakage at ε=∞) on v3 before the DP grid.
 
 ## Known properties to keep in mind
 
@@ -111,12 +123,12 @@ there to show that gap.
 
   | v3 | resp | cardio | gen |
   |---|---|---|---|
-  | members with a unique profile | 73.0% | 89.9% | 88.4% |
-  | mean tokens | 104 | 133 | 132 |
+  | members with a unique profile | 70.0% | 85.3% | 82.0% |
+  | mean tokens | 109 | 137 | 134 |
 
   `resp` members repeat profiles more often (short, common respiratory presentations), so
   record-level MIA will differ by owner for reasons unrelated to privacy.
-- Rare pathologies are fully used even though the rest of DDXPlus is not. Examples: Bronchiolitis
-  (227 members in `resp`) and Ebola (654 in `gen`). Overall, v3 uses about 6% of DDXPlus train.
+- Rare pathologies are used in full, so the mix is not uniform. Examples: Bronchiolitis
+  (227 members in `resp`), Ebola (674 in `gen`) and Myocarditis (10,079 in `cardio`).
 - PubMed text is lowercased and pre-tokenized in the source. Light punctuation cleanup only.
 - Owner-vs-public 13-gram overlap filter removed 0 docs (expected for synthetic data). It's kept as a check.
