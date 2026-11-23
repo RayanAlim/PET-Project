@@ -524,6 +524,22 @@ Shared repo `main` @ f072ce0 (7 new commits by Track 2, 2026-11-22). Built local
 - **DP gets cheaper in noise** at these sizes: q = 256 / 172k ≈ 0.0015 instead of 0.011.
 - **Open decision (for the team)**: the regime on v3. On v2, canaries only leaked measurably after ~10 passes (audit ε lower bound 0.0–0.3 at 1 epoch, 4.2–4.9 at 10). With v3 at 1–2 epochs the non-private baseline may show no canary leakage to remove; with 10 epochs the grid costs ~7× more. Options: (a) keep v2 for the leakage story and use v3 for utility/routing with three owners; (b) v3 at 2–3 epochs and check the ε=∞ audit first; (c) v3 subsampled per owner. Not decided here.
 
+### v3 probe prepared (2026-11-23, not run yet)
+
+- Job `scripts/sm/jobs/t2v3_probe.sh`: one epoch per owner at eps = inf on `configs/t2v3_dev.yaml` (recipe v2), the
+  four-expert merge as released and with one common calibration quantile, then Track 2's harness on each standalone
+  expert and on both merges (delta 1e-5 in the audit bound, as in the recipe-v3 DP jobs; the v2 baseline used 1e-6).
+- The harness for N owners is a copy of Track 2's `flexdp_eval` at their commit f072ce0, staged under
+  `external/PET-Project-v3/` (gitignored). `external/PET-Project` stays at ade7b57 so the eps = 1 job uses the same
+  harness as the eps = 8 job. The differences are the list of diagnosis candidates (all owners in the release) and a
+  bootstrap fix.
+- `scripts/sm/submit.py` now ships `data/track2_v3` with the job data.
+- CPU check (600 notes per owner, 12 steps): three experts train and release, the four-expert merge evaluates, and the
+  merge-time calibration picks one quantile for the three owners. A cap below ~350 notes leaves cardio and gen with no
+  router-init notes among the first rows and the trainer stops with "no docs of split 'router_init'"; that is a
+  property of the cap, not of the data.
+
+
 ## Interface change proposals (2026-11-22, additive)
 - `meta.json` of a release may carry `bias_calibration` (method, q, tolerance, public ppl before/after, per-layer bias). `router.safetensors` keeps its keys; the bias values are the calibrated ones, and `router_trained.safetensors` (same keys) holds the bias as trained. Loaders that ignore unknown files and meta keys are unaffected.
 - (2026-11-23) Merge-calibrated copies of releases (`<release>-mc_<tag>`): same keys in `router.safetensors` (bias set with one common quantile at merge time), the previous file kept as `router_pre_merge_cal.safetensors`, choice recorded in `meta.json["bias_calibration_merge"]`. Additive; loaders that ignore unknown files and meta keys are unaffected.
