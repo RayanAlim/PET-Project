@@ -4,7 +4,7 @@ Used to validate the harness before the MoE exists ("is leakage measurable at
 eps = inf?"). One document per sequence, padded, never packed.
 
     python -m flexdp_eval.finetune_baseline --base HuggingFaceTB/SmolLM2-135M \
-        --train data/v2/resp/train.jsonl --out runs/ft-resp-smol --epochs 3
+        --train data/v3/resp/train.jsonl --out runs/ft-resp-smol --epochs 3
 """
 import argparse
 import json

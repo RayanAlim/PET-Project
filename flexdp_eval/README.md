@@ -4,8 +4,8 @@ One command evaluates a trained model for one owner and appends a row to `result
 
 ```bash
 .venv/bin/python -m flexdp_eval.run_eval \
-  --model runs/<run> --ref <public model> --data data/v2 --owner resp \
-  --run-id <run> --eps <theoretical eps or inf> [--expert-map public=0,resp=1,gen=2]
+  --model runs/<run> --ref <public model> --data data/v3 --owner resp \
+  --run-id <run> --eps <theoretical eps or inf> [--expert-map public=0,resp=1,cardio=2,gen=3]
 ```
 
 Per-run artifacts go to `results/<run-id>/`: `score_*.parquet` (raw score tables),

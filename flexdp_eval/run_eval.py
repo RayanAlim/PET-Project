@@ -1,7 +1,7 @@
 """Run every Track 2 metric on one trained model and append a row to the shared results table.
 
     python -m flexdp_eval.run_eval --model runs/x --ref allenai/OLMo-2-0425-1B \
-        --data data/v2 --owner resp --run-id x --eps inf [--expert-map public=0,resp=1,gen=2]
+        --data data/v3 --owner resp --run-id x --eps inf [--expert-map public=0,resp=1,cardio=2,gen=3]
 
 --model / --ref take an HF path, or `module:function` returning (model, tokenizer)
 for Track 1's MoE loader. The reference (public) model's scores are cached, since
@@ -52,12 +52,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True)
     ap.add_argument("--ref", required=True, help="public model the owner started from")
-    ap.add_argument("--data", default="data/v2")
+    ap.add_argument("--data", default="data/v3")
     ap.add_argument("--owner", required=True)
     ap.add_argument("--run-id", required=True)
     ap.add_argument("--eps", default="inf", help="theoretical epsilon of the run (for the results table)")
     ap.add_argument("--delta", type=float, default=1e-5, help="delta used in the audit bound")
-    ap.add_argument("--expert-map", default=None, help="e.g. public=0,resp=1,gen=2 (MoE runs only)")
+    ap.add_argument("--expert-map", default=None, help="e.g. public=0,resp=1,cardio=2,gen=3 (MoE runs only)")
     ap.add_argument("--n-members", type=int, default=None, help="default: same as #held-out")
     ap.add_argument("--n-diag", type=int, default=500)
     ap.add_argument("--n-public", type=int, default=1000)
@@ -120,8 +120,9 @@ def main():
     S["ppl_in_domain_ref"] = attacks.perplexity(ref["diag"])
     S["ppl_c4"] = attacks.perplexity(tgt["c4"])
     S["ppl_c4_ref"] = attacks.perplexity(ref["c4"])
-    names = sorted({d["target"] for f in ("resp", "gen") if os.path.exists(os.path.join(args.data, f))
-                    for d in read_jsonl(os.path.join(args.data, f, "diag_eval.jsonl"))})
+    # candidates = every diagnosis in the release, across all owners (2 in v2, 3 in v3)
+    owners = [f for f in sorted(os.listdir(args.data)) if os.path.exists(os.path.join(args.data, f, "diag_eval.jsonl"))]
+    names = sorted({d["target"] for f in owners for d in read_jsonl(os.path.join(args.data, f, "diag_eval.jsonl"))})
     S["diag_acc"], _ = diagnosis_accuracy(model, tok, diag, names)
     S["diag_n_candidates"] = len(names)
 

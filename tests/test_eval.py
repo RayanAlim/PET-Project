@@ -115,3 +115,9 @@ def test_score_routing_columns():
     df = score(TinyLM(moe=True), TinyTok(), [dict(doc_id="a", text="abcd"), dict(doc_id="b", text="ab")])
     assert np.array(df.routing_mean[0]).shape == (2, 3)
     assert np.allclose(np.array(df.routing_top1[1]).sum(-1), 1.0)
+
+
+def test_mia_metrics_without_bootstrap():
+    rng = np.random.default_rng(0)
+    out = attacks.mia_metrics(rng.normal(1, 1, 200), rng.normal(0, 1, 200), n_boot=0)
+    assert 0.5 < out["auc"] < 1 and not any(k.endswith("_ci") for k in out)

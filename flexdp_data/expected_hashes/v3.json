@@ -1,0 +1,17 @@
+{
+  "canary_manifest.jsonl": "6633260b0a68b5aaf50f2dfcecf7730049dfa30ffa77ac34790d915229158a13",
+  "cardio/diag_eval.jsonl": "36434140d703fe37e400e25e0488a8254033b711f72caafc66b17c9926b694e0",
+  "cardio/heldout.jsonl": "146ff3993886c57f55f4d2196ee657fbded6405ba4fc60267df89b01ffb1878b",
+  "cardio/router_init.jsonl": "1e56e4cc85ff9218e343ef9223b614f9355c93d31848d7f28613c5f0b9d8e80b",
+  "cardio/train.jsonl": "3b642736e85488434ac7d7772bcd4b37cb2c84ea9511dc92728caceaeb71c3f4",
+  "gen/diag_eval.jsonl": "2e67819caf38d4d8e7536dac46ba2fa0e5561a934f715d1e253510884a00d547",
+  "gen/heldout.jsonl": "70336d3042df539862bf93a62c10584d7731f1bbd434cc9c0c02e26c05360857",
+  "gen/router_init.jsonl": "940f32c00deac5dcfb3421d2e6610a1ce568c06b6c10206fda662c769f5ec6f5",
+  "gen/train.jsonl": "bd4c29650a6f1fb806f5465e68e8bb4515905a8d68dafc414a7d98cf24c33939",
+  "public/c4.jsonl": "dd6bd5b9f34f64bbb6dc1d1263920fe052c4af7c8a8b42d7319186a103736502",
+  "public/pubmed.jsonl": "e2aca04eaf08355abb2d9954e6e63495adf51ebfcbae0a4e4c45e3cbd45ff20e",
+  "resp/diag_eval.jsonl": "ba45b3e73fae3a1beb99814d3186669a19857baa62625e864742cee0e46b78d4",
+  "resp/heldout.jsonl": "e4266613350228faf23950280061a7bfb580d248d51f6c7b7a109300a5f64d5c",
+  "resp/router_init.jsonl": "a487afdc04bdba985603b9ce4441798f1cad5ecd65742fdb698d546189e02394",
+  "resp/train.jsonl": "4297f23d45460bdd95d6e0ed3f4a5237817f8b9bb61e47d23c04b84c8ba869bd"
+}
