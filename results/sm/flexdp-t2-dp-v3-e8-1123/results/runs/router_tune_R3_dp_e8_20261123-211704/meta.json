@@ -1,0 +1,179 @@
+{
+  "run_id": "router_tune_R3_dp_e8_20261123-211704",
+  "track": 1,
+  "kind": "router_tune",
+  "base_model": "HuggingFaceTB/SmolLM2-135M",
+  "recipe": "R3",
+  "router_tuning": {
+    "owners": [
+      "resp",
+      "gen"
+    ],
+    "private": true,
+    "steps": 175,
+    "logical_batch": 256,
+    "public_batch": 64,
+    "lr": 0.001,
+    "max_grad_norm": 0.6796037554740906,
+    "max_grad_norm_source": "median per-sample router-gradient norm on 64 public docs",
+    "seed": 0,
+    "accountant": "opacus_rdp_interim",
+    "wall_s": 3310.580270051956,
+    "row_move_rel": 0.15706086158752441,
+    "trained_params": "router rows of all owner experts (weights only); biases set afterwards from public data",
+    "per_owner": {
+      "resp": {
+        "n_docs": 1902,
+        "sample_rate": 0.13459516298633017,
+        "delta": 1e-05,
+        "noise_multiplier": 1.399231059398571,
+        "sampled_total": 45053,
+        "clipped_frac": 0.9928750582647105,
+        "empty_batches": 0,
+        "eps_router_tuning": 7.999999999999978,
+        "accountant_history": [
+          [
+            1.399231059398571,
+            0.13459516298633017,
+            175
+          ]
+        ],
+        "eps_total": 7.999999999999993,
+        "prior_history": [
+          [
+            0.60455322265625,
+            0.01222774168895682,
+            818
+          ]
+        ],
+        "composition": "max over disjoint splits"
+      },
+      "gen": {
+        "n_docs": 2303,
+        "sample_rate": 0.11115935735996527,
+        "delta": 1e-05,
+        "noise_multiplier": 1.2286548694601107,
+        "sampled_total": 44743,
+        "clipped_frac": 1.0,
+        "empty_batches": 0,
+        "eps_router_tuning": 7.999999999999963,
+        "accountant_history": [
+          [
+            1.2286548694601107,
+            0.11115935735996527,
+            175
+          ]
+        ],
+        "eps_total": 7.999999999999993,
+        "prior_history": [
+          [
+            0.592041015625,
+            0.010650690630720586,
+            939
+          ]
+        ],
+        "composition": "max over disjoint splits"
+      }
+    },
+    "run_id": "router_tune_R3_dp_e8_20261123-211704",
+    "tuning_split": {
+      "name": "router_tune",
+      "disjoint_splits": {
+        "router_init": {
+          "file": "router_init"
+        },
+        "router_tune": {
+          "hash_mod": 11,
+          "keep": 0,
+          "id_contains": "-m-"
+        }
+      }
+    },
+    "source_releases": [
+      "train_expert_resp_R3_t2_dp_v3_e8_20261123-183127",
+      "train_expert_gen_R3_t2_dp_v3_e8_20261123-193121"
+    ],
+    "train_shard_hash": {
+      "resp": "d64ddf5d41e385af346ca5f34dd72b682c104d3898fd00c6d08f9d251558f906",
+      "gen": "a717f9581905c91bb6da68d0c4aebced9782575ac71e84fa0f5ad29511d250c1"
+    },
+    "public_data": "jsonl:data/track2_v2/public?train=c4[1000:],heldout=c4[:1000]",
+    "public_router_sha256": "417e4bed4c818053b86fbf0d2d50eb6c74c56ca35d7b2957b4dc8bc93dc0404a",
+    "hyperparam_source": "logical batch 256, 2 epochs, Adam lr 1e-3 = the a-priori DP settings of the math/code stand-in runs; clip from public data",
+    "git_commit": "198ba01eb707ff0173b4efe13e29eb62a08a9079"
+  },
+  "bias_calibration": {
+    "joint": {
+      "method": "public_quantile_common_q",
+      "q": 0.9999,
+      "q_grid": [
+        0.9,
+        0.99,
+        0.999,
+        0.9999
+      ],
+      "tol_pct": 3.0,
+      "met_tolerance": false,
+      "n_owners": 2,
+      "merged_with": [
+        "train_expert_resp_R3_t2_dp_v3_e8_20261123-183127-rt_dp_e8",
+        "train_expert_gen_R3_t2_dp_v3_e8_20261123-193121-rt_dp_e8"
+      ],
+      "n_cal_docs": 1000,
+      "n_cal_tokens": 210793,
+      "n_val_docs": 500,
+      "public_ppl_base": 24.40347218415971,
+      "public_ppl_merged_before": 29.491079961360775,
+      "public_ppl_merged_calibrated": 30.643200218368364,
+      "tried": [
+        {
+          "q": 0.9,
+          "public_ppl": 52.966391435103034,
+          "public_ppl_change_pct": 117.04448873256447,
+          "bias_mean_per_owner": [
+            -0.5617100596427917,
+            -0.7292984127998352
+          ]
+        },
+        {
+          "q": 0.99,
+          "public_ppl": 39.99588151742499,
+          "public_ppl_change_pct": 63.894224623438255,
+          "bias_mean_per_owner": [
+            -0.9535064697265625,
+            -1.1650768518447876
+          ]
+        },
+        {
+          "q": 0.999,
+          "public_ppl": 31.40540556080397,
+          "public_ppl_change_pct": 28.69236526591168,
+          "bias_mean_per_owner": [
+            -1.3639060258865356,
+            -1.5904148817062378
+          ]
+        },
+        {
+          "q": 0.9999,
+          "public_ppl": 30.643200218368364,
+          "public_ppl_change_pct": 25.569017339503276,
+          "bias_mean_per_owner": [
+            -1.6390374898910522,
+            -1.9115748405456543
+          ]
+        }
+      ],
+      "privacy": "post-processing of the released router rows with public data only",
+      "public_data": "jsonl:data/track2_v2/public?train=c4[1000:],heldout=c4[:1000]",
+      "seed": 0
+    }
+  },
+  "tuned_releases": [
+    "/opt/repo/releases/train_expert_resp_R3_t2_dp_v3_e8_20261123-183127-rt_dp_e8",
+    "/opt/repo/releases/train_expert_gen_R3_t2_dp_v3_e8_20261123-193121-rt_dp_e8"
+  ],
+  "git_commit": "198ba01eb707ff0173b4efe13e29eb62a08a9079",
+  "hardware": "1x NVIDIA A10G",
+  "wall_s": 3451.451333761215,
+  "gpu_hours": 0.9587364816003375
+}
