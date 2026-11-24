@@ -1,0 +1,17 @@
+{
+  "run_id": "gate1_eval_dp_sweep_lr3e-4_20261124-053516",
+  "kind": "eval",
+  "releases": [
+    "/opt/repo/releases/train_expert_math_R2_dp_sweep_lr3e-4_20261124-045935"
+  ],
+  "base_model": "HuggingFaceTB/SmolLM2-135M",
+  "git_commit": "ef67305cd86c542d1647a99015b4001e42d0f747",
+  "hardware": "1x NVIDIA A10G",
+  "wall_s": 6.010927438735962,
+  "gpu_hours": 0.001669702066315545,
+  "merge": {
+    "top_k": -1,
+    "softmax_mode": "all_then_topk",
+    "renorm": false
+  }
+}

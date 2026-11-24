@@ -1,0 +1,65 @@
+{
+ "n_eval": 48,
+ "results": {
+  "resp_eps8": {
+   "release": "results/sm/flexdp-t2-dp-v3-e8-1123/releases/train_expert_resp_R3_t2_dp_v3_e8_20261123-183127",
+   "w=0.1": {
+    "public_ppl": 26.520342907503775,
+    "expert_mass": 0.1
+   },
+   "w=0.25": {
+    "public_ppl": 29.357366841974464,
+    "expert_mass": 0.25
+   },
+   "w=0.5": {
+    "public_ppl": 42.12307596131294,
+    "expert_mass": 0.5
+   }
+  },
+  "resp_inf_ep10": {
+   "release": "releases/train_expert_resp_R0_t2_dev_v2_ep10_20261122-211640",
+   "w=0.1": {
+    "public_ppl": 25.963825608870938,
+    "expert_mass": 0.1
+   },
+   "w=0.25": {
+    "public_ppl": 26.739197593673946,
+    "expert_mass": 0.25
+   },
+   "w=0.5": {
+    "public_ppl": 29.398871274559262,
+    "expert_mass": 0.5
+   }
+  },
+  "math_eps8_base": {
+   "release": "results/sm/flexdp-dp-sweep-1124/releases/train_expert_math_R2_dp_sweep_base_20261124-034942",
+   "w=0.1": {
+    "public_ppl": 25.8618693796184,
+    "expert_mass": 0.1
+   },
+   "w=0.25": {
+    "public_ppl": 25.993303266065748,
+    "expert_mass": 0.25
+   },
+   "w=0.5": {
+    "public_ppl": 26.351883438948494,
+    "expert_mass": 0.5
+   }
+  },
+  "math_eps8_lr3e-4": {
+   "release": "results/sm/flexdp-dp-sweep-1124/releases/train_expert_math_R2_dp_sweep_lr3e-4_20261124-045935",
+   "w=0.1": {
+    "public_ppl": 25.867690227026902,
+    "expert_mass": 0.1
+   },
+   "w=0.25": {
+    "public_ppl": 25.997693238777273,
+    "expert_mass": 0.25
+   },
+   "w=0.5": {
+    "public_ppl": 26.362003924761822,
+    "expert_mass": 0.5
+   }
+  }
+ }
+}

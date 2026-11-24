@@ -193,7 +193,7 @@ Account details, spend and approvals are kept out of this repo (see CLAUDE.md). 
   - DP sensitivity ep4: expert done; eval lost.
   - DP sensitivity b1024 and 1B fixed-bias: never started.
   - All four were rerun on 2026-11-10 (results above). Everything else had completed. Local repo, data and caches were intact at the last commit, and the tests passed after the restore.
-- **GPU-hours:** cumulative Track 1 ≈33.8 (billable job time, all instance types) through `flexdp-t2v3-probe-1123` (4.55).
+- **GPU-hours:** cumulative Track 1 ≈37.0 (billable job time, all instance types) through `flexdp-dp-sweep-1124` (3.22; probe `flexdp-t2v3-probe-1123` 4.55).
   - 2026-11-22 `flexdp-t2-gate1-dev-1122`: 1× ml.g5.2xlarge (A10G), 72.6 billable min = 1.21 GPU-h. One job, no retries, 1.5 h cap.
   - 2026-11-22 `flexdp-t2-gate1-dev-fixed-1122`: 1× ml.g5.2xlarge (A10G), 72.6 billable min = 1.21 GPU-h. One job, no retries, 1.5 h cap.
   - 2026-11-22 `flexdp-t2-dev-oracle-sweep-1122`: 1× ml.g5.2xlarge (A10G), 139.9 billable min = 2.33 GPU-h. One job, no retries, 2.75 h cap.
@@ -607,6 +607,8 @@ Bias calibration is a ledger entry with cost 0 (public data and released rows on
 - **The price is content, not format**: perplexity stays low, but diagnosis accuracy falls from 0.82 / 0.95 to 0.37 / 0.45. The ε = 8 expert has learned how a note is written much better than which diagnosis follows from the symptoms.
 
 ### Why public text breaks at ε = 8: gating what-ifs and the shape of the DP update (CPU, exploratory)
+**Partly superseded (2026-11-24):** the attribution of the off-domain harm to accumulated DP-Adam noise did not survive the surrogate sweep; see "DP training-regime sweep on the surrogate: results, and a correction" below. The measurements in this section stand.
+
 `scripts/gating_whatif.py`, `scripts/temperature_whatif.py` (new) on the ε = 8 merge, 48 held-out docs per domain (base public perplexity on this sample ≈ 25.8); outputs `results/t2_dp_v3_e8_gating_whatif.json`, `results/t2_dp_v3_e8_temperature_whatif.json`. The temperature τ multiplies every expert's gap to the public row (r_i ← r_pub + τ(r_i − r_pub), b_i ← τ b_i(q)); with the common public quantile q this is post-processing. Owner held-out numbers are shown to judge the idea, not to pick a setting.
 
 | merge of the two ε = 8 experts | public | resp | gen | mean gate weight on public text: public / resp / gen |
@@ -630,7 +632,7 @@ Bias calibration is a ledger entry with cost 0 (public data and released rows on
 - Consistent with the stand-in runs: 157 DP steps at the same lr left public text unchanged (+0.0%) and learned little; 818–939 steps learn the notes and break public text.
 - So there are two causes at ε = 8, weak router separation and a noisy expert, and the second cannot be post-processed away. The levers are in training (fewer or smaller steps, weight decay or a norm bound on the LoRA factors, lower rank, SGD instead of Adam, more router movement), and under non-negotiable 5 they have to be chosen on a surrogate, not on the owner's data. **Open design decision, raised with the user.**
 
-### DP training-regime sweep on the surrogate (2026-11-24; the user chose it over running ε = 1 first; submitted as `flexdp-dp-sweep-1124` at commit ef67305, results pending)
+### DP training-regime sweep on the surrogate (2026-11-24; the user chose it over running ε = 1 first; submitted as `flexdp-dp-sweep-1124` at commit ef67305, results in the section after the probe)
 `configs/dp_dev_sweep.yaml`, `scripts/sm/jobs/dp_sweep_standin.sh`: stand-in math (20,000 docs, no Track 2 owner data), dev model, ε = 8, δ = 1e-5, PRV, R2, seq_len 128. Runs, one knob each: `base` (10 epochs, logical batch 256, lr 1e-3, rank 32: the failing regime), `b1024` (logical batch 1024), `lr3e-4`, `ep3`, `r8`, `wd1` (weight decay 1.0). Read-outs: in-domain perplexity, public perplexity with the trained and the calibrated bias, router gaps, and the spectrum of B·A from the released weights. The ε = 1 job on Track 2 data waits for the outcome. CPU smoke of the config passed.
 
 ## Three-hospital probe on Track 2 data v3 (dev model, ε = ∞, 1 epoch, recipe v2), 2026-11-24
@@ -691,6 +693,45 @@ Top-1 share and mean gate weight per expert, mean over layers, in the order publ
 - Utility and routing with three owners can be studied at one epoch, cheaply. The leakage story cannot: the record-level audit has no headroom at one epoch. Options: (a) keep v2 (10 epochs on 25k notes) for the audit and use v3 for utility and routing; (b) several epochs on v3 (each non-private epoch ≈ 2 GPU-h for three experts on the dev model, DP several times that); (c) Track 2 changes the canaries (stronger or repeated insertions), which changes what the audit measures. Not decided here.
 - For DP the larger shards help: at the same batch size the sampling rate is ~7× lower than on v2, so the same ε needs less noise per step.
 - The expert-against-expert confusion is now the main utility loss at ε = ∞, ahead of anything DP does, and it gets worse with every owner added.
+
+## DP training-regime sweep on the surrogate: results, and a correction to the ε = 8 diagnosis (2026-11-24)
+
+Job `flexdp-dp-sweep-1124` at commit ef67305, completed, exit 0, 3.22 GPU-h. Raw results in `results/sm/flexdp-dp-sweep-1124/`. Stand-in math (20,000 docs), dev model, R2, ε = 8 (Opacus PRV, δ = 1e-5, C = 1), seq_len 128. No Track 2 owner data was used.
+
+| run | σ | q | steps | ε | math ppl (base 10.867) | public ppl standalone (base 18.790) | public ppl trained / calibrated bias (base 18.760) | router gap owner / public (init 0.32 / −0.21) | LoRA BA: eff. rank, top sv, Frobenius | routing acc |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `base` (10 ep, batch 256, lr 1e-3, rank 32) | 0.609 | 0.0128 | 782 | 7.995 | 9.704 | 18.972 | 18.997 / 18.912 | 0.42 / −0.12 | 31.7, 0.587, 2.576 | 0.803 |
+| `b1024` | 0.792 | 0.0512 | 196 | 7.998 | 9.745 | 18.915 | 18.937 / 18.858 | 0.43 / −0.12 | 31.6, 0.277, 1.141 | 0.809 |
+| `lr3e-4` | 0.609 | 0.0128 | 782 | 7.995 | 10.033 | 18.999 | 18.990 / 18.936 | 0.39 / −0.15 | 31.6, 0.144, 0.611 | 0.810 |
+| `ep3` | 0.530 | 0.0128 | 235 | 7.992 | 9.958 | 18.955 | 18.960 / 18.891 | 0.40 / −0.15 | 31.7, 0.285, 1.239 | 0.810 |
+| `r8` (rank 8) | 0.609 | 0.0128 | 782 | 7.995 | 9.794 | 18.979 | 18.990 / 18.904 | 0.42 / −0.12 | 8.0, 0.526, 1.301 | 0.803 |
+| `wd1` (weight decay 1.0) | 0.609 | 0.0128 | 782 | 7.995 | 9.830 | 19.007 | 18.939 / 18.934 | −0.43 / −0.86 | 31.6, 0.336, 1.443 | 0.560 |
+
+Calibration picked q = 0.9 and met the 3% tolerance in every run.
+
+- **The surrogate does not reproduce the public-text failure.** In the regime that fails on the clinical data (`base`), public perplexity is +1.0% standalone, with a LoRA update of the same shape and size as the clinical ε = 8 experts (effective rank 31.7, top singular value 0.59, Frobenius 2.58; clinical resp / gen with the same code: 31.4, 0.79 / 0.91, 2.78 / 3.08). So the sweep cannot rank the regimes on the problem it was run for; all six are within 0.5% of each other on public text.
+- In-domain, the starting regime is the best of the six (−10.7% against base); every change costs a little (lr 3e-4 the most, −7.7%). There is no non-private 10-epoch run at seq_len 128 to compare with.
+- **What the surrogate does reproduce: the router hardly moves under DP.** Owner-minus-public separation goes from 0.53 at init to 0.54–0.55 after training in every regime (non-private, 1 epoch, older run: 0.67 → 1.21). Batch size, learning rate, epochs and rank do not change this.
+- `wd1` is confounded: AdamW applies the decay to the router rows as well, which pulled the owner's row towards zero (gap negative, routing accuracy 0.56). Weight decay must exclude the router group if it is used at all. `meta.json` also does not record `train.weight_decay`. Neither is fixed yet.
+
+### Fixed gate weight: what an expert costs on public text per unit of weight (`scripts/fixed_gate_whatif.py`, CPU, 48 public docs, base ≈ 25.8)
+Router replaced by a constant so the expert gets weight w on every token in every layer (post-processing; public text only). Output: `results/fixed_gate_whatif.json`.
+
+| expert | w = 0.1 | w = 0.25 | w = 0.5 |
+|---|---|---|---|
+| clinical resp, ε = 8 (10 ep) | 26.52 | 29.36 | 42.12 |
+| clinical resp, ε = ∞ (10 ep) | 25.96 | 26.74 | 29.40 |
+| math, ε = 8 `base` | 25.86 | 25.99 | 26.35 |
+| math, ε = 8 `lr3e-4` (update 4× smaller) | 25.87 | 26.00 | 26.36 |
+
+- **Correction to "Why public text breaks at ε = 8" above.** That section attributed the off-domain harm to accumulated DP-Adam noise, on the evidence of the flat spectrum. The sweep contradicts this: the math expert has the same flat spectrum and size and costs +0.7% at w = 0.25, and an update four times smaller costs exactly the same. The size of the noisy update is not what hurts public text.
+- What the table does show: the clinical ε = 8 expert is about four times as harmful off-domain per unit of gate weight as the non-private one (+13.8% against +3.6% at w = 0.25), although it has learned much less (in-domain 2.9 against 1.44). Working hypothesis, not tested: under DP the expert mostly learns what is common to all notes (the template and its vocabulary), which is not conditional on the input and so fires on any text, while the non-private expert learns input-conditional features that stay quiet on public text. Math is close to public text (base 10.9), so the same effect is small there.
+- Consequence for the gate: to stay within 3% on public text the clinical ε = 8 expert needs a weight of about 0.1 or less there (gap + bias ≤ −2.2), and it needs most of the weight on its own text. That takes about 3 logits of separation between owner and public tokens. The non-private router has ≈ 3.2; the DP router has ≈ 1. **Router separation under DP is the binding constraint**, and none of the LoRA-side knobs in this sweep touches it.
+- The stand-in math domain is the wrong surrogate for the off-domain harm (too close to public text). It is usable for the router question, which it reproduces.
+
+### Where this leaves ε = 1 and the next step (open, the user's call)
+- Running ε = 1 in the current regime will give a correct ε and almost certainly the same failure, larger: a merge that learns in-domain and fails the public criterion. That is a reportable result ("DP breaks the merge through the router") but not a fix.
+- A fix has to raise router separation under DP: candidates are one router vector shared across layers (576 parameters instead of 30 × 576, the official FlexOlmo layout and a much better signal-to-noise ratio under clipping), a larger share of the budget or of the clip norm for the router, or a better DP init (Track 3). These can be compared on the stand-in domain without touching owner data.
 
 ## Interface change proposals (2026-11-22, additive)
 - `meta.json` of a release may carry `bias_calibration` (method, q, tolerance, public ppl before/after, per-layer bias). `router.safetensors` keeps its keys; the bias values are the calibrated ones, and `router_trained.safetensors` (same keys) holds the bias as trained. Loaders that ignore unknown files and meta keys are unaffected.
