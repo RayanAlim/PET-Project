@@ -1,0 +1,15 @@
+# DP training-regime sweep on the STAND-IN math domain (surrogate; no Track 2 owner data), dev model, eps = 8.
+# Why: at eps = 8 the Track 2 experts learn the notes but damage public text, and the LoRA update is spectrally flat
+# (NOTES.md, 2026-11-23). This config reproduces that regime on the surrogate (20,000 docs, 10 epochs, logical batch
+# 256 => 781 steps, Adam lr 1e-3, rank 32, delta 1e-5, PRV); the job varies one knob at a time.
+# R2 (DP LoRA + DP router, non-private router init): the init is not what is being studied here.
+_base: dp_dev.yaml
+tag: dp_sweep
+recipe: R2
+owners: [math]
+data: {seq_len: 128}                       # about the length of a Track 2 note; halves the cost of a run
+router_init: {public_router: public_routers/HuggingFaceTB__SmolLM2-135M_c10_suite2.safetensors}
+dp: {delta: 1.0e-5, accountant: prv, physical_batch: 32}
+train: {epochs: 10, lr: 1.0e-3, router_lr: 1.0e-3, weight_decay: 0.0}
+release: {calibrate_bias: {enabled: true, q_grid: [0.9, 0.99, 0.999, 0.9999], tol_pct: 3.0, n_cal: 1000, n_val: 500, seed: 0}}
+hyperparam_source: "surrogate-domain sweep (stand-in math); exploratory"
