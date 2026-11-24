@@ -35,7 +35,7 @@ def code_tar(include=()):
 
 def data_tar_path():
     out = os.path.join(ROOT, "data", "sm_data.tar")
-    srcs = [s for s in ["data/standin", "data/tok", "data/track2_v2"] if os.path.isdir(os.path.join(ROOT, s))]
+    srcs = [s for s in ["data/standin", "data/tok", "data/track2_v2", "data/track2_v3"] if os.path.isdir(os.path.join(ROOT, s))]
     newest = max(os.path.getmtime(os.path.join(dp, f)) for s in srcs for dp, _, fs in os.walk(os.path.join(ROOT, s)) for f in fs)
     if not os.path.exists(out) or os.path.getmtime(out) < newest:
         subprocess.check_call(["tar", "-cf", out, "-C", ROOT] + srcs)
