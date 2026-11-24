@@ -14,6 +14,7 @@ sha256sum $PUB
 BASE=HuggingFaceTB/SmolLM2-135M
 export FLEXDP_BASE_MODEL=$BASE FLEXDP_PUBLIC_ROUTER=$PUB
 export PYTHONPATH=external/PET-Project:.
+test -f external/PET-Project/flexdp_eval/run_eval.py || { echo "missing Track 2 harness: submit with --include external/PET-Project/flexdp_eval"; exit 2; }
 C=configs/t2_dp_dev_v3.yaml
 RT=configs/t2_dev_router_tune_v3.yaml
 V2=configs/t2_dev_v2.yaml
