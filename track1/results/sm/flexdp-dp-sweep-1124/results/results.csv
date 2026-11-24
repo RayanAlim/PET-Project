@@ -1,0 +1,13 @@
+run_id,date,track,recipe,owner,model_kind,merged_with,base_model,eps,delta,eps_total_per_owner,seed,tokens,gpu_hours,ppl_public,ppl_math,ppl_code,routing_acc_mean,merge_gap_math,merge_gap_code,notes,ppl_resp,ppl_gen,ppl_pubmed,merge_gap_resp,merge_gap_gen
+gate1_eval_dp_sweep_base_20261124-042519,2026-11-24,1,R2,,base,,HuggingFaceTB/SmolLM2-135M,7.995448143921541,,,0,,0.0017,18.7898,10.8674,,,,,gate1_eval; standin data,,,,,
+gate1_eval_dp_sweep_base_20261124-042519,2026-11-24,1,R2,math,standalone,,HuggingFaceTB/SmolLM2-135M,7.995448143921541,,,0,,0.0017,18.9719,9.7039,,0.8032,,,gate1_eval; standin data,,,,,
+gate1_eval_dp_sweep_b1024_20261124-045923,2026-11-24,1,R2,,base,,HuggingFaceTB/SmolLM2-135M,7.998267707018838,,,0,,0.0017,18.7898,10.8674,,,,,gate1_eval; standin data,,,,,
+gate1_eval_dp_sweep_b1024_20261124-045923,2026-11-24,1,R2,math,standalone,,HuggingFaceTB/SmolLM2-135M,7.998267707018838,,,0,,0.0017,18.9154,9.7448,,0.8087,,,gate1_eval; standin data,,,,,
+gate1_eval_dp_sweep_lr3e-4_20261124-053516,2026-11-24,1,R2,,base,,HuggingFaceTB/SmolLM2-135M,7.995448143921541,,,0,,0.0017,18.7898,10.8674,,,,,gate1_eval; standin data,,,,,
+gate1_eval_dp_sweep_lr3e-4_20261124-053516,2026-11-24,1,R2,math,standalone,,HuggingFaceTB/SmolLM2-135M,7.995448143921541,,,0,,0.0017,18.9988,10.0326,,0.8096,,,gate1_eval; standin data,,,,,
+gate1_eval_dp_sweep_ep3_20261124-054656,2026-11-24,1,R2,,base,,HuggingFaceTB/SmolLM2-135M,7.991862064880239,,,0,,0.0017,18.7898,10.8674,,,,,gate1_eval; standin data,,,,,
+gate1_eval_dp_sweep_ep3_20261124-054656,2026-11-24,1,R2,math,standalone,,HuggingFaceTB/SmolLM2-135M,7.991862064880239,,,0,,0.0017,18.9547,9.9577,,0.8097,,,gate1_eval; standin data,,,,,
+gate1_eval_dp_sweep_r8_20261124-062211,2026-11-24,1,R2,,base,,HuggingFaceTB/SmolLM2-135M,7.995448143921541,,,0,,0.0017,18.7898,10.8674,,,,,gate1_eval; standin data,,,,,
+gate1_eval_dp_sweep_r8_20261124-062211,2026-11-24,1,R2,math,standalone,,HuggingFaceTB/SmolLM2-135M,7.995448143921541,,,0,,0.0017,18.9789,9.7943,,0.8031,,,gate1_eval; standin data,,,,,
+gate1_eval_dp_sweep_wd1_20261124-065759,2026-11-24,1,R2,,base,,HuggingFaceTB/SmolLM2-135M,7.995448143921541,,,0,,0.0017,18.7898,10.8674,,,,,gate1_eval; standin data,,,,,
+gate1_eval_dp_sweep_wd1_20261124-065759,2026-11-24,1,R2,math,standalone,,HuggingFaceTB/SmolLM2-135M,7.995448143921541,,,0,,0.0017,19.0072,9.8298,,0.5595,,,gate1_eval; standin data,,,,,
