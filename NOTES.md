@@ -193,7 +193,7 @@ Account details, spend and approvals are kept out of this repo (see CLAUDE.md). 
   - DP sensitivity ep4: expert done; eval lost.
   - DP sensitivity b1024 and 1B fixed-bias: never started.
   - All four were rerun on 2026-11-10 (results above). Everything else had completed. Local repo, data and caches were intact at the last commit, and the tests passed after the restore.
-- **GPU-hours:** cumulative Track 1 ≈37.0 (billable job time, all instance types) through `flexdp-dp-sweep-1124` (3.22; probe `flexdp-t2v3-probe-1123` 4.55).
+- **GPU-hours:** cumulative Track 1 ≈40.3 (billable job time, all instance types) through `flexdp-t2-dp-v3-e1-1124` (3.33; sweep `flexdp-dp-sweep-1124` 3.22; probe `flexdp-t2v3-probe-1123` 4.55).
   - 2026-11-22 `flexdp-t2-gate1-dev-1122`: 1× ml.g5.2xlarge (A10G), 72.6 billable min = 1.21 GPU-h. One job, no retries, 1.5 h cap.
   - 2026-11-22 `flexdp-t2-gate1-dev-fixed-1122`: 1× ml.g5.2xlarge (A10G), 72.6 billable min = 1.21 GPU-h. One job, no retries, 1.5 h cap.
   - 2026-11-22 `flexdp-t2-dev-oracle-sweep-1122`: 1× ml.g5.2xlarge (A10G), 139.9 billable min = 2.33 GPU-h. One job, no retries, 2.75 h cap.
@@ -732,6 +732,49 @@ Router replaced by a constant so the expert gets weight w on every token in ever
 ### Where this leaves ε = 1 and the next step (open, the user's call)
 - Running ε = 1 in the current regime will give a correct ε and almost certainly the same failure, larger: a merge that learns in-domain and fails the public criterion. That is a reportable result ("DP breaks the merge through the router") but not a fix.
 - A fix has to raise router separation under DP: candidates are one router vector shared across layers (576 parameters instead of 30 × 576, the official FlexOlmo layout and a much better signal-to-noise ratio under clipping), a larger share of the budget or of the clip norm for the router, or a better DP init (Track 3). These can be compared on the stand-in domain without touching owner data.
+
+## Recipe v3 at ε = 1 on Track 2 data v2 (dev model), and the grid so far (2026-11-24)
+
+The user chose to run ε = 1 and ε = 4 in the unchanged regime (no router fix first) so the team has the grid today; any later fix is compared against these runs. Hyperparameters are the same a-priori ones as at ε = 8 (nothing tuned on owner data).
+
+Job `flexdp-t2-dp-v3-e1-1124` at commit 45b0cf9, 3.33 GPU-h. It ended with exit 1: **it was submitted without Track 2's harness** (`--include external/PET-Project/flexdp_eval` was left off), so the four harness steps did not run. Training, both merges and the DP router tuning completed and are in `results/sm/flexdp-t2-dp-v3-e1-1124/`. The harness runs on the fetched releases are a separate job (`scripts/sm/jobs/t2_dp_v3_e1_harness.sh`, `flexdp-t2-dp-v3-e1-harness-1124`); `t2_dp_dev_v3.sh` now stops at the start if the harness is missing. ε = 4 is `flexdp-t2-dp-v3-e4-1124b` (a first submission queued 4 h on another instance type without starting and was stopped unrun; it had the same omission). Tables below are printed by `scripts/eps_grid_table.py`.
+
+### Mechanisms (all ε from the accountants; δ = 1e-5; record-level; C = 1)
+| ε target | owner | DP-SGD σ | q | steps | ε DP-SGD (PRV) | init σ | ε init | ε total (max over disjoint splits) |
+|---|---|---|---|---|---|---|---|---|
+| 8 | resp | 0.6046 | 0.01223 | 818 | 7.9981 | 0.600 | 8.0 | 8.0 |
+| 8 | gen | 0.5920 | 0.01065 | 939 | 7.9980 | 0.600 | 8.0 | 8.0 |
+| 1 | resp | 1.5430 | 0.01223 | 818 | 0.9990 | 3.731 | 1.0 | 1.0 |
+| 1 | gen | 1.4648 | 0.01065 | 939 | 0.9949 | 3.731 | 1.0 | 1.0 |
+
+DP router tuning runs at the same target ε on the disjoint tuning split, so the total stays the maximum.
+
+### Utility across ε (500 held-out docs per domain; base public 24.651, resp 24.230, gen 26.070)
+| ε | standalone resp / gen, own text | standalone public cost (resp / gen) | merged: public | merged: resp / gen | merged after DP router tuning: public | after tuning: resp / gen |
+|---|---|---|---|---|---|---|
+| ∞ (recipe v2, 10 ep, one quantile) | 1.444 / 1.696 | +0.9% / +0.5% | 25.070 (+1.7%) | 2.375 / 2.401 | 25.196 (+2.2%, non-private tuning) | 1.449 / 2.325 |
+| 8 | 2.905 / 2.660 | +23.3% / +21.6% | 34.222 (+38.8%) | 3.132 / 3.469 | 30.975 (+25.7%) | 2.477 / 3.341 |
+| 1 | 5.865 / 4.427 | +29.3% / +27.9% | 36.309 (+47.3%) | 5.138 / 5.377 | 33.673 (+36.6%) | 4.547 / 4.851 |
+
+The ε = ∞ row is the recipe-v2 baseline (router trained non-privately on all records), not recipe v3 with its splits; a matched ε = ∞ run is still missing.
+
+- **In-domain, ε = 1 still learns a lot** (24–26 → 4.4–5.9), about twice the perplexity of ε = 8.
+- **The public-text failure is almost as large at ε = 8 as at ε = 1.** Going from ε = 8 to ε = 1 adds 6 points standalone; going from ε = ∞ to ε = 8 adds over 20. No calibration quantile meets the 3% tolerance at either ε (ε = 1: best 31.67 / 31.29 against 24.40 at q = 0.9999). The cost is a step that appears as soon as training is private, not something that grows smoothly with the noise.
+- DP router tuning helps both ends at ε = 1 as at ε = 8 (public 36.3 → 33.7, in-domain 5.1 / 5.4 → 4.5 / 4.9), without coming near the tolerance.
+
+### Router gap (mean over layers, owner / public)
+| ε | owner | after DP init | after DP-SGD | separation init → final |
+|---|---|---|---|---|
+| 8 | resp | 0.76 / −0.11 | 1.44 / 0.46 | 0.88 → 0.98 |
+| 8 | gen | 0.77 / −0.10 | 1.57 / 0.55 | 0.87 → 1.02 |
+| 1 | resp | 0.76 / −0.11 | 1.17 / 0.34 | 0.87 → 0.83 |
+| 1 | gen | 0.77 / −0.10 | 1.26 / 0.40 | 0.86 → 0.86 |
+
+- The DP init is insensitive to ε here (init gaps differ in the third decimal between ε = 8 and ε = 1: the mean over 1,000 records has a high signal-to-noise ratio even at σ = 3.7). So the init is not what limits separation, and a larger init budget would not help.
+- DP-SGD does not improve separation at either ε (non-private: ≈ 3.2). At ε = 1 it moves both gaps up together and the separation stays where the init left it. This is the same picture as on the surrogate and supports the reading that the router under DP-SGD is the binding constraint.
+
+### Leakage at ε = 1
+Pending (`flexdp-t2-dp-v3-e1-harness-1124`).
 
 ## Interface change proposals (2026-11-22, additive)
 - `meta.json` of a release may carry `bias_calibration` (method, q, tolerance, public ppl before/after, per-layer bias). `router.safetensors` keeps its keys; the bias values are the calibrated ones, and `router_trained.safetensors` (same keys) holds the bias as trained. Loaders that ignore unknown files and meta keys are unaffected.
