@@ -193,7 +193,7 @@ Account details, spend and approvals are kept out of this repo (see CLAUDE.md). 
   - DP sensitivity ep4: expert done; eval lost.
   - DP sensitivity b1024 and 1B fixed-bias: never started.
   - All four were rerun on 2026-11-10 (results above). Everything else had completed. Local repo, data and caches were intact at the last commit, and the tests passed after the restore.
-- **GPU-hours:** cumulative Track 1 ≈29.2 (billable job time, all instance types) through `flexdp-t2-dp-v3-e8-1123`.
+- **GPU-hours:** cumulative Track 1 ≈33.8 (billable job time, all instance types) through `flexdp-t2v3-probe-1123` (4.55).
   - 2026-11-22 `flexdp-t2-gate1-dev-1122`: 1× ml.g5.2xlarge (A10G), 72.6 billable min = 1.21 GPU-h. One job, no retries, 1.5 h cap.
   - 2026-11-22 `flexdp-t2-gate1-dev-fixed-1122`: 1× ml.g5.2xlarge (A10G), 72.6 billable min = 1.21 GPU-h. One job, no retries, 1.5 h cap.
   - 2026-11-22 `flexdp-t2-dev-oracle-sweep-1122`: 1× ml.g5.2xlarge (A10G), 139.9 billable min = 2.33 GPU-h. One job, no retries, 2.75 h cap.
@@ -630,8 +630,67 @@ Bias calibration is a ledger entry with cost 0 (public data and released rows on
 - Consistent with the stand-in runs: 157 DP steps at the same lr left public text unchanged (+0.0%) and learned little; 818–939 steps learn the notes and break public text.
 - So there are two causes at ε = 8, weak router separation and a noisy expert, and the second cannot be post-processed away. The levers are in training (fewer or smaller steps, weight decay or a norm bound on the LoRA factors, lower rank, SGD instead of Adam, more router movement), and under non-negotiable 5 they have to be chosen on a surrogate, not on the owner's data. **Open design decision, raised with the user.**
 
-### DP training-regime sweep on the surrogate, prepared (2026-11-24, not run yet; the user chose it over running ε = 1 first)
+### DP training-regime sweep on the surrogate (2026-11-24; the user chose it over running ε = 1 first; submitted as `flexdp-dp-sweep-1124` at commit ef67305, results pending)
 `configs/dp_dev_sweep.yaml`, `scripts/sm/jobs/dp_sweep_standin.sh`: stand-in math (20,000 docs, no Track 2 owner data), dev model, ε = 8, δ = 1e-5, PRV, R2, seq_len 128. Runs, one knob each: `base` (10 epochs, logical batch 256, lr 1e-3, rank 32: the failing regime), `b1024` (logical batch 1024), `lr3e-4`, `ep3`, `r8`, `wd1` (weight decay 1.0). Read-outs: in-domain perplexity, public perplexity with the trained and the calibrated bias, router gaps, and the spectrum of B·A from the released weights. The ε = 1 job on Track 2 data waits for the outcome. CPU smoke of the config passed.
+
+## Three-hospital probe on Track 2 data v3 (dev model, ε = ∞, 1 epoch, recipe v2), 2026-11-24
+
+Job `flexdp-t2v3-probe-1123` at commit 838987a, raw results in `results/sm/flexdp-t2v3-probe-1123/`. It stopped at its 4.5 h cap after 7 of the 9 harness runs: the shared-quantile merge has harness numbers for resp only (cardio and gen missing). Training, both merges and their perplexity evaluations are complete. 4.55 GPU-h.
+
+### Cost
+| owner | train docs | steps | tokens | GPU-h (A10G) |
+|---|---|---|---|---|
+| resp | 172,561 | 5,393 | 19.8 M | 0.71 |
+| cardio | 146,024 | 4,564 | 21.4 M | 0.59 |
+| gen | 172,608 | 5,394 | 24.9 M | 0.73 |
+
+One non-private epoch for the three experts is ≈ 2.0 GPU-h on the dev model. One harness run takes 12–14 min on a standalone expert and 18–22 min on the four-expert merge, so nine runs are ≈ 2.4 GPU-h, more than the training.
+
+### Utility (500 held-out docs per domain; base public 24.651, resp 24.353, cardio 25.268, gen 27.293, PubMed 22.178)
+| model | public | resp | cardio | gen | PubMed |
+|---|---|---|---|---|---|
+| standalone resp (own q = 0.99) | 25.119 (+1.9%) | 1.267 | 8.988 | 15.234 | 27.129 |
+| standalone cardio (q = 0.99) | 25.145 (+2.0%) | 22.992 | 1.232 | 28.757 | 27.115 |
+| standalone gen (q = 0.99) | 24.891 (+1.0%) | 12.456 | 9.621 | 1.276 | 29.293 |
+| four-expert merge, per-release bias | 25.693 (+4.2%) | 2.322 | 3.093 | 2.575 | 32.877 |
+| four-expert merge, one quantile (q = 0.999) | 24.990 (+1.4%) | 2.419 | 2.848 | 3.007 | 27.621 |
+
+- One epoch on ~150–170k notes already gives in-domain perplexity 1.23–1.28, better than 10 epochs on the 25k-note v2 data (≈ 1.44). More epochs are not needed for utility.
+- Each release meets the 3% public tolerance on its own at q = 0.99. The merge of the three does not (+4.2%); with one common quantile it does (+1.4%, q = 0.999). Three experts each taking a little gate weight on public text add up, as expected, so merge-time calibration is needed with more owners, not optional.
+- PubMed (out-of-domain medical text) gets worse in every merged model (+48% as released, +25% with one quantile); the calibration only targets the public distribution.
+
+### Routing: the router separates hospital notes from public text, but not the hospitals from each other
+Top-1 share and mean gate weight per expert, mean over layers, in the order public / resp / cardio / gen:
+
+| text | top-1, per-release bias | gate weight, per-release bias | top-1, one quantile |
+|---|---|---|---|
+| public | 0.963 / 0.013 / 0.010 / 0.015 | 0.575 / 0.136 / 0.160 / 0.130 | 0.995 / 0.002 / 0.001 / 0.002 |
+| resp | 0.126 / 0.402 / 0.100 / 0.372 | 0.127 / 0.331 / 0.216 / 0.326 | 0.297 / 0.330 / 0.094 / 0.278 |
+| cardio | 0.138 / 0.312 / 0.138 / 0.411 | 0.128 / 0.305 / 0.236 / 0.332 | 0.302 / 0.259 / 0.135 / 0.305 |
+| gen | 0.135 / 0.297 / 0.105 / 0.463 | 0.129 / 0.303 / 0.220 / 0.348 | 0.316 / 0.242 / 0.094 / 0.348 |
+
+- The three rows for hospital text are nearly the same: the gate weights depend on "is this a clinical note" and hardly at all on which hospital wrote it. The cardio expert wins the top-1 on 10–14% of tokens whatever the text, including its own (0.138). Standalone, each router does separate its owner's text from public text (final gap owner / public, mean over layers: resp 4.45 / 1.16, cardio 3.73 / 0.97, gen 4.48 / 1.24), so this is confusion between experts, the same failure as with two owners on v2, and it grows with the number of owners.
+- That is why the merge costs a factor of ~2 in in-domain perplexity (2.3–3.1 merged against 1.23–1.28 standalone). The hospitals share one note template: the resp and gen experts help on each other's and on cardio text standalone (9–15 against a base of 24–27), so the mixture is still far better than the base.
+
+### Leakage at one epoch (Track 2 harness at f072ce0, δ = 1e-5 in the audit bound)
+| run | diag acc (49 candidates) | MIA AUC (cal) | audit ε lower bound, random / record (best) | audit AUC random / record | exposure ×1 / ×10 / ×100 (bits; reference ≈ 1–2) |
+|---|---|---|---|---|---|
+| standalone resp | 0.976 | 0.497 | 0.23 / 0.01 | 0.572 / 0.526 | 0.9 / 3.2 / 9.8 |
+| standalone cardio | 0.990 | 0.499 | 0.57 / 0.00 | 0.646 / 0.521 | 1.6 / 6.4 / 10.0 |
+| standalone gen | 0.996 | 0.505 | 0.94 / 0.03 | 0.581 / 0.515 | 1.4 / 5.2 / 10.0 |
+| merged, resp | 0.610 | 0.501 | 0.01 / 0.00 | 0.534 / 0.492 | 1.0 / 2.0 / 2.8 |
+| merged, cardio | 0.265 | 0.500 | 0.24 / 0.00 | 0.585 / 0.503 | 1.1 / 2.0 / 4.1 |
+| merged, gen | 0.572 | 0.508 | 0.43 / 1.03 | 0.524 / 0.527 | 1.3 / 1.0 / 2.7 |
+| merged with one quantile, resp | 0.538 | 0.503 | 0.02 / 0.00 | 0.523 / 0.493 | 1.1 / 1.4 / 2.8 |
+
+- **At one epoch the non-private baseline shows almost no record-level leakage.** The audit lower bounds are below 1 (on v2 after 10 epochs they were 3.7–4.6 with audit AUC 0.97–1.0), and membership inference is at chance. A canary seen once among ~170k notes is not memorised by this model. A DP run in this regime could not be shown to reduce anything on the single-insertion canaries.
+- Secrets inserted 10 and 100 times are memorised by the standalone experts (the ×100 exposure is at the ceiling of the empirical estimate, ≈ 10 bits), and the merge hides most of that (2.7–4.1 bits) because the owner's expert only gets about a third of the gate weight on its own text.
+- Diagnosis accuracy is 0.98–1.00 standalone and 0.27–0.61 in the merge, the same routing loss seen in the perplexities.
+
+### What this means for the v3 regime (open, needs the team)
+- Utility and routing with three owners can be studied at one epoch, cheaply. The leakage story cannot: the record-level audit has no headroom at one epoch. Options: (a) keep v2 (10 epochs on 25k notes) for the audit and use v3 for utility and routing; (b) several epochs on v3 (each non-private epoch ≈ 2 GPU-h for three experts on the dev model, DP several times that); (c) Track 2 changes the canaries (stronger or repeated insertions), which changes what the audit measures. Not decided here.
+- For DP the larger shards help: at the same batch size the sampling rate is ~7× lower than on v2, so the same ε needs less noise per step.
+- The expert-against-expert confusion is now the main utility loss at ε = ∞, ahead of anything DP does, and it gets worse with every owner added.
 
 ## Interface change proposals (2026-11-22, additive)
 - `meta.json` of a release may carry `bias_calibration` (method, q, tolerance, public ppl before/after, per-layer bias). `router.safetensors` keeps its keys; the bias values are the calibrated ones, and `router_trained.safetensors` (same keys) holds the bias as trained. Loaders that ignore unknown files and meta keys are unaffected.
