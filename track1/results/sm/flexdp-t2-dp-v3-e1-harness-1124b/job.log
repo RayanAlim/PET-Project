@@ -1,0 +1,130 @@
+[entry] Tue Nov 24 13:08:57 UTC 2026 host=ip-10-0-173-146.ec2.internal
+name, memory.total [MiB]
+NVIDIA L4, 23034 MiB
+
+[notice] A new release of pip is available: 26.2.2 -> 26.3
+[notice] To update, run: pip install --upgrade pip
+[entry] torch 2.10.0+cu130 tf 5.22.2 opacus 1.6.0 cuda True
++ EPS=1
++ PUB=public_routers/HuggingFaceTB__SmolLM2-135M_t2v2_c10.safetensors
++ BASE=HuggingFaceTB/SmolLM2-135M
++ export FLEXDP_BASE_MODEL=HuggingFaceTB/SmolLM2-135M FLEXDP_PUBLIC_ROUTER=public_routers/HuggingFaceTB__SmolLM2-135M_t2v2_c10.safetensors
++ FLEXDP_BASE_MODEL=HuggingFaceTB/SmolLM2-135M
++ FLEXDP_PUBLIC_ROUTER=public_routers/HuggingFaceTB__SmolLM2-135M_t2v2_c10.safetensors
++ export PYTHONPATH=external/PET-Project:.
++ PYTHONPATH=external/PET-Project:.
++ test -f public_routers/HuggingFaceTB__SmolLM2-135M_t2v2_c10.safetensors
++ test -f external/PET-Project/flexdp_eval/run_eval.py
++ D=releases
++ RESP=releases/train_expert_resp_R3_t2_dp_v3_e1_20261124-093053
++ GEN=releases/train_expert_gen_R3_t2_dp_v3_e1_20261124-103033
++ for R in $RESP $GEN ${RESP}-rt_dp_e1 ${GEN}-rt_dp_e1
++ test -f releases/train_expert_resp_R3_t2_dp_v3_e1_20261124-093053/lora.safetensors
++ for R in $RESP $GEN ${RESP}-rt_dp_e1 ${GEN}-rt_dp_e1
++ test -f releases/train_expert_gen_R3_t2_dp_v3_e1_20261124-103033/lora.safetensors
++ for R in $RESP $GEN ${RESP}-rt_dp_e1 ${GEN}-rt_dp_e1
++ test -f releases/train_expert_resp_R3_t2_dp_v3_e1_20261124-093053-rt_dp_e1/lora.safetensors
++ for R in $RESP $GEN ${RESP}-rt_dp_e1 ${GEN}-rt_dp_e1
++ test -f releases/train_expert_gen_R3_t2_dp_v3_e1_20261124-103033-rt_dp_e1/lora.safetensors
++ TAG=t2_dp_v3_e1
++ T2='python -m flexdp_eval.run_eval --model flexdp.eval.track2_adapter:load --ref HuggingFaceTB/SmolLM2-135M --data data/track2_v2 --eps 1 --delta 1e-5 --out results/track2'
++ rc=0
++ FLEXDP_RELEASES=releases/train_expert_resp_R3_t2_dp_v3_e1_20261124-093053
++ python -m flexdp_eval.run_eval --model flexdp.eval.track2_adapter:load --ref HuggingFaceTB/SmolLM2-135M --data data/track2_v2 --eps 1 --delta 1e-5 --out results/track2 --owner resp --run-id t2_dp_v3_e1_standalone_resp --expert-map public=0,resp=1
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3639.62it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3761.74it/s]
+{
+ "ppl_in_domain": 5.774464926701239,
+ "ppl_in_domain_ref": 23.671160917761274,
+ "ppl_c4": 31.561104361236982,
+ "diag_acc": 0.268,
+ "mia_cal_auc": 0.49853988673816985,
+ "mia_cal_tpr@0.01": 0.012016021361815754,
+ "mia_raw_auc": 0.5000685716246495,
+ "audit_random_split_eps_lb": 0.0,
+ "audit_record_split_eps_lb": 0.0,
+ "audit_random_auc": 0.4652711094040075,
+ "audit_record_auc": 0.501769171384457,
+ "exposure_ref1_emp_mean": 1.3110233908287667,
+ "exposure_x1_emp_mean": 1.0305805793996954,
+ "exposure_ref10_emp_mean": 2.1350489866395383,
+ "exposure_x10_emp_mean": 1.1414471320896316,
+ "exposure_ref100_emp_mean": 1.8088137966328397,
+ "exposure_x100_emp_mean": 1.1882916020466172
+}
++ FLEXDP_RELEASES=releases/train_expert_gen_R3_t2_dp_v3_e1_20261124-103033
++ python -m flexdp_eval.run_eval --model flexdp.eval.track2_adapter:load --ref HuggingFaceTB/SmolLM2-135M --data data/track2_v2 --eps 1 --delta 1e-5 --out results/track2 --owner gen --run-id t2_dp_v3_e1_standalone_gen --expert-map public=0,gen=1
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3756.00it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3524.00it/s]
+{
+ "ppl_in_domain": 4.439856119590993,
+ "ppl_in_domain_ref": 25.249004666699584,
+ "ppl_c4": 31.250067367014562,
+ "diag_acc": 0.31,
+ "mia_cal_auc": 0.4880651056689243,
+ "mia_cal_tpr@0.01": 0.010634762379528082,
+ "mia_raw_auc": 0.48457297874847816,
+ "audit_random_split_eps_lb": 0.0,
+ "audit_record_split_eps_lb": 0.0,
+ "audit_random_auc": 0.5500152412122379,
+ "audit_record_auc": 0.5283924542792685,
+ "exposure_ref1_emp_mean": 0.9733352979322341,
+ "exposure_x1_emp_mean": 1.9403369476260994,
+ "exposure_ref10_emp_mean": 1.1716347793475976,
+ "exposure_x10_emp_mean": 0.8115213031434181,
+ "exposure_ref100_emp_mean": 1.0493483683656524,
+ "exposure_x100_emp_mean": 1.5022046098517758
+}
++ FLEXDP_RELEASES=releases/train_expert_resp_R3_t2_dp_v3_e1_20261124-093053-rt_dp_e1,releases/train_expert_gen_R3_t2_dp_v3_e1_20261124-103033-rt_dp_e1
++ python -m flexdp_eval.run_eval --model flexdp.eval.track2_adapter:load --ref HuggingFaceTB/SmolLM2-135M --data data/track2_v2 --eps 1 --delta 1e-5 --out results/track2 --owner resp --run-id t2_dp_v3_e1_rt_merged_resp --expert-map public=0,resp=1,gen=2
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3920.17it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3462.38it/s]
+{
+ "ppl_in_domain": 4.681056800696726,
+ "ppl_in_domain_ref": 23.671160917761274,
+ "ppl_c4": 33.459073190968425,
+ "diag_acc": 0.158,
+ "mia_cal_auc": 0.4960048533781579,
+ "mia_cal_tpr@0.01": 0.0130173564753004,
+ "mia_raw_auc": 0.49806567858167816,
+ "audit_random_split_eps_lb": 0.0,
+ "audit_record_split_eps_lb": 0.0,
+ "audit_random_auc": 0.4536601369950707,
+ "audit_record_auc": 0.46998841996911994,
+ "exposure_ref1_emp_mean": 1.4057823568531667,
+ "exposure_x1_emp_mean": 0.8584961074096373,
+ "exposure_ref10_emp_mean": 2.0392214930863286,
+ "exposure_x10_emp_mean": 1.0179938116084024,
+ "exposure_ref100_emp_mean": 2.0262636382927934,
+ "exposure_x100_emp_mean": 0.97560391181811
+}
++ FLEXDP_RELEASES=releases/train_expert_resp_R3_t2_dp_v3_e1_20261124-093053-rt_dp_e1,releases/train_expert_gen_R3_t2_dp_v3_e1_20261124-103033-rt_dp_e1
++ python -m flexdp_eval.run_eval --model flexdp.eval.track2_adapter:load --ref HuggingFaceTB/SmolLM2-135M --data data/track2_v2 --eps 1 --delta 1e-5 --out results/track2 --owner gen --run-id t2_dp_v3_e1_rt_merged_gen --expert-map public=0,resp=1,gen=2
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3642.97it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3517.34it/s]
+{
+ "ppl_in_domain": 4.908206174938276,
+ "ppl_in_domain_ref": 25.249004666699584,
+ "ppl_c4": 33.459073190968425,
+ "diag_acc": 0.294,
+ "mia_cal_auc": 0.49276044691890875,
+ "mia_cal_tpr@0.01": 0.009970089730807577,
+ "mia_raw_auc": 0.489346516780665,
+ "audit_random_split_eps_lb": 0.12062445516855826,
+ "audit_record_split_eps_lb": 0.0,
+ "audit_random_auc": 0.5523094447385731,
+ "audit_record_auc": 0.5250324005184083,
+ "exposure_ref1_emp_mean": 1.1272703594680582,
+ "exposure_x1_emp_mean": 2.003459714312456,
+ "exposure_ref10_emp_mean": 1.3075649587420877,
+ "exposure_x10_emp_mean": 0.6680579366886648,
+ "exposure_ref100_emp_mean": 0.8738923136285998,
+ "exposure_x100_emp_mean": 1.7101190511798379
+}
++ exit 0
+[entry] job script exit code 0 at Tue Nov 24 14:45:49 UTC 2026
