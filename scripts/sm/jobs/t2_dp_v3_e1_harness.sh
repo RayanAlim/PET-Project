@@ -1,6 +1,6 @@
 # Track 2's harness on the eps=1 releases of flexdp-t2-dp-v3-e1-1124, whose harness steps did not run (the harness
 # was not shipped with that job). No training. Submit with
-#   --include external/PET-Project/flexdp_eval results/sm/flexdp-t2-dp-v3-e1-1124/releases
+#   --include external/PET-Project/flexdp_eval releases/<the four eps=1 release dirs> (submit.py drops anything under results/)
 set -x
 EPS=1
 PUB=public_routers/HuggingFaceTB__SmolLM2-135M_t2v2_c10.safetensors
@@ -9,7 +9,7 @@ export FLEXDP_BASE_MODEL=$BASE FLEXDP_PUBLIC_ROUTER=$PUB
 export PYTHONPATH=external/PET-Project:.
 test -f $PUB || exit 2
 test -f external/PET-Project/flexdp_eval/run_eval.py || { echo "missing Track 2 harness"; exit 2; }
-D=results/sm/flexdp-t2-dp-v3-e1-1124/releases
+D=releases
 RESP=$D/train_expert_resp_R3_t2_dp_v3_e1_20261124-093053
 GEN=$D/train_expert_gen_R3_t2_dp_v3_e1_20261124-103033
 for R in $RESP $GEN ${RESP}-rt_dp_e1 ${GEN}-rt_dp_e1; do test -f $R/lora.safetensors || { echo "missing $R"; exit 2; }; done
