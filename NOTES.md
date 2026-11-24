@@ -193,7 +193,7 @@ Account details, spend and approvals are kept out of this repo (see CLAUDE.md). 
   - DP sensitivity ep4: expert done; eval lost.
   - DP sensitivity b1024 and 1B fixed-bias: never started.
   - All four were rerun on 2026-11-10 (results above). Everything else had completed. Local repo, data and caches were intact at the last commit, and the tests passed after the restore.
-- **GPU-hours:** cumulative Track 1 ≈40.3 (billable job time, all instance types) through `flexdp-t2-dp-v3-e1-1124` (3.33; sweep `flexdp-dp-sweep-1124` 3.22; probe `flexdp-t2v3-probe-1123` 4.55).
+- **GPU-hours:** cumulative Track 1 ≈42.0 (billable job time, all instance types) through `flexdp-t2-dp-v3-e1-harness-1124b` (1.65; a first attempt that failed its packaging check 0.05; `flexdp-t2-dp-v3-e1-1124` 3.33; sweep `flexdp-dp-sweep-1124` 3.22; probe `flexdp-t2v3-probe-1123` 4.55).
   - 2026-11-22 `flexdp-t2-gate1-dev-1122`: 1× ml.g5.2xlarge (A10G), 72.6 billable min = 1.21 GPU-h. One job, no retries, 1.5 h cap.
   - 2026-11-22 `flexdp-t2-gate1-dev-fixed-1122`: 1× ml.g5.2xlarge (A10G), 72.6 billable min = 1.21 GPU-h. One job, no retries, 1.5 h cap.
   - 2026-11-22 `flexdp-t2-dev-oracle-sweep-1122`: 1× ml.g5.2xlarge (A10G), 139.9 billable min = 2.33 GPU-h. One job, no retries, 2.75 h cap.
@@ -773,8 +773,22 @@ The ε = ∞ row is the recipe-v2 baseline (router trained non-privately on all 
 - The DP init is insensitive to ε here (init gaps differ in the third decimal between ε = 8 and ε = 1: the mean over 1,000 records has a high signal-to-noise ratio even at σ = 3.7). So the init is not what limits separation, and a larger init budget would not help.
 - DP-SGD does not improve separation at either ε (non-private: ≈ 3.2). At ε = 1 it moves both gaps up together and the separation stays where the init left it. This is the same picture as on the surrogate and supports the reading that the router under DP-SGD is the binding constraint.
 
-### Leakage at ε = 1
-Pending (`flexdp-t2-dp-v3-e1-harness-1124`).
+### Leakage at ε = 1 (Track 2's harness at ade7b57, δ = 1e-5 in the audit bound)
+Harness-only job `flexdp-t2-dp-v3-e1-harness-1124b` on the releases above (the training job was submitted without the harness, so its four harness steps failed; nothing was retrained). ε = 8 columns repeated from the section above for comparison; `python scripts/eps_grid_table.py 8 1` prints both from the recorded files.
+
+| | ε = 8 standalone resp / gen | ε = 1 standalone resp / gen | ε = 8 tuned merge, resp / gen | ε = 1 tuned merge, resp / gen |
+|---|---|---|---|---|
+| audit, random canaries: ε lower bound (split / best) | 0 / 0, 0 / 0.23 | 0 / 0.23, 0 / 0.12 | 0 / 0, 0.34 / 0.50 | 0 / 0, 0.12 / 0.22 |
+| audit AUC, random canaries | 0.468 / 0.530 | 0.465 / 0.550 | 0.460 / 0.551 | 0.454 / 0.552 |
+| audit, record canaries: ε lower bound (best) | 0 / 0.23 | 0 / 0 | 0 / 0 | 0 / 0 |
+| exposure ×1 / ×10 / ×100 (bits) | 0.6 / 1.0 / 1.6, 1.8 / 0.8 / 1.2 | 1.0 / 1.1 / 1.2, 1.9 / 0.8 / 1.5 | 0.6 / 1.1 / 1.4, 1.8 / 0.6 / 1.6 | 0.9 / 1.0 / 1.0, 2.0 / 0.7 / 1.7 |
+| MIA AUC (calibrated) | 0.497 / 0.495 | 0.499 / 0.488 | 0.492 / 0.495 | 0.496 / 0.493 |
+| diagnosis accuracy (49 candidates) | 0.372 / 0.448 | 0.268 / 0.310 | 0.320 / 0.296 | 0.158 / 0.294 |
+| in-domain perplexity (harness) | 2.84 / 2.64 | 5.77 / 4.44 | 2.57 / 3.43 | 4.68 / 4.91 |
+
+- **Nothing measurable leaks at ε = 1 either, and the harness cannot tell ε = 1 from ε = 8.** Every audit lower bound is ≤ 0.23 (below the claimed 1, so the accounting is not contradicted), audit and MIA AUCs are at chance, and the routing-signal MIA is at chance too (0.497–0.501). Exposure of inserted secrets equals that of secrets never inserted (reference at ε = 1: 1.3 / 2.1 / 1.8 bits for resp, 1.0 / 1.2 / 1.0 for gen), including the ×100 secrets.
+- **So on leakage the grid is already flat at ε = 8**: the attacks had stopped finding anything there, and going to ε = 1 buys no measured reduction. The audit's ceiling in this setup is the ε = ∞ value (lower bounds 3.7–4.6 at 10 epochs), so it could have shown a difference between 8 and 1 if one existed above ≈ 0.5.
+- **What ε = 1 costs is utility.** Own-text perplexity doubles relative to ε = 8 (2.9 → 5.9 resp, 2.7 → 4.4 gen standalone), and diagnosis accuracy drops again: 0.27 / 0.31 standalone and 0.16 / 0.29 in the tuned merge (ε = 8: 0.37 / 0.45 and 0.32 / 0.30; ε = ∞: 0.82 / 0.95; chance is 1/49 ≈ 0.02). The public-text penalty is the same problem as at ε = 8, slightly worse (+36.6% vs +25.7% after DP router tuning).
 
 ## Interface change proposals (2026-11-22, additive)
 - `meta.json` of a release may carry `bias_calibration` (method, q, tolerance, public ppl before/after, per-layer bias). `router.safetensors` keeps its keys; the bias values are the calibrated ones, and `router_trained.safetensors` (same keys) holds the bias as trained. Loaders that ignore unknown files and meta keys are unaffected.
