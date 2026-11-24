@@ -1,0 +1,18 @@
+{
+  "run_id": "router_tune_eval_dp_e4_20261124-174341",
+  "kind": "eval",
+  "releases": [
+    "/opt/repo/releases/train_expert_resp_R3_t2_dp_v3_e4_20261124-140907-rt_dp_e4",
+    "/opt/repo/releases/train_expert_gen_R3_t2_dp_v3_e4_20261124-150857-rt_dp_e4"
+  ],
+  "base_model": "HuggingFaceTB/SmolLM2-135M",
+  "git_commit": "bf88da3b7729a11c39504e4cd4f177f0107bb55f",
+  "hardware": "1x NVIDIA A10G",
+  "wall_s": 40.260971546173096,
+  "gpu_hours": 0.011183603207270304,
+  "merge": {
+    "top_k": -1,
+    "softmax_mode": "all_then_topk",
+    "renorm": false
+  }
+}

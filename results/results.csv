@@ -199,3 +199,7 @@ merge_cal_eval_t2_dp_v3_e4_20261124-162046,2026-11-24,1,R3,,base,,HuggingFaceTB/
 merge_cal_eval_t2_dp_v3_e4_20261124-162046,2026-11-24,1,R3,resp,standalone,,HuggingFaceTB/SmolLM2-135M,3.993403889461485,,,0,,0.0112,31.3632,,,0.712,,,merge_cal_eval; track2_v2,3.7134,11.5916,30.3095,,
 merge_cal_eval_t2_dp_v3_e4_20261124-162046,2026-11-24,1,R3,gen,standalone,,HuggingFaceTB/SmolLM2-135M,3.993403889461485,,,0,,0.0112,30.7541,,,0.7143,,,merge_cal_eval; track2_v2,8.4323,2.9676,31.1251,,
 merge_cal_eval_t2_dp_v3_e4_20261124-162046,2026-11-24,1,R3,resp+gen,merged,resp+gen,HuggingFaceTB/SmolLM2-135M,3.993403889461485,,,0,,0.0112,35.4423,,,0.5164,,,merge_cal_eval; track2_v2,3.7729,3.7954,39.1085,0.0595,0.8278
+router_tune_eval_dp_e4_20261124-174341,2026-11-24,1,R3,,base,,HuggingFaceTB/SmolLM2-135M,3.993403889461485,,,0,,0.0112,24.6511,,,,,,router_tune_eval; track2_v2,24.2304,26.0698,22.1776,,
+router_tune_eval_dp_e4_20261124-174341,2026-11-24,1,R3,resp,standalone,,HuggingFaceTB/SmolLM2-135M,3.993403889461485,,,0,,0.0112,29.1592,,,0.7185,,,router_tune_eval; track2_v2,3.1482,11.7732,28.2695,,
+router_tune_eval_dp_e4_20261124-174341,2026-11-24,1,R3,gen,standalone,,HuggingFaceTB/SmolLM2-135M,3.993403889461485,,,0,,0.0112,29.0028,,,0.7162,,,router_tune_eval; track2_v2,8.1464,3.161,28.2553,,
+router_tune_eval_dp_e4_20261124-174341,2026-11-24,1,R3,resp+gen,merged,resp+gen,HuggingFaceTB/SmolLM2-135M,3.993403889461485,,,0,,0.0112,31.799,,,0.5231,,,router_tune_eval; track2_v2,2.7795,3.7589,33.7342,-0.3687,0.5979
