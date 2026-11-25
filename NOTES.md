@@ -1025,13 +1025,14 @@ Mechanisms (ε from the accountants, δ = 1e-5, record-level, C = 1): DP init σ
 | standalone public cost, resp / gen | +29.3% / +27.9% | **+0.8% / +1.1%** | +1.2% / +1.5% | +1.1% / +2.1% |
 | merged public cost | +47.3% (+36.6% after DP tuning) | **+1.1%** | +1.8% | +1.8% (+2.2% tuned) |
 | merged resp / gen | 5.138 / 5.377 (4.547 / 4.851 after DP tuning) | 2.324 / 3.501 (gaps 0.19 / 1.45) | 1.787 / 3.273 (gaps 0.28 / 1.79) | 2.268 / 2.384 (1.454 / 2.401 tuned) |
-| standalone top-1 share of the own expert on own text | – | 0.81 / 0.83 | 0.91 / 0.91 (gate mass) | 0.80 / 0.78 |
+| standalone top-1 share of the own expert on own text | – | 0.81 / 0.83 | 0.92 / 0.92 | 0.60 / 0.56 (merge-calibrated bias, q = 0.999) |
+| merged top-1 share of the right expert on resp / gen text (uniform 0.33) | – | 0.50 / 0.58 | 0.59 / 0.58 | 0.29 / 0.41 |
 | PubMed, standalone resp / gen and merge (base 22.178) | – | 35.16 / 38.04, 36.80 (+59% / +72% / +66%) | 46.49 / 52.86, 50.77 (+110% / +138% / +129%) | 24.17 / 24.89, 26.69 |
 | diagnosis accuracy standalone, resp / gen | 0.27 / 0.31 | 0.474 / 0.500 | 0.878 / 0.902 | 0.808 / 0.960 |
 
 - **The public side of the fix does not depend on ε.** Public cost is +0.8% / +1.1% standalone and +1.1% merged at ε = 1, as at ε = 8 and at ε = ∞. The whitened direction survives an init noise of σ = 3.7 well enough to keep C4 away from the expert, as the stand-in run predicted.
 - **What ε = 1 costs is now only the expert itself**: own-text perplexity 2.13 / 2.05 against 1.50 / 1.48 at ε = 8 (old recipe: 5.9 / 4.4), and diagnosis accuracy 0.47 / 0.50 against 0.88 / 0.90. The format is learned at ε = 1, the content only half.
-- **The noisier direction is visible in the routing, not in the cost**: the first four layers have a negative mean owner gap at init (the direction does not separate there), and the own expert's top-1 share on own text is 0.81 / 0.83 against ≈ 0.9 at ε = 8.
+- **The noisier direction is visible in the routing, not in the cost**: the first four layers have a negative mean owner gap at init (the direction does not separate there), and the own expert's top-1 share on own text is 0.81 / 0.83 against 0.92 at ε = 8. Both are above the trained non-private router after its calibration (0.60 / 0.56): the whitened router is the more decisive one, at either ε.
 - **Related public text**: PubMed costs +59% / +72% standalone at ε = 1 against +110% / +138% at ε = 8. The expert is weaker and less often selected, so it does less damage; the leak itself (C4-only covariance) is the same and is what the PubMed-aware variant targets.
 - **The merge is lopsided the same way at every ε** (gaps 0.19 / 1.45 here, 0.28 / 1.79 at ε = 8, 0.10 / 0.92 for the tuned non-private merge): hospital against hospital, not DP.
 
