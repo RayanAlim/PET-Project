@@ -1,0 +1,17 @@
+# DP experts on Track 2 data v3 (three hospitals: resp, cardio, gen), dev model, recipe v3 (configs/t2_dp_dev_v3.yaml):
+# same splits, DP router init, PRV accounting and a-priori hyperparameters as the two-hospital grid. The only change
+# is the number of passes: v3 has about 7x the records per owner, so 1.4 epochs gives the same number of DP-SGD
+# steps (about 935 at logical batch 256) as 10 epochs did on v2. Fixed before any run on v3; nothing tuned on it.
+#   python -m flexdp.launch configs/t2v3_dp_dev.yaml kind=train_expert owner=cardio data.train=jsonl:data/track2_v3/cardio
+_base: t2_dp_dev_v3.yaml
+tag: t2v3_dp
+data:
+  release: track2_v3
+  public: "jsonl:data/track2_v3/public?train=c4[1000:],heldout=c4[:1000]"
+  train: "jsonl:data/track2_v3/resp"
+  canary_manifest: data/track2_v3/canary_manifest.jsonl
+owners: [resp, cardio, gen]
+owner_shards: {resp: "jsonl:data/track2_v3/resp", cardio: "jsonl:data/track2_v3/cardio", gen: "jsonl:data/track2_v3/gen"}
+eval: {extra_domains: {pubmed: "jsonl:data/track2_v3/public?heldout=pubmed[:1000]"}}
+train: {epochs: 1.4}
+hyperparam_source: "a-priori DP settings of the two-hospital recipe-v3 runs (lr 1e-3, clip 1, logical batch 256, delta 1e-5, PRV); epochs set so the number of DP-SGD steps matches those runs"
