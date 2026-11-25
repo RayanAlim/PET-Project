@@ -35,7 +35,7 @@ ap.add_argument("--public_spec", default="jsonl:data/track2_v2/public?train=c4[1
 ap.add_argument("--related_spec", default="jsonl:data/track2_v2/public?train=pubmed[1000:],heldout=pubmed[:1000]")
 ap.add_argument("--owner", action="append", default=[], help="name=spec of an owner shard (held-out split is measured)")
 ap.add_argument("--seq_len", type=int, default=256)
-ap.add_argument("--n_pub", type=int, default=400)
+ap.add_argument("--n_pub", type=int, default=200)
 ap.add_argument("--n_eval", type=int, default=40)
 ap.add_argument("--bs", type=int, default=16)
 ap.add_argument("--shrink", type=float, default=0.05)
@@ -94,10 +94,12 @@ c4_tr, _ = collect(a.public_spec, "train", a.n_pub, keep_every=2)
 pm_tr, _ = collect(a.related_spec, "train", a.n_pub, keep_every=2)
 m_ = min(c4_tr.shape[1], pm_tr.shape[1])
 mix_tr = torch.cat([c4_tr[:, :m_], pm_tr[:, :m_]], 1)
+n_c4_tr, n_pm_tr = c4_tr.shape[1], pm_tr.shape[1]
+c4_tr = mix_tr[:, :m_]; del pm_tr                                                                     # views only: keep memory down
 held = {"c4": collect(a.public_spec, "heldout", a.n_eval), "pubmed": collect(a.related_spec, "heldout", a.n_eval)}
 for o in owners:
     held[o] = collect(ospec[o], "heldout", a.n_eval)
-print({k: tuple(v[0].shape) for k, v in held.items()}, "train tokens c4/pubmed", c4_tr.shape[1], pm_tr.shape[1], flush=True)
+print({k: tuple(v[0].shape) for k, v in held.items()}, "train tokens c4/pubmed", n_c4_tr, n_pm_tr, flush=True)
 
 _, S_c4 = moments(c4_tr)
 _, S_mix = moments(mix_tr)

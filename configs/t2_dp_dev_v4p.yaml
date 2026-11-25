@@ -1,0 +1,9 @@
+# Recipe v4 with public MEDICAL text in the router's public sample ("v4p"): identical to configs/t2_dp_dev_v4.yaml
+# except that the covariance, the gap scale and the bias quantile are computed on 200 C4 docs + 200 PubMed docs
+# (the PubMed part of Track 2's public split, never the evaluation slice pubmed[:1000]) instead of 400 C4 docs.
+# Why: with C4 only, PubMed abstracts were partly routed to the hospital experts (PubMed ppl +110-138% standalone at
+# eps = 8). The change is post-processing of the DP init with public data: ledger unchanged. Motivated by a public-text
+# metric and by scripts/router_gap_diag.py on the eps = 8 releases; no DP hyperparameter was changed.
+_base: t2_dp_dev_v4.yaml
+tag: t2_dev_dp_v4p
+router_init: {whiten: {n_public_docs: 200, extra_public: ["jsonl:data/track2_v2/public?train=pubmed[1000:],heldout=pubmed[:1000]"]}}

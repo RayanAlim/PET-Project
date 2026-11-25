@@ -12,8 +12,8 @@ BASE=HuggingFaceTB/SmolLM2-135M
 export FLEXDP_BASE_MODEL=$BASE FLEXDP_PUBLIC_ROUTER=$PUB
 export PYTHONPATH=external/PET-Project:.
 test -f external/PET-Project/flexdp_eval/run_eval.py || { echo "missing Track 2 harness: submit with --include external/PET-Project/flexdp_eval"; exit 2; }
-C=configs/t2_dp_dev_v4.yaml
-TAG=t2_dp_v4_e$EPS
+C=${CFG:-configs/t2_dp_dev_v4.yaml}          # CFG / TAGBASE: a variant of the recipe (e.g. configs/t2_dp_dev_v4p.yaml)
+TAG=${TAGBASE:-t2_dp_v4}_e$EPS
 K="router_init.whiten.kappa=$KAPPA"
 T2="python -m flexdp_eval.run_eval --model flexdp.eval.track2_adapter:load --ref $BASE --data data/track2_v2 --eps $EPS --delta 1e-5 --out results/track2"
 rc=0

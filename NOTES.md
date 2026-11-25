@@ -930,6 +930,31 @@ Leakage, recipe v4 at ε = 8 (Track 2's harness at ade7b57, δ = 1e-5 in the aud
 - **The content loss of recipe v3 is recovered**: diagnosis accuracy is 0.88 / 0.90 standalone against 0.37 / 0.45 under recipe v3 and 0.82 / 0.95 at ε = ∞. The "format, not content" conclusion of 2026-11-23 was about the router-limited expert, not about DP-SGD at ε = 8 as such.
 - **The merge shows the hospital-vs-hospital problem in the content metric too**: resp keeps 0.82, gen falls to 0.23, because the resp expert takes 0.39 of the gate mass on gen notes.
 
+### Router-gap diagnostic on the recipe-v4 ε = 8 releases (`scripts/router_gap_diag.py`, CPU, exploratory)
+
+Base-model router inputs, 40 held-out docs per domain, 200 C4 + 200 PubMed public training docs; output in `results/router_gap_diag_t2_v4_e8.json`. Held-out hospital text is used for measurement only.
+
+(1) Related public text. Mean gate weight of the owner's expert (two-expert gate), resp / gen expert:
+
+| router (all are public post-processing of the released rows) | on C4 | on PubMed | on own text | token AUC, own vs PubMed |
+|---|---|---|---|---|
+| released (covariance, scale and quantile on C4) | 0.015 / 0.014 | 0.31 / 0.37 | 0.89 / 0.89 | 0.926 / 0.908 |
+| released rows, bias tightened to the 0.99 quantile of a C4 + PubMed mix | 0.001 / 0.001 | 0.033 / 0.033 | 0.63 / 0.58 | 0.926 / 0.908 |
+| direction re-whitened with the covariance of the C4 + PubMed mix, standardised on the mix | 0.020 / 0.020 | 0.035 / 0.036 | 0.84 / 0.79 | 0.977 / 0.966 |
+
+- **Putting public medical text into the covariance fixes the PubMed leak at the level of the gate**: the expert's weight on PubMed falls from 0.31–0.37 to 0.035 while it keeps 0.79–0.84 on its own text (0.89 before). Moving only the bias does not work (own-text weight drops to about 0.6): the direction has to change, which is what the covariance does. This needs retraining under the new gate to be a result; the variant is `configs/t2_dp_dev_v4p.yaml` (`router_init.whiten.extra_public`), same ledger.
+
+(2) Hospital against hospital in the merge, from the released rows: AUC of (gap_resp − gap_gen) for resp text against gen text, mean over layers:
+
+| unit | AUC | gate mass on resp text (public, resp, gen) | gate mass on gen text |
+|---|---|---|---|
+| per token (what the merge does) | 0.747 | 0.09, 0.53, 0.38 | 0.10, 0.29, 0.61 |
+| causal running mean over the prefix | 0.937 | 0.06, 0.59, 0.35 | 0.08, 0.26, 0.66 |
+| whole document | 0.977 | | |
+
+- **The DP rows do carry the hospital**: averaged over a document the two hospitals separate almost perfectly (AUC 0.98), and a causal prefix mean already reaches 0.94. Per token it is 0.75, which is the confusion seen in the merge.
+- **The gate mass barely moves with the prefix mean, because the averaged difference is small in logits**: the order is right but the margin is not. Using it would need a between-owner temperature or a hard choice on the prefix mean, i.e. a router that is no longer a per-token linear map. That is a change to the FlexOlmo design (and to `docs/04_interfaces.md`: the merged model would carry state across tokens), so it is a question for the team, not something done here.
+
 ### Three hospitals at ε = 8 under recipe v3 (Track 2 data v3, dev model): the trained router does not survive, the experts do
 
 Job `flexdp-t2v3-dp-e8-1125` at commit fc812c9 (`configs/t2v3_dp_dev.yaml`, `scripts/sm/jobs/t2v3_dp_e8.sh`), completed, exit 0, 3.26 GPU-h (A10G). Raw results in `results/sm/flexdp-t2v3-dp-e8-1125/`. Three DP experts (resp, cardio, gen), 1.4 epochs each, recipe v3 as in the two-hospital grid but without the DP router-tuning stage; utility and routing only, no harness.
