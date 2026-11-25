@@ -1,0 +1,18 @@
+{
+  "run_id": "merge_cal_eval_t2_v3_inf_20261125-131500",
+  "kind": "eval",
+  "releases": [
+    "/opt/repo/releases/train_expert_resp_R3_t2_v3_inf_20261125-112141-mc_t2_v3_inf",
+    "/opt/repo/releases/train_expert_gen_R3_t2_v3_inf_20261125-121308-mc_t2_v3_inf"
+  ],
+  "base_model": "HuggingFaceTB/SmolLM2-135M",
+  "git_commit": "28e2541fdeb84746a70176300ffef1fd4792617b",
+  "hardware": "1x NVIDIA A10G",
+  "wall_s": 40.40000677108765,
+  "gpu_hours": 0.011222224103079902,
+  "merge": {
+    "top_k": -1,
+    "softmax_mode": "all_then_topk",
+    "renorm": false
+  }
+}

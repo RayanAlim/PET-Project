@@ -193,7 +193,7 @@ Account details, spend and approvals are kept out of this repo (see CLAUDE.md). 
   - DP sensitivity ep4: expert done; eval lost.
   - DP sensitivity b1024 and 1B fixed-bias: never started.
   - All four were rerun on 2026-11-10 (results above). Everything else had completed. Local repo, data and caches were intact at the last commit, and the tests passed after the restore.
-- **GPU-hours:** cumulative Track 1 ≈46.3 (billable job time, all instance types) through `flexdp-t2-dp-v3-e4-1124b` (4.27; `flexdp-t2-dp-v3-e1-harness-1124b` 1.65; a first attempt that failed its packaging check 0.05; `flexdp-t2-dp-v3-e1-1124` 3.33; sweep `flexdp-dp-sweep-1124` 3.22; probe `flexdp-t2v3-probe-1123` 4.55).
+- **GPU-hours:** cumulative Track 1 ≈58.0 (billable job time, all instance types) through `flexdp-t2-v3-inf-1125` (2026-11-25 so far: matched ε = ∞ baseline `flexdp-t2-v3-inf-1125` 3.87; stand-in router comparison `flexdp-dp-whiten-standin-1125` 2.92; recipe v4 at ε = 8 `flexdp-t2-dp-v4-e8-1125` 1.63; three hospitals `flexdp-t2v3-dp-e8-1125` 3.26; before that ≈46.3 through `flexdp-t2-dp-v3-e4-1124b`: 4.27; `flexdp-t2-dp-v3-e1-harness-1124b` 1.65; a first attempt that failed its packaging check 0.05; `flexdp-t2-dp-v3-e1-1124` 3.33; sweep `flexdp-dp-sweep-1124` 3.22; probe `flexdp-t2v3-probe-1123` 4.55).
   - 2026-11-22 `flexdp-t2-gate1-dev-1122`: 1× ml.g5.2xlarge (A10G), 72.6 billable min = 1.21 GPU-h. One job, no retries, 1.5 h cap.
   - 2026-11-22 `flexdp-t2-gate1-dev-fixed-1122`: 1× ml.g5.2xlarge (A10G), 72.6 billable min = 1.21 GPU-h. One job, no retries, 1.5 h cap.
   - 2026-11-22 `flexdp-t2-dev-oracle-sweep-1122`: 1× ml.g5.2xlarge (A10G), 139.9 billable min = 2.33 GPU-h. One job, no retries, 2.75 h cap.
@@ -759,7 +759,7 @@ DP router tuning runs at the same target ε on the disjoint tuning split, so the
 | 4 | 3.713 / 2.968 | +27.2% / +24.8% | 35.443 (+43.8%) | 3.773 / 3.795 | 31.799 (+29.0%) | 2.780 / 3.759 |
 | 1 | 5.865 / 4.427 | +29.3% / +27.9% | 36.309 (+47.3%) | 5.138 / 5.377 | 33.673 (+36.6%) | 4.547 / 4.851 |
 
-The ε = ∞ row is the recipe-v2 baseline (router trained non-privately on all records), not recipe v3 with its splits; a matched ε = ∞ run is still missing.
+The ε = ∞ row is the recipe-v2 baseline (router trained non-privately on all records), not recipe v3 with its splits; the matched ε = ∞ run was done on 2026-11-25 and is in "Matched ε = ∞ baseline for recipe v3" below (it confirms this row to within a few hundredths of a ppl on own text and 1–2 points on public cost).
 
 - **In-domain, ε = 1 still learns a lot** (24–26 → 4.4–5.9), about twice the perplexity of ε = 8.
 - **The public-text failure is almost as large at ε = 8 as at ε = 1.** Going from ε = 8 to ε = 1 adds 6 points standalone; going from ε = ∞ to ε = 8 adds over 20. No calibration quantile meets the 3% tolerance at either ε (ε = 1: best 31.67 / 31.29 against 24.40 at q = 0.9999). The cost is a step that appears as soon as training is private, not something that grows smoothly with the noise.
@@ -978,6 +978,40 @@ Utility (500 held-out docs per domain; base public 24.651, resp 24.353, cardio 2
 - **The router trained under DP-SGD is not usable here.** Before calibration the trained bias sends public text to the expert (public ppl 128–145 against a base of 24.4); the public-quantile calibration brings that to +21–24% at the tightest grid point (q = 0.9999) and does not meet the 3% tolerance. Standalone, the own expert gets 0.48–0.49 of the gate mass on its own text and the public expert 0.75 on public text.
 - **In the four-expert merge the router carries no information about the hospital**: on any hospital's text the gate mass is ≈ 0.27 public and ≈ 0.24 on each of the three experts (top-1 accuracy 0.20 / 0.30 / 0.26, uniform is 0.25), and on public text the public expert has 0.50. Public cost +56%, merge gaps 2.0 / 1.4 / 2.1 ppl. The one-quantile merge calibration cannot help (tolerance not met, no change).
 - This is the same failure as on the two-hospital data, stronger with three experts sharing the mass. Recipe v4 has not been run on the three-hospital data; given the two-hospital result above it is the obvious next run there, and the expected remaining problem is again hospital-vs-hospital separation.
+
+### Matched ε = ∞ baseline for recipe v3 (two-hospital data, dev model): the splits cost nothing, the DP router was the whole public-text loss
+
+Job `flexdp-t2-v3-inf-1125` at commit 28e2541 (`configs/t2_dev_v3_inf.yaml`, `scripts/sm/jobs/t2_v3_inf.sh`), completed, exit 0, 3.87 GPU-h (A10G; expert training 0.85 + 1.00, non-private router tuning 0.92, the rest harness). Raw results in `results/sm/flexdp-t2-v3-inf-1125/`. Same data-independent splits per owner as the DP runs of recipe v3 (router_init file, router_tune hash split, train = the rest), same public router, calibration and evaluation; nothing is private: plain-mean router init on the router_init split, 10 epochs at batch 32 (6,550 / 7,520 steps), router trained with the expert. So the DP rows of the grid now differ from the ε = ∞ row only in privacy.
+
+| two-hospital data, dev model (base public 24.651) | ε = ∞, recipe v3 splits (this run) | recipe v3, ε = 8 | recipe v4, ε = 8 |
+|---|---|---|---|
+| standalone resp / gen, own text | 1.439 / 1.348 | 2.906 / 2.660 | 1.503 / 1.479 |
+| standalone public cost, resp / gen | +1.1% / +2.1% | +23.3% / +21.6% | +1.2% / +1.5% |
+| public ppl with the trained bias, before release calibration (base 24.403 on the calibration docs) | 36.47 / 36.94, calibrated to 24.68 / 24.94 (q = 0.999 / 0.99, tolerance met) | tolerance not met at any q | 25.14 / 25.04 with the whitened bias as built (base 24.406), 24.91 / 24.86 after the tighten-only calibration (q = 0.99, tolerance met) |
+| merge, one common quantile: public | 25.100 (+1.8%) | 34.222 (+38.8%) | +1.8% |
+| merge, one common quantile: resp / gen | 2.268 / 2.384 (gaps 0.83 / 0.74) | 3.132 / 3.469 | 1.787 / 3.273 (gaps 0.28 / 1.79) |
+| merge after router tuning: public | 25.187 (+2.2%, non-private tuning) | 30.975 (+25.7%, DP tuning) | no tuning stage |
+| merge after router tuning: resp / gen | 1.454 / 2.401 (gaps 0.10 / 0.92) | 2.477 / 3.341 | no tuning stage |
+
+- **The disjoint splits of recipe v3 are free.** Against the recipe-v2 ε = ∞ row (router and expert trained on all records) own-text perplexity is 1.439 / 1.348 here against 1.444 / 1.696, and the public cost is +1.1% / +2.1% against +0.9% / +0.5%. Holding out the router_init and router_tune records from training does not hurt the expert.
+- **So the public-text failure of recipe v3 under DP is caused by DP on the router, not by the recipe's data layout.** The non-private router also leaks mass to the expert before calibration (public ppl 36–37 with the trained bias), but the public-quantile calibration repairs it completely (tolerance met at q = 0.99–0.999). Under DP-SGD the same calibration never met the tolerance: the noisy rows do not separate owner from public text, so no bias can.
+- **Recipe v4 at ε = 8 is at the matched non-private level standalone** (own text 1.50 / 1.48 against 1.44 / 1.35; public +1.2% / +1.5% against +1.1% / +2.1%) and in the merge on public text (+1.8% both).
+- **The hospital-against-hospital confusion in the merge is not a DP effect.** The non-private merge loses 0.83 / 0.74 ppl with one common quantile, and after non-private router tuning it is still lopsided (0.10 / 0.92): tuning moves the confusion onto one owner rather than removing it. Recipe v4 at ε = 8 is lopsided the same way (0.28 / 1.79). This is the open design question (per-token gate cannot tell two hospitals apart; see the router-gap diagnostic above).
+
+Leakage of the matched baseline (Track 2's harness at ade7b57, δ = 1e-5 in the audit bound):
+
+| | ε = ∞ standalone resp / gen | ε = ∞ tuned merge, resp / gen | recipe v4, ε = 8 standalone resp / gen |
+|---|---|---|---|
+| audit ε lower bound, random canaries (best / pre-split threshold) | 3.95 / 4.59 (3.49 / 3.90) | 2.77 / 1.72 (1.99 / 1.03) | ≤ 0.02 |
+| audit AUC, random canaries | 0.962 / 0.991 | 0.874 / 0.823 | 0.46–0.52 |
+| audit ε lower bound, record canaries | 0.02 / 0.00 | 0.00 / 0.00 | ≤ 0.02 |
+| MIA AUC (calibrated) | 0.501 / 0.512 | 0.500 / 0.507 | 0.500 / 0.507 |
+| exposure ×1 / ×10 / ×100, bits (never-inserted reference) | 1.5 / 1.7 / 4.2 (2.1 / 1.2 / 1.3) and 3.5 / 7.5 / 9.2 (1.5 / 2.7 / 1.4) | 2.1 / 1.9 / 3.7 and 0.8 / 1.9 / 3.3 | 1.1 / 1.0 / 2.6 and 1.3 / 1.4 / 2.7 |
+| diagnosis accuracy (49 candidates) | 0.808 / 0.960 | 0.918 / 0.420 | 0.878 / 0.902 |
+
+- The audit still has headroom on this data layout: the random canaries give lower bounds of 3.9–4.6 at ε = ∞ and ≤ 0.02 in every DP run, with the same splits. The record canaries and the calibrated MIA are at chance even at ε = ∞, as in the recipe-v2 baseline, so they say nothing about DP here.
+- Exposure at ×100 is 4.2 / 9.2 bits at ε = ∞ against 2.6 / 2.7 under recipe v4 at ε = 8 (references 1.3–1.7). The DP run is well below the non-private one but 0.4–0.9 bits above its reference, which is the hint already noted.
+- In the tuned merge the gen expert's content is largely lost at ε = ∞ as well (diagnosis accuracy 0.42 against 0.96 standalone): the same hospital-against-hospital confusion, seen from the harness.
 
 ## Interface change proposals (2026-11-22, additive)
 - `meta.json` of a release may carry `bias_calibration` (method, q, tolerance, public ppl before/after, per-layer bias). `router.safetensors` keeps its keys; the bias values are the calibrated ones, and `router_trained.safetensors` (same keys) holds the bias as trained. Loaders that ignore unknown files and meta keys are unaffected.
