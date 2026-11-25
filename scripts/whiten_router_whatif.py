@@ -53,6 +53,7 @@ ap.add_argument("--n_eval", type=int, default=48)
 ap.add_argument("--bs", type=int, default=16)
 ap.add_argument("--shrinks", default="0.01,0.05,0.2")
 ap.add_argument("--qs", default="0.99,0.999")
+ap.add_argument("--kappas", default="", help="comma list: adds the 'wstd' variants (whitened direction, gap standardised on public tokens: std kappa, q-quantile at 0; the rule of router_init.whiten in the trainer)")
 ap.add_argument("--margins", default="", help="comma list of m: adds the 'wmatch' variants (see docstring)")
 ap.add_argument("--out", default=None)
 a = ap.parse_args()
@@ -128,6 +129,14 @@ for q in [float(v) for v in a.qs.split(",")]:
         if not ONLY:
             variants[f"whiten_g{g}_q{q}"] = (rows, calibrate(rows, q))
 
+for kappa in [float(v) for v in a.kappas.split(",") if v]:
+    for q in [float(v) for v in a.qs.split(",")]:
+        for g in [float(v) for v in a.shrinks.split(",")]:
+            Sg = Sigma + g * tr[:, None, None] * torch.eye(h, dtype=torch.float64)
+            w = torch.linalg.solve(Sg, d.transpose(1, 2)).transpose(1, 2)
+            gap = torch.einsum("lth,lnh->ltn", pub_x, w)
+            k = kappa / gap.std(1).clamp(min=1e-12)                                              # [L,n]
+            variants[f"wstd_g{g}_q{q}_k{kappa}"] = (r_pub[:, None] + k[..., None] * w, torch.clamp(-k * torch.quantile(gap, q, dim=1), max=0.0).float())
 margins = [float(v) for v in a.margins.split(",") if v]
 if margins:
     from safetensors.torch import load_file

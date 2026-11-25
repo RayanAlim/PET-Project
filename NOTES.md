@@ -824,6 +824,33 @@ Merged resp+gen after DP router tuning, evaluated on resp / gen:
 - Same picture at all three ε: audit lower bounds ≤ 0.62 (every one below its claimed ε), AUCs at chance (routing-signal MIA 0.497–0.502 at ε = 4), exposure of inserted secrets equal to the never-inserted reference (ε = 4: 1.3 / 2.1–2.2 / 1.8 bits resp, 0.9–1.1 / 1.7–2.1 / 1.1–1.3 gen). The leakage columns do not move across ε ∈ {8, 4, 1}; perplexity and standalone diagnosis accuracy do, monotonically.
 - The largest single lower bound in the grid (0.62, gen in the ε = 4 tuned merge, "best" threshold) is not a trend: the same cell is 0.50 at ε = 8 and 0.22 at ε = 1, and its "split" estimate is 0.
 
+## Router fix under DP: whitened, frozen router from the DP init ("recipe v4"), 2026-11-25
+
+**Why.** The grid above says the router is the binding constraint under DP: the released rows separate owner from public text by about one logit, the experts need a gate weight below ~0.1 on public text, and neither the DP init budget nor DP-SGD moves the separation. Earlier non-private work in this file already showed that a linear router *can* separate these domains (LDA on base-model hidden states with the public covariance: public vs owner 99.5% of tokens), and that the only owner statistic it needs is the per-layer mean hidden state, the same statistic the DP init releases.
+
+**Design.** Per layer, with d = (DP estimate of μ_owner − μ_public) from the Gaussian init mechanism and Σ the token covariance of the base model's hidden states on public text:
+
+    w   = (Σ + shrink · tr(Σ)/h · I)⁻¹ d                       direction (LDA with the public covariance)
+    r_i = r_pub + k w,   b_i = min(0, −k · Q_q(w·x))           k = κ / std(w·x), statistics over public tokens
+
+so on public tokens the gap to the public row has standard deviation κ and its q-quantile at 0. The router is then **frozen** (`train_router: false`); DP-SGD updates only the LoRA.
+- Privacy: w, k and b are functions of the DP init and of public text, i.e. post-processing. The per-owner ledger is unchanged (Gaussian init on the router_init split, DP-SGD on the train split, total = max); there is no router row under DP-SGD any more and no DP router-tuning stage.
+- Standardising on public tokens is needed because the natural LDA scale contains d·Σ⁻¹d, which a noisy d inflates (a tiny CPU run had gaps of −70 to −110 logits at the natural scale).
+- The release-time calibration may only tighten the bias (`q_grid` starts at the training q): a looser bias than the one trained with gives the expert more weight than its update was learned at (next paragraph).
+- Code: `flexdp/model/router_init.py` (`public_token_moments`, `whitened_direction`, `standardized_gap`), `router_init.whiten` in the trainer, `tests/test_whiten.py` (4 tests), configs `dp_dev_whiten.yaml` (stand-in) and `t2_dp_dev_v4.yaml`. Full test suite after the change: 59 passed, 1 skipped, 1 xfailed. shrink 0.05 and q 0.99 are a-priori (the defaults of the non-private LDA what-if of 2026-11-22); κ is compared on the stand-in domain.
+
+**Post-hoc what-if on the stand-in first (CPU, `scripts/whiten_router_whatif.py`, no training).** The same rows can be built from an already released expert, since (r_i − r_pub)/s_l is a DP estimate of d. On the ε = 8 stand-in math expert of the sweep (48 held-out docs, seq 128; base public 19.704, math 11.031; output `results/whiten_router_whatif_standin_e8.json`):
+
+| router | public ppl | gate mass on the public expert, public text | math ppl | gate mass on the expert, math text |
+|---|---|---|---|---|
+| released | 19.896 (+1.0%) | 0.57 | 9.826 (−10.9%) | 0.56 |
+| released rows, bias at q = 0.99 | 19.778 (+0.4%) | 0.65 | 9.872 (−10.5%) | 0.47 |
+| whitened, natural LDA scale, q = 0.99 | 19.749 (+0.2%) | 0.98 | 11.026 (0.0%) | 0.59 |
+| whitened, matched to the trained owner gap (m = 2.2 / 1.1) | 19.645 / 19.614 (−0.3% / −0.5%) | 0.93 / 0.81 | 10.566 / 10.181 (−4.2% / −7.7%) | 0.12 / 0.28 |
+
+- The whitened direction does what the trained DP router cannot: 0.98 of the gate mass stays on the public expert on public text.
+- **Swapping the router after training does not work, and the reason matters for the design**: the FFN output is public FFN + w · (LoRA update), and the update was learned at the gate weight w the expert saw in training (≈ 0.55 here). At the natural LDA scale the gate is nearly 0 or 1 per token, so the update is applied at about twice its trained weight where the gate opens; the math perplexity returns to the base model's (the quadratic picture: 2× the trained step lands back at the starting loss). Matching the trained owner gap from the released rows is biased by the noise self-term in d·d and under-opens the gate. Hence the training-time version: fix the router first, train the expert under it.
+
 ## Interface change proposals (2026-11-22, additive)
 - `meta.json` of a release may carry `bias_calibration` (method, q, tolerance, public ppl before/after, per-layer bias). `router.safetensors` keeps its keys; the bias values are the calibrated ones, and `router_trained.safetensors` (same keys) holds the bias as trained. Loaders that ignore unknown files and meta keys are unaffected.
 - (2026-11-23) Merge-calibrated copies of releases (`<release>-mc_<tag>`): same keys in `router.safetensors` (bias set with one common quantile at merge time), the previous file kept as `router_pre_merge_cal.safetensors`, choice recorded in `meta.json["bias_calibration_merge"]`. Additive; loaders that ignore unknown files and meta keys are unaffected.
