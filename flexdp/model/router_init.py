@@ -139,10 +139,12 @@ def standardized_gap(w: torch.Tensor, pub_tokens: torch.Tensor, q: float, kappa:
     the gap row_delta_l . x + b_l has standard deviation kappa and its q-quantile at 0 (lower if that would need a
     bias above bias_max). The natural LDA scale of w depends on ||d||^2, which a noisy (DP) estimate of d inflates;
     standardising on public tokens removes that dependence. Public data and the direction only."""
-    gap = torch.einsum("lth,lh->lt", pub_tokens.double(), w.double())
-    sd = gap.std(dim=1).clamp(min=1e-12)
-    k = kappa / sd
-    bias = torch.clamp(-k * torch.quantile(gap, q, dim=1), max=bias_max).float()
+    sd, qq = [], []
+    for l in range(w.shape[0]):  # layer by layer: the token sample is large for wide models
+        gap = pub_tokens[l].double() @ w[l].double()
+        sd.append(gap.std()); qq.append(torch.quantile(gap, q))
+    k = kappa / torch.stack(sd).clamp(min=1e-12)
+    bias = torch.clamp(-k * torch.stack(qq), max=bias_max).float()
     return w.double() * k[:, None], bias
 
 

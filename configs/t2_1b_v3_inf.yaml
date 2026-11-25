@@ -1,0 +1,15 @@
+# eps = inf on the 1B model (OLMo-2-0425-1B), Track 2 data v2, with recipe v3's splits: the 1B counterpart of
+# configs/t2_dev_v3_inf.yaml (non-private router init on the router_init split, non-private training on the train
+# split, bias calibrated on public data). kind=gate1 builds the 1B public router on Track 2's public data if missing.
+_base: t2_1b.yaml
+tag: t2_1b_v3_inf
+recipe: R3
+data:
+  disjoint_splits:
+    router_init: {file: router_init}
+    router_tune: {hash_mod: 11, keep: 0, id_contains: "-m-"}
+router_init: {method: public_hidden_mean}
+dp: {enabled: false}
+train: {epochs: 10}
+release: {calibrate_bias: {enabled: true, q_grid: [0.9, 0.99, 0.999, 0.9999], tol_pct: 3.0, n_cal: 1000, n_val: 500, seed: 0}}
+hyperparam_source: "non-private settings carried over from the dev runs (lr/batch/rank from the stand-in runs, epochs from the gen-only sweep on the dev model); nothing tuned on the 1B model"
