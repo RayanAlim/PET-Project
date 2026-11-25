@@ -203,3 +203,5 @@ router_tune_eval_dp_e4_20261124-174341,2026-11-24,1,R3,,base,,HuggingFaceTB/Smol
 router_tune_eval_dp_e4_20261124-174341,2026-11-24,1,R3,resp,standalone,,HuggingFaceTB/SmolLM2-135M,3.993403889461485,,,0,,0.0112,29.1592,,,0.7185,,,router_tune_eval; track2_v2,3.1482,11.7732,28.2695,,
 router_tune_eval_dp_e4_20261124-174341,2026-11-24,1,R3,gen,standalone,,HuggingFaceTB/SmolLM2-135M,3.993403889461485,,,0,,0.0112,29.0028,,,0.7162,,,router_tune_eval; track2_v2,8.1464,3.161,28.2553,,
 router_tune_eval_dp_e4_20261124-174341,2026-11-24,1,R3,resp+gen,merged,resp+gen,HuggingFaceTB/SmolLM2-135M,3.993403889461485,,,0,,0.0112,31.799,,,0.5231,,,router_tune_eval; track2_v2,2.7795,3.7589,33.7342,-0.3687,0.5979
+gate1_eval_dp_whiten_k2_20261125-104536,2026-11-25,1,R3,,base,,HuggingFaceTB/SmolLM2-135M,7.997127481407808,,,0,,0.0017,18.786,10.8631,,,,,gate1_eval; standin data,,,,,
+gate1_eval_dp_whiten_k2_20261125-104536,2026-11-25,1,R3,math,standalone,,HuggingFaceTB/SmolLM2-135M,7.997127481407808,,,0,,0.0017,18.7927,9.8188,,0.7909,,,gate1_eval; standin data,,,,,

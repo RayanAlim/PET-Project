@@ -1,0 +1,3 @@
+run_id,date,track,recipe,owner,model_kind,merged_with,base_model,eps,delta,eps_total_per_owner,seed,tokens,gpu_hours,ppl_public,ppl_math,ppl_code,routing_acc_mean,merge_gap_math,merge_gap_code,notes,ppl_resp,ppl_gen,ppl_pubmed,merge_gap_resp,merge_gap_gen
+gate1_eval_dp_whiten_k2_20261125-104536,2026-11-25,1,R3,,base,,HuggingFaceTB/SmolLM2-135M,7.997127481407808,,,0,,0.0017,18.786,10.8631,,,,,gate1_eval; standin data,,,,,
+gate1_eval_dp_whiten_k2_20261125-104536,2026-11-25,1,R3,math,standalone,,HuggingFaceTB/SmolLM2-135M,7.997127481407808,,,0,,0.0017,18.7927,9.8188,,0.7909,,,gate1_eval; standin data,,,,,
