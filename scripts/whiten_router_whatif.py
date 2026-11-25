@@ -11,7 +11,20 @@ and with the PUBLIC covariance Sigma_l of base-model hidden states the LDA direc
 
     r_i' = r_pub + (Sigma_l + shrink * tr(Sigma_l)/h * I)^-1 d_l,      b_i' = min(0, -quantile_q(gap on public tokens))
 
-use only (a) the released rows, which are already outputs of accounted mechanisms, and (b) public text. That is
+A second family ("wmatch", --margins) keeps the gate the expert was TRAINED with on its own text. The expert's
+LoRA update was learned at some gate weight w (FFN output = public FFN + w * update), so a router that suddenly
+gives the expert a much larger weight on owner text over-applies the update. With w_l = Sigma^-1 d_l:
+
+    G_l  = (r_i - r_pub) . (mu_pub + d_l) + b_trained      predicted owner-mean gap under the released router
+    A_l  = w_l . (mu_pub + d_l)                            predicted owner-mean score in the whitened direction
+    Q_l  = q-quantile of w_l . x over public tokens
+    r_i' = r_pub + tau_l w_l,  tau_l = (G_l + m) / (A_l - Q_l),   b_i' = min(0, -m - tau_l Q_l)
+
+so the predicted owner-mean gap stays G_l while the public q-quantile token sits at gap -m (gate weight sigmoid(-m)
+with two experts). Layers with A_l <= Q_l (no separation in the whitened direction) keep the released row with its
+public-calibrated bias. Everything is computed from released rows and public text.
+
+Both families use only (a) the released rows, which are already outputs of accounted mechanisms, and (b) public text. That is
 post-processing: no extra privacy cost, and nothing here reads owner data to BUILD the rows. Owner held-out text is
 read only to report what the change would do; shrink and q must be chosen on the stand-in domain or on public data.
 
@@ -40,6 +53,7 @@ ap.add_argument("--n_eval", type=int, default=48)
 ap.add_argument("--bs", type=int, default=16)
 ap.add_argument("--shrinks", default="0.01,0.05,0.2")
 ap.add_argument("--qs", default="0.99,0.999")
+ap.add_argument("--margins", default="", help="comma list of m: adds the 'wmatch' variants (see docstring)")
 ap.add_argument("--out", default=None)
 a = ap.parse_args()
 dev = "cuda" if torch.cuda.is_available() else "cpu"
@@ -104,18 +118,53 @@ def pub_gap_stats(rows):
 
 
 variants = {"released": (rows0, bias0)}
+ONLY = os.environ.get("WHITEN_ONLY_MATCH") == "1"       # skip the plain 'whiten' rows (already run) to save CPU time
 for q in [float(v) for v in a.qs.split(",")]:
     variants[f"released_q{q}"] = (rows0, calibrate(rows0, q))
     for g in [float(v) for v in a.shrinks.split(",")]:
         Sg = Sigma + g * tr[:, None, None] * torch.eye(h, dtype=torch.float64)
         w = torch.linalg.solve(Sg, d.transpose(1, 2)).transpose(1, 2)                            # [L,n,h]
         rows = r_pub[:, None] + w
-        variants[f"whiten_g{g}_q{q}"] = (rows, calibrate(rows, q))
+        if not ONLY:
+            variants[f"whiten_g{g}_q{q}"] = (rows, calibrate(rows, q))
+
+margins = [float(v) for v in a.margins.split(",") if v]
+if margins:
+    from safetensors.torch import load_file
+    b_tr = torch.zeros(L, n, dtype=torch.float64)
+    for i, rel in enumerate(a.releases):
+        f = os.path.join(rel, "router_trained.safetensors")
+        t = load_file(f if os.path.exists(f) else os.path.join(rel, "router.safetensors"))
+        for l in range(L):
+            b_tr[l, i] = float(t[f"layers.{l}.router.bias"])
+    mu_own = mu_pub[:, None] + d                                                                 # [L,n,h] DP estimate
+    G = ((rows0 - r_pub[:, None]) * mu_own).sum(-1) + b_tr                                       # [L,n]
+    out_match = {"G_by_layer": [r3(x) for x in G.T], "b_trained_mean": r3(b_tr.mean(0))}
+    for q in [float(v) for v in a.qs.split(",")]:
+        cal0 = calibrate(rows0, q).double()
+        for g in [float(v) for v in a.shrinks.split(",")]:
+            Sg = Sigma + g * tr[:, None, None] * torch.eye(h, dtype=torch.float64)
+            w = torch.linalg.solve(Sg, d.transpose(1, 2)).transpose(1, 2)
+            A = (w * mu_own).sum(-1)
+            Q = torch.quantile(torch.einsum("lth,lnh->ltn", pub_x, w), q, dim=1)                  # [L,n]
+            for m in margins:
+                ok = (A - Q) > 1e-6
+                tau = torch.where(ok, (G + m) / (A - Q).clamp(min=1e-6), torch.zeros_like(A)).clamp(min=0.0)
+                ok = ok & (tau > 0)
+                rows = torch.where(ok[..., None], r_pub[:, None] + tau[..., None] * w, rows0)
+                bias = torch.where(ok, torch.clamp(-m - tau * Q, max=0.0), cal0).float()
+                variants[f"wmatch_g{g}_q{q}_m{m}"] = (rows, bias)
+                out_match[f"g{g}_q{q}_m{m}"] = {"layers_used": int(ok.sum()), "tau_median": float(tau[ok].median()) if ok.any() else None,
+                                                "A_minus_Q_by_layer": [r3(x) for x in (A - Q).T]}
+    print(f"wmatch: predicted owner-mean gap G under the released router, mean over layers {r3(G.mean(0))}; "
+          + "; ".join(f"{k}: {v['layers_used']}/{L * n} layers, tau~{v['tau_median']:.3g}" for k, v in out_match.items() if isinstance(v, dict)))
 
 ev = {dn: load_docs(sp, "heldout", tok, a.seq_len, max_docs=a.n_eval, sample_seed=0) for dn, sp in specs.items()}
 set_router(rows0, torch.full_like(bias0, -30.0))
 base = {dn: eval_domain(model, ds, pad, batch_size=a.bs, expected_expert=0, device=dev, amp=amp)["ppl"] for dn, ds in ev.items()}
 out = {"args": vars(a), "owners": owners, "c": c, "n_public_tokens": N, "base_ppl": base}
+if margins:
+    out["wmatch"] = out_match
 print("base ppl " + " ".join(f"{k} {v:.3f}" for k, v in base.items()), flush=True)
 for v, (rows, bias) in variants.items():
     set_router(rows, bias)
