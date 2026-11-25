@@ -1,0 +1,370 @@
+{
+  "run_id": "train_expert_gen_R3_t2_1b_v3_inf_20261125-143709",
+  "track": 1,
+  "kind": "train_expert",
+  "mode": "moe",
+  "recipe": "R3",
+  "owner": "gen",
+  "base_model": "allenai/OLMo-2-0425-1B",
+  "base_revision": null,
+  "moe_layers": "all",
+  "lora": {
+    "rank": 32,
+    "alpha": 64,
+    "targets": [
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "full_ffn": false
+  },
+  "gating": {
+    "top_k_train": -1,
+    "softmax_mode": "all_then_topk",
+    "renorm": false,
+    "bias_mode": "learned",
+    "bias_init": 0.0,
+    "bias_max": 0.0
+  },
+  "router_init": {
+    "method": "public_hidden_mean",
+    "private": false,
+    "m": 0,
+    "clip": null,
+    "sigma": null,
+    "eps": null,
+    "n_docs": 1000,
+    "doc_split": "router_init",
+    "scale": 10.0,
+    "public_router": "public_routers/allenai__OLMo-2-0425-1B_t2v2_c10.safetensors",
+    "public_router_sha256": "79c5977f9a9989fb860d2d2de3eecfd7abc98d0ebb7f84d83fb9cce96d704474"
+  },
+  "dp": {
+    "enabled": false,
+    "eps": null,
+    "delta": null,
+    "noise_multiplier": null,
+    "max_grad_norm": null,
+    "sample_rate": null,
+    "steps": 7520,
+    "accountant": null,
+    "private_params": null
+  },
+  "eps_total_per_owner": Infinity,
+  "train": {
+    "seq_len": 256,
+    "tokens": 32390170,
+    "epochs": 10.0,
+    "lr": 0.0002,
+    "router_lr": 0.001,
+    "logical_batch": 32,
+    "seed": 0,
+    "steps": 7520,
+    "train_router": true
+  },
+  "data": {
+    "train_shard": "jsonl:data/track2_v2/gen",
+    "train_shard_hash": "a717f9581905c91bb6da68d0c4aebced9782575ac71e84fa0f5ad29511d250c1",
+    "canary_manifest_hash": "bdb38f72097c5ae7afd3bc6303fce5c5d5da2c4b9872adedcbe93400f70cdbcd",
+    "doc_subset": null,
+    "data_stats": {
+      "shard": "/opt/repo/data/track2_v2/gen/train.jsonl",
+      "split": "train",
+      "n_docs": 27339,
+      "n_truncated": 0,
+      "n_dropped": 0,
+      "seq_len": 256,
+      "long_doc_policy": "truncate",
+      "n_canary_docs": 1622,
+      "n_tokens": 3683129
+    },
+    "standin": false,
+    "splits": {
+      "router_init": {
+        "rule": {
+          "file": "router_init"
+        },
+        "n": 1000
+      },
+      "router_tune": {
+        "rule": {
+          "hash_mod": 11,
+          "keep": 0,
+          "id_contains": "-m-"
+        },
+        "n": 2303
+      },
+      "train": {
+        "n": 24036,
+        "rule": "all remaining records"
+      }
+    }
+  },
+  "hyperparam_source": "non-private settings carried over from the dev runs (lr/batch/rank from the stand-in runs, epochs from the gen-only sweep on the dev model); nothing tuned on the 1B model",
+  "git_commit": "7311aa46178fb8be3a985a72de2c035a3cee3bf0-dirty",
+  "gpu_hours": 1.583078879316648,
+  "hardware": "1x NVIDIA L40S",
+  "wall_s": 5697.984637737274,
+  "extra": {
+    "init_gap_owner": [
+      0.24930694699287415,
+      0.4002331495285034,
+      0.5808401703834534,
+      0.4109562933444977,
+      0.581088662147522,
+      0.6277400851249695,
+      0.6416895985603333,
+      0.7033618092536926,
+      0.713588535785675,
+      0.661055862903595,
+      0.7540770173072815,
+      1.03165602684021,
+      1.2233625650405884,
+      1.238802433013916,
+      1.4919871091842651,
+      1.4854806661605835
+    ],
+    "init_gap_public": [
+      0.039587393403053284,
+      0.07375440001487732,
+      0.03825770318508148,
+      -0.004112218972295523,
+      -0.023698128759860992,
+      -0.033457450568675995,
+      -0.06325200945138931,
+      -0.15213756263256073,
+      -0.25587451457977295,
+      -0.313541442155838,
+      -0.3336203992366791,
+      -0.33511319756507874,
+      -0.3199937045574188,
+      -0.2854146361351013,
+      -0.255191832780838,
+      -0.15411391854286194
+    ],
+    "final_gap_owner": [
+      1.394174337387085,
+      1.3160237073898315,
+      0.953829824924469,
+      1.3212571144104004,
+      1.3545901775360107,
+      1.2807961702346802,
+      1.2853283882141113,
+      2.128498077392578,
+      1.7590510845184326,
+      2.685875415802002,
+      2.580998659133911,
+      4.702542304992676,
+      7.858036041259766,
+      8.918097496032715,
+      9.50162410736084,
+      10.471582412719727
+    ],
+    "final_gap_public": [
+      1.0044630765914917,
+      0.9355501532554626,
+      0.7600272297859192,
+      0.9840537309646606,
+      0.9383513331413269,
+      1.0311558246612549,
+      1.1134670972824097,
+      1.1574554443359375,
+      1.005997896194458,
+      1.3091661930084229,
+      1.369977355003357,
+      2.7044918537139893,
+      3.6967029571533203,
+      4.10392951965332,
+      4.130560874938965,
+      4.181012153625488
+    ],
+    "final_bias": [
+      -0.01688346639275551,
+      -0.02496187388896942,
+      -0.03267146646976471,
+      -0.02247696742415428,
+      -0.0028576317708939314,
+      -0.008016712963581085,
+      -0.01944568008184433,
+      -0.0086372634395957,
+      -0.01650521345436573,
+      -0.016803454607725143,
+      -0.03597494959831238,
+      -0.04457639902830124,
+      -0.00920393317937851,
+      -0.0055292025208473206,
+      -0.0030996662098914385,
+      -0.004190873820334673
+    ]
+  },
+  "budget": {
+    "owner": "gen",
+    "target_eps": Infinity,
+    "delta": 1e-05,
+    "eps_total": Infinity,
+    "eps_per_split": {
+      "router_init": Infinity,
+      "train": Infinity
+    },
+    "rule": "max over disjoint splits; composition within a split",
+    "entries": [
+      {
+        "name": "router_init",
+        "split": "router_init",
+        "eps": Infinity,
+        "history": null,
+        "note": "public_hidden_mean; m=1000"
+      },
+      {
+        "name": "sgd",
+        "split": "train",
+        "eps": Infinity,
+        "history": null,
+        "note": "non-private training"
+      },
+      {
+        "name": "bias_calibration",
+        "split": null,
+        "eps": 0.0,
+        "history": null,
+        "note": "public data and the released router rows only"
+      }
+    ]
+  },
+  "bias_calibration": {
+    "method": "public_quantile",
+    "q": 0.999,
+    "q_grid": [
+      0.9,
+      0.99,
+      0.999,
+      0.9999
+    ],
+    "tol_pct": 3.0,
+    "met_tolerance": true,
+    "n_cal_docs": 1000,
+    "n_cal_tokens": 206532,
+    "n_val_docs": 500,
+    "public_ppl_base": 19.001581677920644,
+    "public_ppl_trained_bias": 48.94270678107119,
+    "public_ppl_calibrated": 19.30344909852219,
+    "bias_trained_mean": -0.01698967255651951,
+    "bias_calibrated_mean": -5.486430644989014,
+    "bias_calibrated_by_layer": [
+      -4.6807,
+      -4.8712,
+      -4.4106,
+      -4.6661,
+      -4.8063,
+      -4.6672,
+      -5.0994,
+      -4.3006,
+      -4.355,
+      -4.1407,
+      -4.3731,
+      -6.35,
+      -6.548,
+      -6.9281,
+      -8.4314,
+      -9.1544
+    ],
+    "tried": [
+      {
+        "q": 0.9,
+        "public_ppl": 24.875165090121477,
+        "public_ppl_change_pct": 30.911023680864357,
+        "bias_mean": -2.6271214485168457
+      },
+      {
+        "q": 0.99,
+        "public_ppl": 20.45493831559313,
+        "public_ppl_change_pct": 7.648608743772356,
+        "bias_mean": -4.255189895629883
+      },
+      {
+        "q": 0.999,
+        "public_ppl": 19.30344909852219,
+        "public_ppl_change_pct": 1.5886436493458334,
+        "bias_mean": -5.486430644989014
+      }
+    ],
+    "privacy": "post-processing of the released router rows with public data only",
+    "public_data": "jsonl:data/track2_v2/public?train=c4[1000:],heldout=c4[:1000]",
+    "seed": 0
+  },
+  "bias_calibration_merge": {
+    "method": "public_quantile_common_q",
+    "q": 0.999,
+    "q_grid": [
+      0.9,
+      0.99,
+      0.999,
+      0.9999
+    ],
+    "tol_pct": 3.0,
+    "met_tolerance": true,
+    "n_owners": 2,
+    "merged_with": [
+      "train_expert_resp_R3_t2_1b_v3_inf_20261125-131406-mc_t2_1b_v3_inf",
+      "train_expert_gen_R3_t2_1b_v3_inf_20261125-143709-mc_t2_1b_v3_inf"
+    ],
+    "n_cal_docs": 1000,
+    "n_cal_tokens": 206532,
+    "n_val_docs": 500,
+    "public_ppl_base": 19.001581677920644,
+    "public_ppl_merged_before": 19.567454015337404,
+    "public_ppl_merged_calibrated": 19.567860797493413,
+    "tried": [
+      {
+        "q": 0.9,
+        "public_ppl": 26.888217375274863,
+        "public_ppl_change_pct": 41.505153786846535,
+        "bias_mean_per_owner": [
+          -2.4336442947387695,
+          -2.6271214485168457
+        ]
+      },
+      {
+        "q": 0.99,
+        "public_ppl": 21.093452145308248,
+        "public_ppl_change_pct": 11.00892811369647,
+        "bias_mean_per_owner": [
+          -4.070920944213867,
+          -4.255189418792725
+        ]
+      },
+      {
+        "q": 0.999,
+        "public_ppl": 19.567860797493413,
+        "public_ppl_change_pct": 2.9801683310962,
+        "bias_mean_per_owner": [
+          -5.307833671569824,
+          -5.486431121826172
+        ]
+      }
+    ],
+    "privacy": "post-processing of the released router rows with public data only",
+    "public_data": "jsonl:data/track2_v2/public?train=c4[1000:],heldout=c4[:1000]",
+    "seed": 0,
+    "bias_before_mean": -5.4864301681518555,
+    "bias_calibrated_mean": -5.486431121826172,
+    "bias_calibrated_by_layer": [
+      -4.6807,
+      -4.8712,
+      -4.4106,
+      -4.6661,
+      -4.8063,
+      -4.6672,
+      -5.0994,
+      -4.3006,
+      -4.355,
+      -4.1407,
+      -4.3731,
+      -6.35,
+      -6.548,
+      -6.9281,
+      -8.4314,
+      -9.1544
+    ]
+  }
+}

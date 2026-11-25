@@ -212,6 +212,33 @@ def build_two_expert_model(cfg, dev, dtype, tok, pad, train_ds, init_ds=None):
         info.update({"method": "random", "private": True})
     else:
         raise ValueError(ri["method"])
+    wh = ri.get("whiten")
+    if wh and ri.get("method") != "random":
+        # Whitened router rows: r_i = r_pub + k Sigma_pub^-1 (mu_i - mu_pub), with the PUBLIC token covariance of the
+        # base model's hidden states; k and the bias standardise the gap on public tokens (std kappa, q-quantile at 0). `mu` is the owner vector of the method
+        # above (non-private in R0-R2, the output of the Gaussian mechanism in R3), so this is post-processing of
+        # it with public data: no further privacy cost. Meant to be used with train_router=false (the router is a
+        # fixed function of the released init; DP-SGD then only updates the LoRA).
+        from flexdp.model.router_init import public_token_moments, set_router_rows_and_bias, standardized_gap, whitened_direction
+        col = make_collate(pad)
+        bs = cfg["train"].get("eval_batch_size", 8)
+        # whiten.extra_public: further PUBLIC shards (e.g. public text of a related domain) added to the sample that the
+        # covariance, the gap scale and the bias quantile are computed on; n_public_docs is taken from each shard.
+        pubw = []
+        for sp in [cfg["data"]["public"]] + list(wh.get("extra_public") or []):
+            ds_w = load_docs(sp, "train", tok, cfg["data"]["seq_len"], max_docs=int(wh.get("n_public_docs", 400)))
+            pubw += [ds_w[i] for i in range(len(ds_w))]
+        _, Sigma, pub_tokens = public_token_moments(model, (col([pubw[i] for i in range(j, min(j + bs, len(pubw)))]) for j in range(0, len(pubw), bs)))
+        mu_pub_w = (r_pub / scales.unsqueeze(1)).double().cpu()
+        w = whitened_direction(mu.double().cpu() - mu_pub_w, Sigma, float(wh.get("shrink", 0.05)))
+        q = float(wh.get("q", 0.99))
+        kappa = float(wh.get("kappa", 2.0))
+        w, b = standardized_gap(w, pub_tokens, q, kappa, bias_max=float(cfg["gating"].get("bias_max", 0.0)))
+        set_router_rows_and_bias(model, 1, r_pub.double().cpu() + w, b)
+        info["whiten"] = {"shrink": float(wh.get("shrink", 0.05)), "q": q, "kappa": kappa, "n_public_docs": len(pubw), "extra_public": list(wh.get("extra_public") or []), "n_public_tokens_kept": int(pub_tokens.shape[1]),
+                          "bias": b.tolist(), "row_norm_mean": float(w.norm(dim=1).mean()),
+                          "note": "direction (Sigma_pub + shrink tr/h I)^-1 (mu_i - mu_pub), scaled so the gap on public tokens has std kappa and its q-quantile at 0 (bias capped at bias_max); post-processing of the init"}
+        return model, info
     if str(cfg["gating"].get("bias_init")) == "midpoint" and ri.get("method") in ("public_hidden_mean", "dp_ref"):
         b = midpoint_bias(r_pub, mu * scales.unsqueeze(1), scales)  # post-processing of released r_i + public r_pub
         bmax = float(cfg["gating"].get("bias_max", 0.0))

@@ -89,6 +89,74 @@ def dp_router_vectors_reference(per_doc: torch.Tensor, center: torch.Tensor, cli
                  "n_sampled": int(per_doc.shape[0]), "frac_clipped": float((scale < 1).float().mean())}
 
 
+@torch.no_grad()
+def public_token_moments(model, batches, layers=None, keep_every: int = 4):
+    """Token-level statistics of the MLP inputs on PUBLIC text: mean [L,h], covariance [L,h,h] (float64, cpu) and a
+    subsample of the token states [L,n,h] (float32, cpu; every keep_every-th token) for quantiles of router gaps.
+    Public data only: no privacy cost."""
+    layers = layers or all_layers(model)
+    store = {}
+    S1 = S2 = None
+    N, keep = 0, []
+    with _mlp_input_hooks(model, layers, lambda l, x: store.__setitem__(l, x)):
+        for input_ids, attn in batches:
+            dev = next(model.parameters()).device
+            input_ids, attn = input_ids.to(dev), attn.to(dev)
+            model(input_ids=input_ids, attention_mask=attn)
+            X = torch.stack([store[l][attn.bool()].double() for l in layers])  # [L,tokens,h]
+            S1 = X.sum(1) if S1 is None else S1 + X.sum(1)
+            xx = torch.einsum("lth,ltk->lhk", X, X)
+            S2 = xx if S2 is None else S2 + xx
+            N += X.shape[1]
+            keep.append(X[:, ::keep_every].float().cpu())
+    mu = S1 / N
+    Sigma = S2 / N - torch.einsum("lh,lk->lhk", mu, mu)
+    return mu.cpu(), Sigma.cpu(), torch.cat(keep, 1)
+
+
+@torch.no_grad()
+def whitened_direction(d: torch.Tensor, Sigma: torch.Tensor, shrink: float) -> torch.Tensor:
+    """LDA direction per layer: (Sigma_l + shrink * tr(Sigma_l)/h * I)^-1 d_l for d [L,h] (an estimate of
+    mu_owner - mu_public) and the PUBLIC token covariance Sigma [L,h,h]. Post-processing of d: if d came out of a DP
+    mechanism, so does the result. The shrinkage bounds how much noise in low-variance directions is amplified."""
+    h = d.shape[-1]
+    tr = Sigma.diagonal(dim1=1, dim2=2).mean(1)
+    Sg = Sigma.double() + shrink * tr[:, None, None] * torch.eye(h, dtype=torch.float64)
+    return torch.linalg.solve(Sg, d.double().unsqueeze(-1)).squeeze(-1)
+
+
+@torch.no_grad()
+def public_quantile_bias(w: torch.Tensor, pub_tokens: torch.Tensor, q: float, bias_max: float = 0.0) -> torch.Tensor:
+    """b_l = min(bias_max, -quantile_q(w_l . x)) over public tokens: a fraction q of public tokens has a
+    non-positive gap to the public row. Public data and the row direction only."""
+    gap = torch.einsum("lth,lh->lt", pub_tokens.double(), w.double())
+    return torch.clamp(-torch.quantile(gap, q, dim=1), max=bias_max).float()
+
+
+@torch.no_grad()
+def standardized_gap(w: torch.Tensor, pub_tokens: torch.Tensor, q: float, kappa: float, bias_max: float = 0.0):
+    """Scale-free version of a router direction w [L,h]: returns (row_delta [L,h], bias [L]) such that on PUBLIC tokens
+    the gap row_delta_l . x + b_l has standard deviation kappa and its q-quantile at 0 (lower if that would need a
+    bias above bias_max). The natural LDA scale of w depends on ||d||^2, which a noisy (DP) estimate of d inflates;
+    standardising on public tokens removes that dependence. Public data and the direction only."""
+    sd, qq = [], []
+    for l in range(w.shape[0]):  # layer by layer: the token sample is large for wide models
+        gap = pub_tokens[l].double() @ w[l].double()
+        sd.append(gap.std()); qq.append(torch.quantile(gap, q))
+    k = kappa / torch.stack(sd).clamp(min=1e-12)
+    bias = torch.clamp(-k * torch.stack(qq), max=bias_max).float()
+    return w.double() * k[:, None], bias
+
+
+@torch.no_grad()
+def set_router_rows_and_bias(model, slot: int, rows: torch.Tensor, bias: torch.Tensor):
+    """Write rows [L,h] and bias [L] of expert `slot` (1-based) exactly as given (no scaling)."""
+    for l, m in enumerate(moe_modules(model)):
+        r = m.routers[slot - 1]
+        r.weight.copy_(rows[l].to(r.weight.dtype).unsqueeze(0))
+        r.bias.fill_(float(bias[l]))
+
+
 def layer_scales(public_sqnorm: torch.Tensor, router_init_scale: float) -> torch.Tensor:
     return router_init_scale / public_sqnorm
 

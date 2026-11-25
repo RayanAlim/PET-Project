@@ -1,0 +1,1331 @@
+[entry] Wed Nov 25 10:09:21 UTC 2026 host=ip-10-0-144-18.ec2.internal
+name, memory.total [MiB]
+NVIDIA L4, 23034 MiB
+
+[notice] A new release of pip is available: 26.2.2 -> 26.3
+[notice] To update, run: pip install --upgrade pip
+[entry] torch 2.10.0+cu130 tf 5.22.2 opacus 1.6.0 cuda True
++ PUB=public_routers/HuggingFaceTB__SmolLM2-135M_c10_suite2.safetensors
++ test -f public_routers/HuggingFaceTB__SmolLM2-135M_c10_suite2.safetensors
++ sha256sum public_routers/HuggingFaceTB__SmolLM2-135M_c10_suite2.safetensors
+1fb8531d02be9dd23ab0199146548f76bed3991631fc5baf52453e9c7d06f8a0  public_routers/HuggingFaceTB__SmolLM2-135M_c10_suite2.safetensors
++ D=configs/dp_dev_whiten.yaml
++ rc=0
++ python -m pytest tests/test_whiten.py tests/test_budget.py tests/test_splits.py -q
++ tail -2
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+12 passed, 1 warning in 51.24s
++ python -m flexdp.launch configs/dp_dev_whiten.yaml tag=gpusmoke wandb=false data.max_train_docs=1200 train.epochs=1 dp.logical_batch=64 eval.n_docs=16 release.calibrate_bias.n_cal=32 release.calibrate_bias.n_val=16
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 5085.57it/s]
+/usr/local/lib/python3.13/site-packages/opacus/accountants/analysis/rdp.py:332: UserWarning: Optimal order is the largest alpha. Please consider expanding the range of alphas to get a tighter privacy bound.
+  warnings.warn(
+/usr/local/lib/python3.13/site-packages/opacus/privacy_engine.py:98: UserWarning: Secure RNG turned off. This is perfectly fine for experimentation as it allows for much faster training performance, but remember to turn it on and retrain one last time before production with ``secure_mode`` turned on.
+  warnings.warn(
+[dp] N=1131 q=0.05659 steps=18 sigma=0.5682 C=1.0 delta=1.00e-05 recipe=R3
+<sys>:0: UserWarning: Full backward hook is firing when gradients are computed with respect to module outputs since no inputs require gradients. See https://docs.pytorch.org/docs/main/generated/torch.nn.Module.html#torch.nn.Module.register_full_backward_hook for more details.
+[dp] step 1/18 loss=2.406 eps=5.148 lr=0.0009932 tokens=9472 tok_per_s=210.2 empty_batches=0
+[dp] step 5/18 loss=2.414 eps=7.068 lr=0.0008393 tokens=4.314e+04 tok_per_s=897.1 empty_batches=0
+[dp] step 10/18 loss=2.427 eps=8.223 lr=0.0004719 tokens=8.384e+04 tok_per_s=1623 empty_batches=0
+[dp] step 15/18 loss=2.386 eps=9.065 lr=0.0001603 tokens=1.239e+05 tok_per_s=2246 empty_batches=0
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 4790.41it/s]
+bias calibration: q=0.99 public ppl base 17.696 trained-bias 17.708 calibrated 17.732 (tolerance met: True)
+release -> /opt/repo/releases/train_expert_math_R3_gpusmoke_20261125-101036
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 4992.54it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 4796.63it/s]
+{
+ "ppl": {
+  "base": {
+   "public": 16.100338760720188,
+   "math": 12.133278605448558
+  },
+  "standalone_math": {
+   "public": 16.09810272345559,
+   "math": 12.099036912823179
+  }
+ },
+ "routing_acc_mean": {
+  "standalone_math": {
+   "public": 0.975292980670929,
+   "math": 0.20055338740348816
+  }
+ }
+}
++ rm -rf releases/train_expert_math_R3_gpusmoke_20261125-101036 results/runs/gate1_eval_gpusmoke_20261125-101137 results/runs/train_expert_math_R3_gpusmoke_20261125-101036
++ grep -v gpusmoke results/results.csv
++ cp /tmp/r.csv results/results.csv
++ run k2
++ T=k2
++ shift
++ python -m flexdp.launch configs/dp_dev_whiten.yaml tag=dp_whiten_k2
+wandb: [wandb.login()] Loaded credentials for https://api.forge.coreweave.com from WANDB_API_KEY.
+wandb: Currently logged in as: klo-kai-lo (klokailo) to https://api.forge.coreweave.com. Use `wandb login --relogin` to force relogin
+wandb: Tracking run with wandb version 0.31.2
+wandb: Run data is saved locally in /tmp/wandb/wandb/run-20261125_101142-flexdp-dp-whiten-standin-1125-etj22t-ip-10-0-144-18.ec2.internal
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run train_expert_math_R3_dp_whiten_k2_20261125-101141
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-dp-whiten-standin-1125-etj22t-ip-10-0-144-18.ec2.internal
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 4686.55it/s]
+/usr/local/lib/python3.13/site-packages/opacus/accountants/analysis/rdp.py:332: UserWarning: Optimal order is the largest alpha. Please consider expanding the range of alphas to get a tighter privacy bound.
+  warnings.warn(
+/usr/local/lib/python3.13/site-packages/opacus/privacy_engine.py:98: UserWarning: Secure RNG turned off. This is perfectly fine for experimentation as it allows for much faster training performance, but remember to turn it on and retrain one last time before production with ``secure_mode`` turned on.
+  warnings.warn(
+[dp] N=18973 q=0.01349 steps=742 sigma=0.6140 C=1.0 delta=1.00e-05 recipe=R3
+<sys>:0: UserWarning: Full backward hook is firing when gradients are computed with respect to module outputs since no inputs require gradients. See https://docs.pytorch.org/docs/main/generated/torch.nn.Module.html#torch.nn.Module.register_full_backward_hook for more details.
+[dp] step 1/742 loss=2.383 eps=3.044 lr=5.405e-05 tokens=3.379e+04 tok_per_s=728.3 empty_batches=0
+[dp] step 5/742 loss=2.319 eps=3.507 lr=0.0001622 tokens=1.665e+05 tok_per_s=2908 empty_batches=0
+[dp] step 10/742 loss=2.355 eps=3.758 lr=0.0002973 tokens=3.328e+05 tok_per_s=4718 empty_batches=0
+[dp] step 15/742 loss=2.306 eps=3.931 lr=0.0004324 tokens=5.033e+05 tok_per_s=5976 empty_batches=0
+[dp] step 20/742 loss=2.333 eps=4.074 lr=0.0005676 tokens=6.593e+05 tok_per_s=6815 empty_batches=0
+[dp] step 25/742 loss=2.316 eps=4.19 lr=0.0007027 tokens=8.246e+05 tok_per_s=7493 empty_batches=0
+[dp] step 30/742 loss=2.339 eps=4.302 lr=0.0008378 tokens=9.77e+05 tok_per_s=7985 empty_batches=0
+[dp] step 35/742 loss=2.313 eps=4.391 lr=0.000973 tokens=1.132e+06 tok_per_s=8395 empty_batches=0
+[dp] step 40/742 loss=2.329 eps=4.48 lr=0.001 tokens=1.291e+06 tok_per_s=8742 empty_batches=0
+[dp] step 45/742 loss=2.32 eps=4.569 lr=0.0009997 tokens=1.448e+06 tok_per_s=9017 empty_batches=0
+[dp] step 50/742 loss=2.274 eps=4.642 lr=0.0009992 tokens=1.609e+06 tok_per_s=9265 empty_batches=0
+[dp] step 55/742 loss=2.339 eps=4.712 lr=0.0009986 tokens=1.772e+06 tok_per_s=9481 empty_batches=0
+[dp] step 60/742 loss=2.318 eps=4.782 lr=0.0009976 tokens=1.934e+06 tok_per_s=9670 empty_batches=0
+[dp] step 65/742 loss=2.3 eps=4.852 lr=0.0009965 tokens=2.095e+06 tok_per_s=9834 empty_batches=0
+[dp] step 70/742 loss=2.301 eps=4.921 lr=0.0009951 tokens=2.255e+06 tok_per_s=9976 empty_batches=0
+[dp] step 75/742 loss=2.285 eps=4.978 lr=0.0009936 tokens=2.42e+06 tok_per_s=1.011e+04 empty_batches=0
+[dp] step 80/742 loss=2.267 eps=5.035 lr=0.0009918 tokens=2.58e+06 tok_per_s=1.022e+04 empty_batches=0
+[dp] step 85/742 loss=2.247 eps=5.092 lr=0.0009897 tokens=2.75e+06 tok_per_s=1.032e+04 empty_batches=0
+[dp] step 90/742 loss=2.285 eps=5.149 lr=0.0009875 tokens=2.91e+06 tok_per_s=1.041e+04 empty_batches=0
+[dp] step 95/742 loss=2.253 eps=5.206 lr=0.0009851 tokens=3.074e+06 tok_per_s=1.05e+04 empty_batches=0
+[dp] step 100/742 loss=2.275 eps=5.262 lr=0.0009824 tokens=3.24e+06 tok_per_s=1.058e+04 empty_batches=0
+[dp] step 105/742 loss=2.258 eps=5.317 lr=0.0009795 tokens=3.402e+06 tok_per_s=1.064e+04 empty_batches=0
+[dp] step 110/742 loss=2.275 eps=5.364 lr=0.0009764 tokens=3.57e+06 tok_per_s=1.071e+04 empty_batches=0
+[dp] step 115/742 loss=2.262 eps=5.411 lr=0.0009731 tokens=3.741e+06 tok_per_s=1.077e+04 empty_batches=0
+[dp] step 120/742 loss=2.244 eps=5.459 lr=0.0009696 tokens=3.901e+06 tok_per_s=1.081e+04 empty_batches=0
+[dp] step 125/742 loss=2.262 eps=5.506 lr=0.0009658 tokens=4.079e+06 tok_per_s=1.087e+04 empty_batches=0
+[dp] step 130/742 loss=2.252 eps=5.553 lr=0.0009619 tokens=4.238e+06 tok_per_s=1.091e+04 empty_batches=0
+[dp] step 135/742 loss=2.265 eps=5.6 lr=0.0009578 tokens=4.401e+06 tok_per_s=1.095e+04 empty_batches=0
+[dp] step 140/742 loss=2.257 eps=5.647 lr=0.0009534 tokens=4.568e+06 tok_per_s=1.099e+04 empty_batches=0
+[dp] step 145/742 loss=2.255 eps=5.694 lr=0.0009489 tokens=4.735e+06 tok_per_s=1.103e+04 empty_batches=0
+[dp] step 150/742 loss=2.264 eps=5.741 lr=0.0009441 tokens=4.904e+06 tok_per_s=1.107e+04 empty_batches=0
+[dp] step 155/742 loss=2.242 eps=5.784 lr=0.0009392 tokens=5.065e+06 tok_per_s=1.11e+04 empty_batches=0
+[dp] step 160/742 loss=2.29 eps=5.824 lr=0.0009341 tokens=5.219e+06 tok_per_s=1.112e+04 empty_batches=0
+[dp] step 165/742 loss=2.254 eps=5.863 lr=0.0009288 tokens=5.382e+06 tok_per_s=1.115e+04 empty_batches=0
+[dp] step 170/742 loss=2.276 eps=5.903 lr=0.0009233 tokens=5.542e+06 tok_per_s=1.117e+04 empty_batches=0
+[dp] step 175/742 loss=2.263 eps=5.943 lr=0.0009176 tokens=5.699e+06 tok_per_s=1.12e+04 empty_batches=0
+[dp] step 180/742 loss=2.26 eps=5.983 lr=0.0009117 tokens=5.86e+06 tok_per_s=1.122e+04 empty_batches=0
+[dp] step 185/742 loss=2.293 eps=6.022 lr=0.0009056 tokens=6.025e+06 tok_per_s=1.125e+04 empty_batches=0
+[dp] step 190/742 loss=2.234 eps=6.062 lr=0.0008994 tokens=6.187e+06 tok_per_s=1.127e+04 empty_batches=0
+[dp] step 195/742 loss=2.259 eps=6.102 lr=0.000893 tokens=6.347e+06 tok_per_s=1.129e+04 empty_batches=0
+[dp] step 200/742 loss=2.239 eps=6.141 lr=0.0008864 tokens=6.51e+06 tok_per_s=1.131e+04 empty_batches=0
+[dp] step 205/742 loss=2.303 eps=6.181 lr=0.0008797 tokens=6.669e+06 tok_per_s=1.132e+04 empty_batches=0
+[dp] step 210/742 loss=2.257 eps=6.221 lr=0.0008728 tokens=6.83e+06 tok_per_s=1.134e+04 empty_batches=0
+[dp] step 215/742 loss=2.249 eps=6.26 lr=0.0008657 tokens=6.988e+06 tok_per_s=1.136e+04 empty_batches=0
+[dp] step 220/742 loss=2.28 eps=6.299 lr=0.0008585 tokens=7.15e+06 tok_per_s=1.137e+04 empty_batches=0
+[dp] step 225/742 loss=2.24 eps=6.333 lr=0.0008511 tokens=7.312e+06 tok_per_s=1.139e+04 empty_batches=0
+[dp] step 230/742 loss=2.234 eps=6.367 lr=0.0008436 tokens=7.471e+06 tok_per_s=1.14e+04 empty_batches=0
+[dp] step 235/742 loss=2.273 eps=6.401 lr=0.0008359 tokens=7.629e+06 tok_per_s=1.141e+04 empty_batches=0
+[dp] step 240/742 loss=2.283 eps=6.436 lr=0.0008281 tokens=7.791e+06 tok_per_s=1.143e+04 empty_batches=0
+[dp] step 245/742 loss=2.252 eps=6.47 lr=0.0008201 tokens=7.958e+06 tok_per_s=1.144e+04 empty_batches=0
+[dp] step 250/742 loss=2.239 eps=6.504 lr=0.0008121 tokens=8.121e+06 tok_per_s=1.146e+04 empty_batches=0
+[dp] step 255/742 loss=2.289 eps=6.538 lr=0.0008038 tokens=8.279e+06 tok_per_s=1.147e+04 empty_batches=0
+[dp] step 260/742 loss=2.242 eps=6.572 lr=0.0007955 tokens=8.44e+06 tok_per_s=1.148e+04 empty_batches=0
+[dp] step 265/742 loss=2.258 eps=6.606 lr=0.000787 tokens=8.607e+06 tok_per_s=1.149e+04 empty_batches=0
+[dp] step 270/742 loss=2.27 eps=6.64 lr=0.0007785 tokens=8.762e+06 tok_per_s=1.15e+04 empty_batches=0
+[dp] step 275/742 loss=2.23 eps=6.674 lr=0.0007698 tokens=8.921e+06 tok_per_s=1.151e+04 empty_batches=0
+[dp] step 280/742 loss=2.247 eps=6.708 lr=0.000761 tokens=9.083e+06 tok_per_s=1.152e+04 empty_batches=0
+[dp] step 285/742 loss=2.262 eps=6.742 lr=0.0007521 tokens=9.245e+06 tok_per_s=1.153e+04 empty_batches=0
+[dp] step 290/742 loss=2.262 eps=6.776 lr=0.0007431 tokens=9.4e+06 tok_per_s=1.154e+04 empty_batches=0
+[dp] step 295/742 loss=2.249 eps=6.81 lr=0.0007339 tokens=9.569e+06 tok_per_s=1.155e+04 empty_batches=0
+[dp] step 300/742 loss=2.23 eps=6.844 lr=0.0007248 tokens=9.726e+06 tok_per_s=1.156e+04 empty_batches=0
+[dp] step 305/742 loss=2.221 eps=6.878 lr=0.0007155 tokens=9.884e+06 tok_per_s=1.156e+04 empty_batches=0
+[dp] step 310/742 loss=2.228 eps=6.912 lr=0.0007061 tokens=1.005e+07 tok_per_s=1.157e+04 empty_batches=0
+[dp] step 315/742 loss=2.206 eps=6.942 lr=0.0006967 tokens=1.02e+07 tok_per_s=1.158e+04 empty_batches=0
+[dp] step 320/742 loss=2.261 eps=6.971 lr=0.0006871 tokens=1.036e+07 tok_per_s=1.158e+04 empty_batches=0
+[dp] step 325/742 loss=2.247 eps=7.001 lr=0.0006776 tokens=1.052e+07 tok_per_s=1.159e+04 empty_batches=0
+[dp] step 330/742 loss=2.256 eps=7.031 lr=0.0006679 tokens=1.067e+07 tok_per_s=1.16e+04 empty_batches=0
+[dp] step 335/742 loss=2.202 eps=7.06 lr=0.0006582 tokens=1.083e+07 tok_per_s=1.161e+04 empty_batches=0
+[dp] step 340/742 loss=2.245 eps=7.09 lr=0.0006485 tokens=1.098e+07 tok_per_s=1.161e+04 empty_batches=0
+[dp] step 345/742 loss=2.267 eps=7.119 lr=0.0006387 tokens=1.114e+07 tok_per_s=1.162e+04 empty_batches=0
+[dp] step 350/742 loss=2.234 eps=7.149 lr=0.0006288 tokens=1.13e+07 tok_per_s=1.163e+04 empty_batches=0
+[dp] step 355/742 loss=2.226 eps=7.179 lr=0.0006189 tokens=1.147e+07 tok_per_s=1.163e+04 empty_batches=0
+[dp] step 360/742 loss=2.254 eps=7.208 lr=0.000609 tokens=1.164e+07 tok_per_s=1.164e+04 empty_batches=0
+[dp] step 365/742 loss=2.246 eps=7.238 lr=0.000599 tokens=1.181e+07 tok_per_s=1.164e+04 empty_batches=0
+[dp] step 370/742 loss=2.227 eps=7.268 lr=0.0005891 tokens=1.197e+07 tok_per_s=1.165e+04 empty_batches=0
+[dp] step 375/742 loss=2.259 eps=7.297 lr=0.0005791 tokens=1.213e+07 tok_per_s=1.166e+04 empty_batches=0
+[dp] step 380/742 loss=2.252 eps=7.327 lr=0.000569 tokens=1.229e+07 tok_per_s=1.166e+04 empty_batches=0
+[dp] step 385/742 loss=2.194 eps=7.356 lr=0.000559 tokens=1.245e+07 tok_per_s=1.167e+04 empty_batches=0
+[dp] step 390/742 loss=2.252 eps=7.386 lr=0.000549 tokens=1.261e+07 tok_per_s=1.167e+04 empty_batches=0
+[dp] step 395/742 loss=2.227 eps=7.416 lr=0.000539 tokens=1.277e+07 tok_per_s=1.168e+04 empty_batches=0
+[dp] step 400/742 loss=2.266 eps=7.445 lr=0.000529 tokens=1.294e+07 tok_per_s=1.168e+04 empty_batches=0
+[dp] step 405/742 loss=2.211 eps=7.475 lr=0.0005189 tokens=1.309e+07 tok_per_s=1.169e+04 empty_batches=0
+[dp] step 410/742 loss=2.283 eps=7.504 lr=0.0005089 tokens=1.325e+07 tok_per_s=1.169e+04 empty_batches=0
+[dp] step 415/742 loss=2.239 eps=7.534 lr=0.000499 tokens=1.342e+07 tok_per_s=1.17e+04 empty_batches=0
+[dp] step 420/742 loss=2.249 eps=7.564 lr=0.000489 tokens=1.358e+07 tok_per_s=1.17e+04 empty_batches=0
+[dp] step 425/742 loss=2.205 eps=7.593 lr=0.0004791 tokens=1.374e+07 tok_per_s=1.171e+04 empty_batches=0
+[dp] step 430/742 loss=2.224 eps=7.623 lr=0.0004692 tokens=1.39e+07 tok_per_s=1.171e+04 empty_batches=0
+[dp] step 435/742 loss=2.224 eps=7.65 lr=0.0004594 tokens=1.406e+07 tok_per_s=1.171e+04 empty_batches=0
+[dp] step 440/742 loss=2.272 eps=7.676 lr=0.0004496 tokens=1.423e+07 tok_per_s=1.172e+04 empty_batches=0
+[dp] step 445/742 loss=2.23 eps=7.702 lr=0.0004398 tokens=1.439e+07 tok_per_s=1.172e+04 empty_batches=0
+[dp] step 450/742 loss=2.254 eps=7.728 lr=0.0004301 tokens=1.456e+07 tok_per_s=1.173e+04 empty_batches=0
+[dp] step 455/742 loss=2.228 eps=7.754 lr=0.0004205 tokens=1.471e+07 tok_per_s=1.173e+04 empty_batches=0
+[dp] step 460/742 loss=2.253 eps=7.78 lr=0.0004109 tokens=1.487e+07 tok_per_s=1.173e+04 empty_batches=0
+[dp] step 465/742 loss=2.234 eps=7.806 lr=0.0004014 tokens=1.503e+07 tok_per_s=1.174e+04 empty_batches=0
+[dp] step 470/742 loss=2.276 eps=7.832 lr=0.000392 tokens=1.519e+07 tok_per_s=1.174e+04 empty_batches=0
+[dp] step 475/742 loss=2.242 eps=7.858 lr=0.0003827 tokens=1.535e+07 tok_per_s=1.175e+04 empty_batches=0
+[dp] step 480/742 loss=2.219 eps=7.884 lr=0.0003734 tokens=1.551e+07 tok_per_s=1.175e+04 empty_batches=0
+[dp] step 485/742 loss=2.249 eps=7.91 lr=0.0003642 tokens=1.567e+07 tok_per_s=1.176e+04 empty_batches=0
+[dp] step 490/742 loss=2.243 eps=7.936 lr=0.0003551 tokens=1.583e+07 tok_per_s=1.176e+04 empty_batches=0
+[dp] step 495/742 loss=2.198 eps=7.963 lr=0.0003462 tokens=1.6e+07 tok_per_s=1.176e+04 empty_batches=0
+[dp] step 500/742 loss=2.223 eps=7.989 lr=0.0003373 tokens=1.615e+07 tok_per_s=1.177e+04 empty_batches=0
+[dp] step 505/742 loss=2.245 eps=8.015 lr=0.0003285 tokens=1.633e+07 tok_per_s=1.177e+04 empty_batches=0
+[dp] step 510/742 loss=2.203 eps=8.041 lr=0.0003198 tokens=1.649e+07 tok_per_s=1.177e+04 empty_batches=0
+[dp] step 515/742 loss=2.199 eps=8.067 lr=0.0003113 tokens=1.665e+07 tok_per_s=1.177e+04 empty_batches=0
+[dp] step 520/742 loss=2.237 eps=8.093 lr=0.0003028 tokens=1.68e+07 tok_per_s=1.178e+04 empty_batches=0
+[dp] step 525/742 loss=2.239 eps=8.119 lr=0.0002945 tokens=1.696e+07 tok_per_s=1.178e+04 empty_batches=0
+[dp] step 530/742 loss=2.239 eps=8.145 lr=0.0002863 tokens=1.712e+07 tok_per_s=1.178e+04 empty_batches=0
+[dp] step 535/742 loss=2.186 eps=8.171 lr=0.0002782 tokens=1.728e+07 tok_per_s=1.179e+04 empty_batches=0
+[dp] step 540/742 loss=2.223 eps=8.197 lr=0.0002703 tokens=1.744e+07 tok_per_s=1.179e+04 empty_batches=0
+[dp] step 545/742 loss=2.207 eps=8.223 lr=0.0002625 tokens=1.76e+07 tok_per_s=1.179e+04 empty_batches=0
+[dp] step 550/742 loss=2.221 eps=8.249 lr=0.0002549 tokens=1.777e+07 tok_per_s=1.179e+04 empty_batches=0
+[dp] step 555/742 loss=2.235 eps=8.275 lr=0.0002474 tokens=1.793e+07 tok_per_s=1.18e+04 empty_batches=0
+[dp] step 560/742 loss=2.242 eps=8.301 lr=0.0002401 tokens=1.809e+07 tok_per_s=1.18e+04 empty_batches=0
+[dp] step 565/742 loss=2.245 eps=8.327 lr=0.0002329 tokens=1.825e+07 tok_per_s=1.18e+04 empty_batches=0
+[dp] step 570/742 loss=2.227 eps=8.353 lr=0.0002258 tokens=1.84e+07 tok_per_s=1.181e+04 empty_batches=0
+[dp] step 575/742 loss=2.251 eps=8.38 lr=0.000219 tokens=1.857e+07 tok_per_s=1.181e+04 empty_batches=0
+[dp] step 580/742 loss=2.242 eps=8.406 lr=0.0002123 tokens=1.873e+07 tok_per_s=1.181e+04 empty_batches=0
+[dp] step 585/742 loss=2.234 eps=8.432 lr=0.0002057 tokens=1.889e+07 tok_per_s=1.181e+04 empty_batches=0
+[dp] step 590/742 loss=2.245 eps=8.458 lr=0.0001993 tokens=1.906e+07 tok_per_s=1.181e+04 empty_batches=0
+[dp] step 595/742 loss=2.241 eps=8.482 lr=0.0001931 tokens=1.922e+07 tok_per_s=1.182e+04 empty_batches=0
+[dp] step 600/742 loss=2.222 eps=8.505 lr=0.0001871 tokens=1.938e+07 tok_per_s=1.182e+04 empty_batches=0
+[dp] step 605/742 loss=2.235 eps=8.528 lr=0.0001813 tokens=1.954e+07 tok_per_s=1.182e+04 empty_batches=0
+[dp] step 610/742 loss=2.202 eps=8.551 lr=0.0001756 tokens=1.969e+07 tok_per_s=1.182e+04 empty_batches=0
+[dp] step 615/742 loss=2.253 eps=8.574 lr=0.0001702 tokens=1.985e+07 tok_per_s=1.183e+04 empty_batches=0
+[dp] step 620/742 loss=2.255 eps=8.597 lr=0.0001649 tokens=2.002e+07 tok_per_s=1.183e+04 empty_batches=0
+[dp] step 625/742 loss=2.225 eps=8.62 lr=0.0001598 tokens=2.019e+07 tok_per_s=1.183e+04 empty_batches=0
+[dp] step 630/742 loss=2.217 eps=8.644 lr=0.0001549 tokens=2.035e+07 tok_per_s=1.184e+04 empty_batches=0
+[dp] step 635/742 loss=2.246 eps=8.667 lr=0.0001502 tokens=2.051e+07 tok_per_s=1.184e+04 empty_batches=0
+[dp] step 640/742 loss=2.192 eps=8.69 lr=0.0001457 tokens=2.067e+07 tok_per_s=1.184e+04 empty_batches=0
+[dp] step 645/742 loss=2.209 eps=8.713 lr=0.0001414 tokens=2.084e+07 tok_per_s=1.184e+04 empty_batches=0
+[dp] step 650/742 loss=2.244 eps=8.736 lr=0.0001373 tokens=2.099e+07 tok_per_s=1.184e+04 empty_batches=0
+[dp] step 655/742 loss=2.228 eps=8.759 lr=0.0001334 tokens=2.115e+07 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 660/742 loss=2.245 eps=8.783 lr=0.0001297 tokens=2.131e+07 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 665/742 loss=2.234 eps=8.806 lr=0.0001262 tokens=2.148e+07 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 670/742 loss=2.201 eps=8.829 lr=0.000123 tokens=2.163e+07 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 675/742 loss=2.22 eps=8.852 lr=0.0001199 tokens=2.179e+07 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 680/742 loss=2.249 eps=8.875 lr=0.0001171 tokens=2.195e+07 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 685/742 loss=2.248 eps=8.898 lr=0.0001144 tokens=2.212e+07 tok_per_s=1.186e+04 empty_batches=0
+[dp] step 690/742 loss=2.224 eps=8.922 lr=0.000112 tokens=2.228e+07 tok_per_s=1.186e+04 empty_batches=0
+[dp] step 695/742 loss=2.212 eps=8.945 lr=0.0001098 tokens=2.244e+07 tok_per_s=1.186e+04 empty_batches=0
+[dp] step 700/742 loss=2.226 eps=8.968 lr=0.0001079 tokens=2.261e+07 tok_per_s=1.186e+04 empty_batches=0
+[dp] step 705/742 loss=2.212 eps=8.991 lr=0.0001061 tokens=2.278e+07 tok_per_s=1.186e+04 empty_batches=0
+[dp] step 710/742 loss=2.244 eps=9.014 lr=0.0001046 tokens=2.294e+07 tok_per_s=1.187e+04 empty_batches=0
+[dp] step 715/742 loss=2.188 eps=9.037 lr=0.0001033 tokens=2.309e+07 tok_per_s=1.187e+04 empty_batches=0
+[dp] step 720/742 loss=2.244 eps=9.061 lr=0.0001022 tokens=2.327e+07 tok_per_s=1.187e+04 empty_batches=0
+[dp] step 725/742 loss=2.219 eps=9.084 lr=0.0001013 tokens=2.342e+07 tok_per_s=1.187e+04 empty_batches=0
+[dp] step 730/742 loss=2.238 eps=9.107 lr=0.0001006 tokens=2.359e+07 tok_per_s=1.187e+04 empty_batches=0
+[dp] step 735/742 loss=2.25 eps=9.13 lr=0.0001002 tokens=2.376e+07 tok_per_s=1.187e+04 empty_batches=0
+[dp] step 740/742 loss=2.209 eps=9.153 lr=0.0001 tokens=2.392e+07 tok_per_s=1.187e+04 empty_batches=0
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 4850.47it/s]
+bias calibration: q=0.99 public ppl base 18.746 trained-bias 18.757 calibrated 18.754 (tolerance met: True)
+wandb: updating run metadata
+wandb: uploading output.log; uploading wandb-summary.json; uploading config.yaml
+wandb: 
+wandb: Run history:
+wandb:        empty_batches ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb:                  eps ▁▁▂▂▃▃▃▃▃▃▄▄▄▄▄▅▅▅▅▆▆▆▆▆▆▆▆▆▇▇▇▇▇▇▇█████
+wandb:  init_gap_owner_mean ▁
+wandb: init_gap_public_mean ▁
+wandb:                 loss ▆█▇▅█▄▅▃▄▄▆▆▅▅▃▃▃▄▂▁▄▄▃▄▂▄▃▄▁▃▃▃▃▂▄▂▁▃▂▂
+wandb:                   lr ▄███████▇▇▆▆▆▅▅▄▄▄▄▄▃▃▃▃▃▃▂▂▂▂▂▂▂▁▁▁▁▁▁▁
+wandb:                 step ▁▁▁▁▂▂▂▂▂▂▃▃▃▃▃▃▃▃▄▄▄▄▄▄▅▅▅▅▆▆▆▆▆▇▇▇▇███
+wandb:                 time ▁▁▁▂▂▂▂▂▂▂▂▃▃▃▃▃▃▃▄▄▄▄▅▅▅▆▆▆▆▆▆▆▆▆▇▇████
+wandb:            tok_per_s ▁▄▅▆▆▇▇▇▇▇▇▇▇▇▇▇▇███████████████████████
+wandb:               tokens ▁▁▁▁▂▂▂▂▂▂▃▃▃▃▃▃▃▃▃▃▄▄▅▅▅▅▅▅▅▆▆▆▆▇▇▇▇▇██
+wandb: 
+wandb: Run summary:
+wandb:        empty_batches 0
+wandb:                  eps 9.15317
+wandb:            gpu_hours 0.56132
+wandb:  init_gap_owner_mean 4.65093
+wandb: init_gap_public_mean -6.57062
+wandb:                 loss 2.20906
+wandb:                   lr 0.0001
+wandb:                 step 740
+wandb:                 time 1795603517.53555
+wandb:            tok_per_s 11874.89611
+wandb:                   +2 ...
+wandb: 
+wandb: 🚀 View run train_expert_math_R3_dp_whiten_k2_20261125-101141 at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-dp-whiten-standin-1125-etj22t-ip-10-0-144-18.ec2.internal
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: /tmp/wandb/wandb/run-20261125_101142-flexdp-dp-whiten-standin-1125-etj22t-ip-10-0-144-18.ec2.internal/logs
+release -> /opt/repo/releases/train_expert_math_R3_dp_whiten_k2_20261125-101141
+wandb: setting up run flexdp-dp-whiten-standin-1125-hlq3at-ip-10-0-144-18.ec2.internal
+wandb: Tracking run with wandb version 0.31.2
+wandb: Run data is saved locally in /tmp/wandb/wandb/run-20261125_104536-flexdp-dp-whiten-standin-1125-hlq3at-ip-10-0-144-18.ec2.internal
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run gate1_eval_dp_whiten_k2_20261125-104536
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-dp-whiten-standin-1125-hlq3at-ip-10-0-144-18.ec2.internal
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 4554.20it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 4704.75it/s]
+wandb: updating run metadata
+wandb: uploading output.log; uploading wandb-summary.json; uploading config.yaml
+wandb: 
+wandb: Run history:
+wandb:                           ppl/base/math ▁
+wandb:                         ppl/base/public ▁
+wandb:                ppl/standalone_math/math ▁
+wandb:              ppl/standalone_math/public ▁
+wandb:   routing_acc_mean/standalone_math/math ▁
+wandb: routing_acc_mean/standalone_math/public ▁
+wandb:                                    time ▁
+wandb: 
+wandb: Run summary:
+wandb:                           ppl/base/math 10.8631
+wandb:                         ppl/base/public 18.78595
+wandb:                ppl/standalone_math/math 9.81878
+wandb:              ppl/standalone_math/public 18.79266
+wandb:   routing_acc_mean/standalone_math/math 0.59361
+wandb: routing_acc_mean/standalone_math/public 0.98823
+wandb:                                    time 1795603542.91318
+wandb: 
+wandb: 🚀 View run gate1_eval_dp_whiten_k2_20261125-104536 at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-dp-whiten-standin-1125-hlq3at-ip-10-0-144-18.ec2.internal
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: /tmp/wandb/wandb/run-20261125_104536-flexdp-dp-whiten-standin-1125-hlq3at-ip-10-0-144-18.ec2.internal/logs
+{
+ "ppl": {
+  "base": {
+   "public": 18.78595453817603,
+   "math": 10.863101162021255
+  },
+  "standalone_math": {
+   "public": 18.792656087010368,
+   "math": 9.818781929688116
+  }
+ },
+ "routing_acc_mean": {
+  "standalone_math": {
+   "public": 0.9882292151451111,
+   "math": 0.5936119556427002
+  }
+ }
+}
++ run k1 router_init.whiten.kappa=1.0
++ T=k1
++ shift
++ python -m flexdp.launch configs/dp_dev_whiten.yaml tag=dp_whiten_k1 router_init.whiten.kappa=1.0
+wandb: [wandb.login()] Loaded credentials for https://api.forge.coreweave.com from WANDB_API_KEY.
+wandb: Currently logged in as: klo-kai-lo (klokailo) to https://api.forge.coreweave.com. Use `wandb login --relogin` to force relogin
+wandb: Tracking run with wandb version 0.31.2
+wandb: Run data is saved locally in /tmp/wandb/wandb/run-20261125_104548-flexdp-dp-whiten-standin-1125-4hzvx9-ip-10-0-144-18.ec2.internal
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run train_expert_math_R3_dp_whiten_k1_20261125-104547
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-dp-whiten-standin-1125-4hzvx9-ip-10-0-144-18.ec2.internal
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 4872.99it/s]
+/usr/local/lib/python3.13/site-packages/opacus/accountants/analysis/rdp.py:332: UserWarning: Optimal order is the largest alpha. Please consider expanding the range of alphas to get a tighter privacy bound.
+  warnings.warn(
+/usr/local/lib/python3.13/site-packages/opacus/privacy_engine.py:98: UserWarning: Secure RNG turned off. This is perfectly fine for experimentation as it allows for much faster training performance, but remember to turn it on and retrain one last time before production with ``secure_mode`` turned on.
+  warnings.warn(
+[dp] N=18973 q=0.01349 steps=742 sigma=0.6140 C=1.0 delta=1.00e-05 recipe=R3
+<sys>:0: UserWarning: Full backward hook is firing when gradients are computed with respect to module outputs since no inputs require gradients. See https://docs.pytorch.org/docs/main/generated/torch.nn.Module.html#torch.nn.Module.register_full_backward_hook for more details.
+[dp] step 1/742 loss=2.382 eps=3.044 lr=5.405e-05 tokens=3.379e+04 tok_per_s=721.6 empty_batches=0
+[dp] step 5/742 loss=2.319 eps=3.507 lr=0.0001622 tokens=1.665e+05 tok_per_s=2872 empty_batches=0
+[dp] step 10/742 loss=2.355 eps=3.758 lr=0.0002973 tokens=3.328e+05 tok_per_s=4651 empty_batches=0
+[dp] step 15/742 loss=2.306 eps=3.931 lr=0.0004324 tokens=5.033e+05 tok_per_s=5888 empty_batches=0
+[dp] step 20/742 loss=2.332 eps=4.074 lr=0.0005676 tokens=6.593e+05 tok_per_s=6713 empty_batches=0
+[dp] step 25/742 loss=2.315 eps=4.19 lr=0.0007027 tokens=8.246e+05 tok_per_s=7376 empty_batches=0
+[dp] step 30/742 loss=2.339 eps=4.302 lr=0.0008378 tokens=9.77e+05 tok_per_s=7859 empty_batches=0
+[dp] step 35/742 loss=2.312 eps=4.391 lr=0.000973 tokens=1.132e+06 tok_per_s=8261 empty_batches=0
+[dp] step 40/742 loss=2.327 eps=4.48 lr=0.001 tokens=1.291e+06 tok_per_s=8603 empty_batches=0
+[dp] step 45/742 loss=2.318 eps=4.569 lr=0.0009997 tokens=1.448e+06 tok_per_s=8879 empty_batches=0
+[dp] step 50/742 loss=2.272 eps=4.642 lr=0.0009992 tokens=1.609e+06 tok_per_s=9129 empty_batches=0
+[dp] step 55/742 loss=2.336 eps=4.712 lr=0.0009986 tokens=1.772e+06 tok_per_s=9346 empty_batches=0
+[dp] step 60/742 loss=2.316 eps=4.782 lr=0.0009976 tokens=1.934e+06 tok_per_s=9536 empty_batches=0
+[dp] step 65/742 loss=2.297 eps=4.852 lr=0.0009965 tokens=2.095e+06 tok_per_s=9698 empty_batches=0
+[dp] step 70/742 loss=2.298 eps=4.921 lr=0.0009951 tokens=2.255e+06 tok_per_s=9838 empty_batches=0
+[dp] step 75/742 loss=2.282 eps=4.978 lr=0.0009936 tokens=2.42e+06 tok_per_s=9965 empty_batches=0
+[dp] step 80/742 loss=2.264 eps=5.035 lr=0.0009918 tokens=2.58e+06 tok_per_s=1.008e+04 empty_batches=0
+[dp] step 85/742 loss=2.244 eps=5.092 lr=0.0009897 tokens=2.75e+06 tok_per_s=1.017e+04 empty_batches=0
+[dp] step 90/742 loss=2.283 eps=5.149 lr=0.0009875 tokens=2.91e+06 tok_per_s=1.026e+04 empty_batches=0
+[dp] step 95/742 loss=2.25 eps=5.206 lr=0.0009851 tokens=3.074e+06 tok_per_s=1.035e+04 empty_batches=0
+[dp] step 100/742 loss=2.272 eps=5.262 lr=0.0009824 tokens=3.24e+06 tok_per_s=1.043e+04 empty_batches=0
+[dp] step 105/742 loss=2.256 eps=5.317 lr=0.0009795 tokens=3.402e+06 tok_per_s=1.05e+04 empty_batches=0
+[dp] step 110/742 loss=2.273 eps=5.364 lr=0.0009764 tokens=3.57e+06 tok_per_s=1.057e+04 empty_batches=0
+[dp] step 115/742 loss=2.26 eps=5.411 lr=0.0009731 tokens=3.741e+06 tok_per_s=1.063e+04 empty_batches=0
+[dp] step 120/742 loss=2.241 eps=5.459 lr=0.0009696 tokens=3.901e+06 tok_per_s=1.068e+04 empty_batches=0
+[dp] step 125/742 loss=2.259 eps=5.506 lr=0.0009658 tokens=4.079e+06 tok_per_s=1.074e+04 empty_batches=0
+[dp] step 130/742 loss=2.25 eps=5.553 lr=0.0009619 tokens=4.238e+06 tok_per_s=1.078e+04 empty_batches=0
+[dp] step 135/742 loss=2.263 eps=5.6 lr=0.0009578 tokens=4.401e+06 tok_per_s=1.083e+04 empty_batches=0
+[dp] step 140/742 loss=2.254 eps=5.647 lr=0.0009534 tokens=4.568e+06 tok_per_s=1.087e+04 empty_batches=0
+[dp] step 145/742 loss=2.253 eps=5.694 lr=0.0009489 tokens=4.735e+06 tok_per_s=1.091e+04 empty_batches=0
+[dp] step 150/742 loss=2.261 eps=5.741 lr=0.0009441 tokens=4.904e+06 tok_per_s=1.095e+04 empty_batches=0
+[dp] step 155/742 loss=2.239 eps=5.784 lr=0.0009392 tokens=5.065e+06 tok_per_s=1.098e+04 empty_batches=0
+[dp] step 160/742 loss=2.288 eps=5.824 lr=0.0009341 tokens=5.219e+06 tok_per_s=1.101e+04 empty_batches=0
+[dp] step 165/742 loss=2.251 eps=5.863 lr=0.0009288 tokens=5.382e+06 tok_per_s=1.104e+04 empty_batches=0
+[dp] step 170/742 loss=2.274 eps=5.903 lr=0.0009233 tokens=5.542e+06 tok_per_s=1.107e+04 empty_batches=0
+[dp] step 175/742 loss=2.26 eps=5.943 lr=0.0009176 tokens=5.699e+06 tok_per_s=1.109e+04 empty_batches=0
+[dp] step 180/742 loss=2.257 eps=5.983 lr=0.0009117 tokens=5.86e+06 tok_per_s=1.112e+04 empty_batches=0
+[dp] step 185/742 loss=2.291 eps=6.022 lr=0.0009056 tokens=6.025e+06 tok_per_s=1.114e+04 empty_batches=0
+[dp] step 190/742 loss=2.232 eps=6.062 lr=0.0008994 tokens=6.187e+06 tok_per_s=1.117e+04 empty_batches=0
+[dp] step 195/742 loss=2.258 eps=6.102 lr=0.000893 tokens=6.347e+06 tok_per_s=1.119e+04 empty_batches=0
+[dp] step 200/742 loss=2.237 eps=6.141 lr=0.0008864 tokens=6.51e+06 tok_per_s=1.121e+04 empty_batches=0
+[dp] step 205/742 loss=2.3 eps=6.181 lr=0.0008797 tokens=6.669e+06 tok_per_s=1.123e+04 empty_batches=0
+[dp] step 210/742 loss=2.255 eps=6.221 lr=0.0008728 tokens=6.83e+06 tok_per_s=1.125e+04 empty_batches=0
+[dp] step 215/742 loss=2.247 eps=6.26 lr=0.0008657 tokens=6.988e+06 tok_per_s=1.126e+04 empty_batches=0
+[dp] step 220/742 loss=2.278 eps=6.299 lr=0.0008585 tokens=7.15e+06 tok_per_s=1.128e+04 empty_batches=0
+[dp] step 225/742 loss=2.237 eps=6.333 lr=0.0008511 tokens=7.312e+06 tok_per_s=1.13e+04 empty_batches=0
+[dp] step 230/742 loss=2.231 eps=6.367 lr=0.0008436 tokens=7.471e+06 tok_per_s=1.132e+04 empty_batches=0
+[dp] step 235/742 loss=2.271 eps=6.401 lr=0.0008359 tokens=7.629e+06 tok_per_s=1.133e+04 empty_batches=0
+[dp] step 240/742 loss=2.28 eps=6.436 lr=0.0008281 tokens=7.791e+06 tok_per_s=1.134e+04 empty_batches=0
+[dp] step 245/742 loss=2.25 eps=6.47 lr=0.0008201 tokens=7.958e+06 tok_per_s=1.136e+04 empty_batches=0
+[dp] step 250/742 loss=2.237 eps=6.504 lr=0.0008121 tokens=8.121e+06 tok_per_s=1.137e+04 empty_batches=0
+[dp] step 255/742 loss=2.287 eps=6.538 lr=0.0008038 tokens=8.279e+06 tok_per_s=1.139e+04 empty_batches=0
+[dp] step 260/742 loss=2.24 eps=6.572 lr=0.0007955 tokens=8.44e+06 tok_per_s=1.14e+04 empty_batches=0
+[dp] step 265/742 loss=2.256 eps=6.606 lr=0.000787 tokens=8.607e+06 tok_per_s=1.141e+04 empty_batches=0
+[dp] step 270/742 loss=2.267 eps=6.64 lr=0.0007785 tokens=8.762e+06 tok_per_s=1.142e+04 empty_batches=0
+[dp] step 275/742 loss=2.227 eps=6.674 lr=0.0007698 tokens=8.921e+06 tok_per_s=1.143e+04 empty_batches=0
+[dp] step 280/742 loss=2.245 eps=6.708 lr=0.000761 tokens=9.083e+06 tok_per_s=1.144e+04 empty_batches=0
+[dp] step 285/742 loss=2.26 eps=6.742 lr=0.0007521 tokens=9.245e+06 tok_per_s=1.146e+04 empty_batches=0
+[dp] step 290/742 loss=2.26 eps=6.776 lr=0.0007431 tokens=9.4e+06 tok_per_s=1.147e+04 empty_batches=0
+[dp] step 295/742 loss=2.246 eps=6.81 lr=0.0007339 tokens=9.569e+06 tok_per_s=1.148e+04 empty_batches=0
+[dp] step 300/742 loss=2.227 eps=6.844 lr=0.0007248 tokens=9.726e+06 tok_per_s=1.149e+04 empty_batches=0
+[dp] step 305/742 loss=2.218 eps=6.878 lr=0.0007155 tokens=9.884e+06 tok_per_s=1.149e+04 empty_batches=0
+[dp] step 310/742 loss=2.225 eps=6.912 lr=0.0007061 tokens=1.005e+07 tok_per_s=1.15e+04 empty_batches=0
+[dp] step 315/742 loss=2.204 eps=6.942 lr=0.0006967 tokens=1.02e+07 tok_per_s=1.151e+04 empty_batches=0
+[dp] step 320/742 loss=2.259 eps=6.971 lr=0.0006871 tokens=1.036e+07 tok_per_s=1.152e+04 empty_batches=0
+[dp] step 325/742 loss=2.245 eps=7.001 lr=0.0006776 tokens=1.052e+07 tok_per_s=1.153e+04 empty_batches=0
+[dp] step 330/742 loss=2.253 eps=7.031 lr=0.0006679 tokens=1.067e+07 tok_per_s=1.154e+04 empty_batches=0
+[dp] step 335/742 loss=2.199 eps=7.06 lr=0.0006582 tokens=1.083e+07 tok_per_s=1.154e+04 empty_batches=0
+[dp] step 340/742 loss=2.241 eps=7.09 lr=0.0006485 tokens=1.098e+07 tok_per_s=1.155e+04 empty_batches=0
+[dp] step 345/742 loss=2.265 eps=7.119 lr=0.0006387 tokens=1.114e+07 tok_per_s=1.156e+04 empty_batches=0
+[dp] step 350/742 loss=2.231 eps=7.149 lr=0.0006288 tokens=1.13e+07 tok_per_s=1.157e+04 empty_batches=0
+[dp] step 355/742 loss=2.224 eps=7.179 lr=0.0006189 tokens=1.147e+07 tok_per_s=1.157e+04 empty_batches=0
+[dp] step 360/742 loss=2.251 eps=7.208 lr=0.000609 tokens=1.164e+07 tok_per_s=1.158e+04 empty_batches=0
+[dp] step 365/742 loss=2.243 eps=7.238 lr=0.000599 tokens=1.181e+07 tok_per_s=1.159e+04 empty_batches=0
+[dp] step 370/742 loss=2.225 eps=7.268 lr=0.0005891 tokens=1.197e+07 tok_per_s=1.16e+04 empty_batches=0
+[dp] step 375/742 loss=2.256 eps=7.297 lr=0.0005791 tokens=1.213e+07 tok_per_s=1.16e+04 empty_batches=0
+[dp] step 380/742 loss=2.25 eps=7.327 lr=0.000569 tokens=1.229e+07 tok_per_s=1.161e+04 empty_batches=0
+[dp] step 385/742 loss=2.192 eps=7.356 lr=0.000559 tokens=1.245e+07 tok_per_s=1.162e+04 empty_batches=0
+[dp] step 390/742 loss=2.25 eps=7.386 lr=0.000549 tokens=1.261e+07 tok_per_s=1.162e+04 empty_batches=0
+[dp] step 395/742 loss=2.223 eps=7.416 lr=0.000539 tokens=1.277e+07 tok_per_s=1.163e+04 empty_batches=0
+[dp] step 400/742 loss=2.264 eps=7.445 lr=0.000529 tokens=1.294e+07 tok_per_s=1.163e+04 empty_batches=0
+[dp] step 405/742 loss=2.207 eps=7.475 lr=0.0005189 tokens=1.309e+07 tok_per_s=1.164e+04 empty_batches=0
+[dp] step 410/742 loss=2.281 eps=7.504 lr=0.0005089 tokens=1.325e+07 tok_per_s=1.165e+04 empty_batches=0
+[dp] step 415/742 loss=2.236 eps=7.534 lr=0.000499 tokens=1.342e+07 tok_per_s=1.165e+04 empty_batches=0
+[dp] step 420/742 loss=2.246 eps=7.564 lr=0.000489 tokens=1.358e+07 tok_per_s=1.166e+04 empty_batches=0
+[dp] step 425/742 loss=2.202 eps=7.593 lr=0.0004791 tokens=1.374e+07 tok_per_s=1.166e+04 empty_batches=0
+[dp] step 430/742 loss=2.221 eps=7.623 lr=0.0004692 tokens=1.39e+07 tok_per_s=1.167e+04 empty_batches=0
+[dp] step 435/742 loss=2.222 eps=7.65 lr=0.0004594 tokens=1.406e+07 tok_per_s=1.167e+04 empty_batches=0
+[dp] step 440/742 loss=2.27 eps=7.676 lr=0.0004496 tokens=1.423e+07 tok_per_s=1.168e+04 empty_batches=0
+[dp] step 445/742 loss=2.227 eps=7.702 lr=0.0004398 tokens=1.439e+07 tok_per_s=1.168e+04 empty_batches=0
+[dp] step 450/742 loss=2.252 eps=7.728 lr=0.0004301 tokens=1.456e+07 tok_per_s=1.169e+04 empty_batches=0
+[dp] step 455/742 loss=2.224 eps=7.754 lr=0.0004205 tokens=1.471e+07 tok_per_s=1.169e+04 empty_batches=0
+[dp] step 460/742 loss=2.25 eps=7.78 lr=0.0004109 tokens=1.487e+07 tok_per_s=1.17e+04 empty_batches=0
+[dp] step 465/742 loss=2.232 eps=7.806 lr=0.0004014 tokens=1.503e+07 tok_per_s=1.17e+04 empty_batches=0
+[dp] step 470/742 loss=2.272 eps=7.832 lr=0.000392 tokens=1.519e+07 tok_per_s=1.171e+04 empty_batches=0
+[dp] step 475/742 loss=2.239 eps=7.858 lr=0.0003827 tokens=1.535e+07 tok_per_s=1.171e+04 empty_batches=0
+[dp] step 480/742 loss=2.216 eps=7.884 lr=0.0003734 tokens=1.551e+07 tok_per_s=1.171e+04 empty_batches=0
+[dp] step 485/742 loss=2.245 eps=7.91 lr=0.0003642 tokens=1.567e+07 tok_per_s=1.172e+04 empty_batches=0
+[dp] step 490/742 loss=2.24 eps=7.936 lr=0.0003551 tokens=1.583e+07 tok_per_s=1.172e+04 empty_batches=0
+[dp] step 495/742 loss=2.196 eps=7.963 lr=0.0003462 tokens=1.6e+07 tok_per_s=1.173e+04 empty_batches=0
+[dp] step 500/742 loss=2.22 eps=7.989 lr=0.0003373 tokens=1.615e+07 tok_per_s=1.173e+04 empty_batches=0
+[dp] step 505/742 loss=2.242 eps=8.015 lr=0.0003285 tokens=1.633e+07 tok_per_s=1.174e+04 empty_batches=0
+[dp] step 510/742 loss=2.201 eps=8.041 lr=0.0003198 tokens=1.649e+07 tok_per_s=1.174e+04 empty_batches=0
+[dp] step 515/742 loss=2.196 eps=8.067 lr=0.0003113 tokens=1.665e+07 tok_per_s=1.174e+04 empty_batches=0
+[dp] step 520/742 loss=2.233 eps=8.093 lr=0.0003028 tokens=1.68e+07 tok_per_s=1.175e+04 empty_batches=0
+[dp] step 525/742 loss=2.235 eps=8.119 lr=0.0002945 tokens=1.696e+07 tok_per_s=1.175e+04 empty_batches=0
+[dp] step 530/742 loss=2.236 eps=8.145 lr=0.0002863 tokens=1.712e+07 tok_per_s=1.175e+04 empty_batches=0
+[dp] step 535/742 loss=2.182 eps=8.171 lr=0.0002782 tokens=1.728e+07 tok_per_s=1.176e+04 empty_batches=0
+[dp] step 540/742 loss=2.22 eps=8.197 lr=0.0002703 tokens=1.744e+07 tok_per_s=1.176e+04 empty_batches=0
+[dp] step 545/742 loss=2.204 eps=8.223 lr=0.0002625 tokens=1.76e+07 tok_per_s=1.176e+04 empty_batches=0
+[dp] step 550/742 loss=2.217 eps=8.249 lr=0.0002549 tokens=1.777e+07 tok_per_s=1.177e+04 empty_batches=0
+[dp] step 555/742 loss=2.233 eps=8.275 lr=0.0002474 tokens=1.793e+07 tok_per_s=1.177e+04 empty_batches=0
+[dp] step 560/742 loss=2.238 eps=8.301 lr=0.0002401 tokens=1.809e+07 tok_per_s=1.177e+04 empty_batches=0
+[dp] step 565/742 loss=2.242 eps=8.327 lr=0.0002329 tokens=1.825e+07 tok_per_s=1.178e+04 empty_batches=0
+[dp] step 570/742 loss=2.225 eps=8.353 lr=0.0002258 tokens=1.84e+07 tok_per_s=1.178e+04 empty_batches=0
+[dp] step 575/742 loss=2.248 eps=8.38 lr=0.000219 tokens=1.857e+07 tok_per_s=1.178e+04 empty_batches=0
+[dp] step 580/742 loss=2.239 eps=8.406 lr=0.0002123 tokens=1.873e+07 tok_per_s=1.179e+04 empty_batches=0
+[dp] step 585/742 loss=2.231 eps=8.432 lr=0.0002057 tokens=1.889e+07 tok_per_s=1.179e+04 empty_batches=0
+[dp] step 590/742 loss=2.242 eps=8.458 lr=0.0001993 tokens=1.906e+07 tok_per_s=1.179e+04 empty_batches=0
+[dp] step 595/742 loss=2.238 eps=8.482 lr=0.0001931 tokens=1.922e+07 tok_per_s=1.18e+04 empty_batches=0
+[dp] step 600/742 loss=2.22 eps=8.505 lr=0.0001871 tokens=1.938e+07 tok_per_s=1.18e+04 empty_batches=0
+[dp] step 605/742 loss=2.232 eps=8.528 lr=0.0001813 tokens=1.954e+07 tok_per_s=1.18e+04 empty_batches=0
+[dp] step 610/742 loss=2.2 eps=8.551 lr=0.0001756 tokens=1.969e+07 tok_per_s=1.18e+04 empty_batches=0
+[dp] step 615/742 loss=2.25 eps=8.574 lr=0.0001702 tokens=1.985e+07 tok_per_s=1.181e+04 empty_batches=0
+[dp] step 620/742 loss=2.253 eps=8.597 lr=0.0001649 tokens=2.002e+07 tok_per_s=1.181e+04 empty_batches=0
+[dp] step 625/742 loss=2.221 eps=8.62 lr=0.0001598 tokens=2.019e+07 tok_per_s=1.181e+04 empty_batches=0
+[dp] step 630/742 loss=2.214 eps=8.644 lr=0.0001549 tokens=2.035e+07 tok_per_s=1.181e+04 empty_batches=0
+[dp] step 635/742 loss=2.244 eps=8.667 lr=0.0001502 tokens=2.051e+07 tok_per_s=1.182e+04 empty_batches=0
+[dp] step 640/742 loss=2.19 eps=8.69 lr=0.0001457 tokens=2.067e+07 tok_per_s=1.182e+04 empty_batches=0
+[dp] step 645/742 loss=2.205 eps=8.713 lr=0.0001414 tokens=2.084e+07 tok_per_s=1.182e+04 empty_batches=0
+[dp] step 650/742 loss=2.24 eps=8.736 lr=0.0001373 tokens=2.099e+07 tok_per_s=1.182e+04 empty_batches=0
+[dp] step 655/742 loss=2.224 eps=8.759 lr=0.0001334 tokens=2.115e+07 tok_per_s=1.183e+04 empty_batches=0
+[dp] step 660/742 loss=2.241 eps=8.783 lr=0.0001297 tokens=2.131e+07 tok_per_s=1.183e+04 empty_batches=0
+[dp] step 665/742 loss=2.231 eps=8.806 lr=0.0001262 tokens=2.148e+07 tok_per_s=1.183e+04 empty_batches=0
+[dp] step 670/742 loss=2.197 eps=8.829 lr=0.000123 tokens=2.163e+07 tok_per_s=1.183e+04 empty_batches=0
+[dp] step 675/742 loss=2.217 eps=8.852 lr=0.0001199 tokens=2.179e+07 tok_per_s=1.183e+04 empty_batches=0
+[dp] step 680/742 loss=2.246 eps=8.875 lr=0.0001171 tokens=2.195e+07 tok_per_s=1.183e+04 empty_batches=0
+[dp] step 685/742 loss=2.245 eps=8.898 lr=0.0001144 tokens=2.212e+07 tok_per_s=1.184e+04 empty_batches=0
+[dp] step 690/742 loss=2.221 eps=8.922 lr=0.000112 tokens=2.228e+07 tok_per_s=1.184e+04 empty_batches=0
+[dp] step 695/742 loss=2.209 eps=8.945 lr=0.0001098 tokens=2.244e+07 tok_per_s=1.184e+04 empty_batches=0
+[dp] step 700/742 loss=2.223 eps=8.968 lr=0.0001079 tokens=2.261e+07 tok_per_s=1.184e+04 empty_batches=0
+[dp] step 705/742 loss=2.208 eps=8.991 lr=0.0001061 tokens=2.278e+07 tok_per_s=1.184e+04 empty_batches=0
+[dp] step 710/742 loss=2.24 eps=9.014 lr=0.0001046 tokens=2.294e+07 tok_per_s=1.184e+04 empty_batches=0
+[dp] step 715/742 loss=2.185 eps=9.037 lr=0.0001033 tokens=2.309e+07 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 720/742 loss=2.241 eps=9.061 lr=0.0001022 tokens=2.327e+07 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 725/742 loss=2.216 eps=9.084 lr=0.0001013 tokens=2.342e+07 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 730/742 loss=2.235 eps=9.107 lr=0.0001006 tokens=2.359e+07 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 735/742 loss=2.246 eps=9.13 lr=0.0001002 tokens=2.376e+07 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 740/742 loss=2.206 eps=9.153 lr=0.0001 tokens=2.392e+07 tok_per_s=1.185e+04 empty_batches=0
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 4907.98it/s]
+bias calibration: q=0.99 public ppl base 18.746 trained-bias 18.737 calibrated 18.740 (tolerance met: True)
+wandb: updating run metadata
+wandb: uploading output.log; uploading wandb-summary.json; uploading config.yaml
+wandb: 
+wandb: Run history:
+wandb:        empty_batches ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb:                  eps ▁▂▂▂▂▃▃▃▃▃▃▃▃▄▄▄▄▅▅▅▅▅▅▅▆▆▆▆▆▆▆▇▇▇▇▇▇███
+wandb:  init_gap_owner_mean ▁
+wandb: init_gap_public_mean ▁
+wandb:                 loss █▆▅▆▆▆▄▅▄▃▄▃▄▅▃▅▄▃▄▃▂▄▃▃▂▃▃▃▃▁▃▃▃▂▃▃▂▂▂▃
+wandb:                   lr ▁▆███████▇▇▇▇▇▇▆▆▅▄▄▄▄▃▃▃▃▃▂▂▂▂▂▁▁▁▁▁▁▁▁
+wandb:                 step ▁▁▁▁▁▂▂▃▃▃▃▃▃▃▃▄▄▄▄▅▅▅▅▅▅▅▅▅▆▆▆▆▇▇▇▇▇███
+wandb:                 time ▁▁▁▁▁▂▂▂▂▃▃▃▃▃▄▄▄▅▅▅▅▅▆▆▆▆▆▆▇▇▇▇▇▇██████
+wandb:            tok_per_s ▁▃▅▆▆▇▇▇▇▇▇▇▇▇▇▇████████████████████████
+wandb:               tokens ▁▁▁▁▁▂▂▂▃▃▃▃▃▃▃▃▄▄▄▄▄▄▅▅▅▅▅▆▆▆▆▇▇▇▇▇▇███
+wandb: 
+wandb: Run summary:
+wandb:        empty_batches 0
+wandb:                  eps 9.15317
+wandb:            gpu_hours 0.56232
+wandb:  init_gap_owner_mean 2.32127
+wandb: init_gap_public_mean -3.28531
+wandb:                 loss 2.20607
+wandb:                   lr 0.0001
+wandb:                 step 740
+wandb:                 time 1795605566.51046
+wandb:            tok_per_s 11853.97816
+wandb:                   +2 ...
+wandb: 
+wandb: 🚀 View run train_expert_math_R3_dp_whiten_k1_20261125-104547 at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-dp-whiten-standin-1125-4hzvx9-ip-10-0-144-18.ec2.internal
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: /tmp/wandb/wandb/run-20261125_104548-flexdp-dp-whiten-standin-1125-4hzvx9-ip-10-0-144-18.ec2.internal/logs
+release -> /opt/repo/releases/train_expert_math_R3_dp_whiten_k1_20261125-104547
+wandb: setting up run flexdp-dp-whiten-standin-1125-fsxbbb-ip-10-0-144-18.ec2.internal
+wandb: Tracking run with wandb version 0.31.2
+wandb: Run data is saved locally in /tmp/wandb/wandb/run-20261125_111946-flexdp-dp-whiten-standin-1125-fsxbbb-ip-10-0-144-18.ec2.internal
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run gate1_eval_dp_whiten_k1_20261125-111945
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-dp-whiten-standin-1125-fsxbbb-ip-10-0-144-18.ec2.internal
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 5157.41it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 4771.58it/s]
+wandb: updating run metadata
+wandb: uploading history steps 0-0, summary, console lines 0-1
+wandb: 
+wandb: Run history:
+wandb:                           ppl/base/math ▁
+wandb:                         ppl/base/public ▁
+wandb:                ppl/standalone_math/math ▁
+wandb:              ppl/standalone_math/public ▁
+wandb:   routing_acc_mean/standalone_math/math ▁
+wandb: routing_acc_mean/standalone_math/public ▁
+wandb:                                    time ▁
+wandb: 
+wandb: Run summary:
+wandb:                           ppl/base/math 10.8631
+wandb:                         ppl/base/public 18.78595
+wandb:                ppl/standalone_math/math 9.79854
+wandb:              ppl/standalone_math/public 18.78459
+wandb:   routing_acc_mean/standalone_math/math 0.60293
+wandb: routing_acc_mean/standalone_math/public 0.98732
+wandb:                                    time 1795605592.46334
+wandb: 
+wandb: 🚀 View run gate1_eval_dp_whiten_k1_20261125-111945 at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-dp-whiten-standin-1125-fsxbbb-ip-10-0-144-18.ec2.internal
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: /tmp/wandb/wandb/run-20261125_111946-flexdp-dp-whiten-standin-1125-fsxbbb-ip-10-0-144-18.ec2.internal/logs
+{
+ "ppl": {
+  "base": {
+   "public": 18.78595453817603,
+   "math": 10.863101162021255
+  },
+  "standalone_math": {
+   "public": 18.784592684641133,
+   "math": 9.798535362394496
+  }
+ },
+ "routing_acc_mean": {
+  "standalone_math": {
+   "public": 0.9873236417770386,
+   "math": 0.6029265522956848
+  }
+ }
+}
++ run frozen router_init.whiten=null
++ T=frozen
++ shift
++ python -m flexdp.launch configs/dp_dev_whiten.yaml tag=dp_whiten_frozen router_init.whiten=null
+wandb: [wandb.login()] Loaded credentials for https://api.forge.coreweave.com from WANDB_API_KEY.
+wandb: Currently logged in as: klo-kai-lo (klokailo) to https://api.forge.coreweave.com. Use `wandb login --relogin` to force relogin
+wandb: Tracking run with wandb version 0.31.2
+wandb: Run data is saved locally in /tmp/wandb/wandb/run-20261125_111957-flexdp-dp-whiten-standin-1125-jbd71v-ip-10-0-144-18.ec2.internal
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run train_expert_math_R3_dp_whiten_frozen_20261125-111956
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-dp-whiten-standin-1125-jbd71v-ip-10-0-144-18.ec2.internal
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 4563.11it/s]
+/usr/local/lib/python3.13/site-packages/opacus/accountants/analysis/rdp.py:332: UserWarning: Optimal order is the largest alpha. Please consider expanding the range of alphas to get a tighter privacy bound.
+  warnings.warn(
+/usr/local/lib/python3.13/site-packages/opacus/privacy_engine.py:98: UserWarning: Secure RNG turned off. This is perfectly fine for experimentation as it allows for much faster training performance, but remember to turn it on and retrain one last time before production with ``secure_mode`` turned on.
+  warnings.warn(
+[dp] N=18973 q=0.01349 steps=742 sigma=0.6140 C=1.0 delta=1.00e-05 recipe=R3
+<sys>:0: UserWarning: Full backward hook is firing when gradients are computed with respect to module outputs since no inputs require gradients. See https://docs.pytorch.org/docs/main/generated/torch.nn.Module.html#torch.nn.Module.register_full_backward_hook for more details.
+[dp] step 1/742 loss=2.382 eps=3.044 lr=5.405e-05 tokens=3.379e+04 tok_per_s=832.1 empty_batches=0
+[dp] step 5/742 loss=2.319 eps=3.507 lr=0.0001622 tokens=1.665e+05 tok_per_s=3216 empty_batches=0
+[dp] step 10/742 loss=2.355 eps=3.758 lr=0.0002973 tokens=3.328e+05 tok_per_s=5092 empty_batches=0
+[dp] step 15/742 loss=2.307 eps=3.931 lr=0.0004324 tokens=5.033e+05 tok_per_s=6350 empty_batches=0
+[dp] step 20/742 loss=2.333 eps=4.074 lr=0.0005676 tokens=6.593e+05 tok_per_s=7168 empty_batches=0
+[dp] step 25/742 loss=2.316 eps=4.19 lr=0.0007027 tokens=8.246e+05 tok_per_s=7816 empty_batches=0
+[dp] step 30/742 loss=2.338 eps=4.302 lr=0.0008378 tokens=9.77e+05 tok_per_s=8278 empty_batches=0
+[dp] step 35/742 loss=2.311 eps=4.391 lr=0.000973 tokens=1.132e+06 tok_per_s=8658 empty_batches=0
+[dp] step 40/742 loss=2.325 eps=4.48 lr=0.001 tokens=1.291e+06 tok_per_s=8975 empty_batches=0
+[dp] step 45/742 loss=2.314 eps=4.569 lr=0.0009997 tokens=1.448e+06 tok_per_s=9222 empty_batches=0
+[dp] step 50/742 loss=2.267 eps=4.642 lr=0.0009992 tokens=1.609e+06 tok_per_s=9443 empty_batches=0
+[dp] step 55/742 loss=2.33 eps=4.712 lr=0.0009986 tokens=1.772e+06 tok_per_s=9635 empty_batches=0
+[dp] step 60/742 loss=2.309 eps=4.782 lr=0.0009976 tokens=1.934e+06 tok_per_s=9804 empty_batches=0
+[dp] step 65/742 loss=2.291 eps=4.852 lr=0.0009965 tokens=2.095e+06 tok_per_s=9950 empty_batches=0
+[dp] step 70/742 loss=2.291 eps=4.921 lr=0.0009951 tokens=2.255e+06 tok_per_s=1.008e+04 empty_batches=0
+[dp] step 75/742 loss=2.278 eps=4.978 lr=0.0009936 tokens=2.42e+06 tok_per_s=1.019e+04 empty_batches=0
+[dp] step 80/742 loss=2.259 eps=5.035 lr=0.0009918 tokens=2.58e+06 tok_per_s=1.029e+04 empty_batches=0
+[dp] step 85/742 loss=2.239 eps=5.092 lr=0.0009897 tokens=2.75e+06 tok_per_s=1.038e+04 empty_batches=0
+[dp] step 90/742 loss=2.277 eps=5.149 lr=0.0009875 tokens=2.91e+06 tok_per_s=1.046e+04 empty_batches=0
+[dp] step 95/742 loss=2.246 eps=5.206 lr=0.0009851 tokens=3.074e+06 tok_per_s=1.054e+04 empty_batches=0
+[dp] step 100/742 loss=2.266 eps=5.262 lr=0.0009824 tokens=3.24e+06 tok_per_s=1.062e+04 empty_batches=0
+[dp] step 105/742 loss=2.251 eps=5.317 lr=0.0009795 tokens=3.402e+06 tok_per_s=1.068e+04 empty_batches=0
+[dp] step 110/742 loss=2.269 eps=5.364 lr=0.0009764 tokens=3.57e+06 tok_per_s=1.074e+04 empty_batches=0
+[dp] step 115/742 loss=2.255 eps=5.411 lr=0.0009731 tokens=3.741e+06 tok_per_s=1.08e+04 empty_batches=0
+[dp] step 120/742 loss=2.237 eps=5.459 lr=0.0009696 tokens=3.901e+06 tok_per_s=1.084e+04 empty_batches=0
+[dp] step 125/742 loss=2.255 eps=5.506 lr=0.0009658 tokens=4.079e+06 tok_per_s=1.089e+04 empty_batches=0
+[dp] step 130/742 loss=2.248 eps=5.553 lr=0.0009619 tokens=4.238e+06 tok_per_s=1.093e+04 empty_batches=0
+[dp] step 135/742 loss=2.26 eps=5.6 lr=0.0009578 tokens=4.401e+06 tok_per_s=1.097e+04 empty_batches=0
+[dp] step 140/742 loss=2.25 eps=5.647 lr=0.0009534 tokens=4.568e+06 tok_per_s=1.101e+04 empty_batches=0
+[dp] step 145/742 loss=2.25 eps=5.694 lr=0.0009489 tokens=4.735e+06 tok_per_s=1.105e+04 empty_batches=0
+[dp] step 150/742 loss=2.258 eps=5.741 lr=0.0009441 tokens=4.904e+06 tok_per_s=1.108e+04 empty_batches=0
+[dp] step 155/742 loss=2.237 eps=5.784 lr=0.0009392 tokens=5.065e+06 tok_per_s=1.111e+04 empty_batches=0
+[dp] step 160/742 loss=2.284 eps=5.824 lr=0.0009341 tokens=5.219e+06 tok_per_s=1.113e+04 empty_batches=0
+[dp] step 165/742 loss=2.248 eps=5.863 lr=0.0009288 tokens=5.382e+06 tok_per_s=1.116e+04 empty_batches=0
+[dp] step 170/742 loss=2.27 eps=5.903 lr=0.0009233 tokens=5.542e+06 tok_per_s=1.118e+04 empty_batches=0
+[dp] step 175/742 loss=2.257 eps=5.943 lr=0.0009176 tokens=5.699e+06 tok_per_s=1.121e+04 empty_batches=0
+[dp] step 180/742 loss=2.253 eps=5.983 lr=0.0009117 tokens=5.86e+06 tok_per_s=1.123e+04 empty_batches=0
+[dp] step 185/742 loss=2.29 eps=6.022 lr=0.0009056 tokens=6.025e+06 tok_per_s=1.125e+04 empty_batches=0
+[dp] step 190/742 loss=2.228 eps=6.062 lr=0.0008994 tokens=6.187e+06 tok_per_s=1.127e+04 empty_batches=0
+[dp] step 195/742 loss=2.255 eps=6.102 lr=0.000893 tokens=6.347e+06 tok_per_s=1.129e+04 empty_batches=0
+[dp] step 200/742 loss=2.236 eps=6.141 lr=0.0008864 tokens=6.51e+06 tok_per_s=1.131e+04 empty_batches=0
+[dp] step 205/742 loss=2.297 eps=6.181 lr=0.0008797 tokens=6.669e+06 tok_per_s=1.133e+04 empty_batches=0
+[dp] step 210/742 loss=2.252 eps=6.221 lr=0.0008728 tokens=6.83e+06 tok_per_s=1.134e+04 empty_batches=0
+[dp] step 215/742 loss=2.243 eps=6.26 lr=0.0008657 tokens=6.988e+06 tok_per_s=1.136e+04 empty_batches=0
+[dp] step 220/742 loss=2.274 eps=6.299 lr=0.0008585 tokens=7.15e+06 tok_per_s=1.138e+04 empty_batches=0
+[dp] step 225/742 loss=2.233 eps=6.333 lr=0.0008511 tokens=7.312e+06 tok_per_s=1.139e+04 empty_batches=0
+[dp] step 230/742 loss=2.226 eps=6.367 lr=0.0008436 tokens=7.471e+06 tok_per_s=1.14e+04 empty_batches=0
+[dp] step 235/742 loss=2.267 eps=6.401 lr=0.0008359 tokens=7.629e+06 tok_per_s=1.141e+04 empty_batches=0
+[dp] step 240/742 loss=2.276 eps=6.436 lr=0.0008281 tokens=7.791e+06 tok_per_s=1.143e+04 empty_batches=0
+[dp] step 245/742 loss=2.245 eps=6.47 lr=0.0008201 tokens=7.958e+06 tok_per_s=1.144e+04 empty_batches=0
+[dp] step 250/742 loss=2.234 eps=6.504 lr=0.0008121 tokens=8.121e+06 tok_per_s=1.145e+04 empty_batches=0
+[dp] step 255/742 loss=2.282 eps=6.538 lr=0.0008038 tokens=8.279e+06 tok_per_s=1.147e+04 empty_batches=0
+[dp] step 260/742 loss=2.235 eps=6.572 lr=0.0007955 tokens=8.44e+06 tok_per_s=1.148e+04 empty_batches=0
+[dp] step 265/742 loss=2.253 eps=6.606 lr=0.000787 tokens=8.607e+06 tok_per_s=1.149e+04 empty_batches=0
+[dp] step 270/742 loss=2.263 eps=6.64 lr=0.0007785 tokens=8.762e+06 tok_per_s=1.15e+04 empty_batches=0
+[dp] step 275/742 loss=2.223 eps=6.674 lr=0.0007698 tokens=8.921e+06 tok_per_s=1.151e+04 empty_batches=0
+[dp] step 280/742 loss=2.242 eps=6.708 lr=0.000761 tokens=9.083e+06 tok_per_s=1.151e+04 empty_batches=0
+[dp] step 285/742 loss=2.255 eps=6.742 lr=0.0007521 tokens=9.245e+06 tok_per_s=1.152e+04 empty_batches=0
+[dp] step 290/742 loss=2.256 eps=6.776 lr=0.0007431 tokens=9.4e+06 tok_per_s=1.153e+04 empty_batches=0
+[dp] step 295/742 loss=2.241 eps=6.81 lr=0.0007339 tokens=9.569e+06 tok_per_s=1.154e+04 empty_batches=0
+[dp] step 300/742 loss=2.222 eps=6.844 lr=0.0007248 tokens=9.726e+06 tok_per_s=1.155e+04 empty_batches=0
+[dp] step 305/742 loss=2.214 eps=6.878 lr=0.0007155 tokens=9.884e+06 tok_per_s=1.156e+04 empty_batches=0
+[dp] step 310/742 loss=2.22 eps=6.912 lr=0.0007061 tokens=1.005e+07 tok_per_s=1.157e+04 empty_batches=0
+[dp] step 315/742 loss=2.2 eps=6.942 lr=0.0006967 tokens=1.02e+07 tok_per_s=1.157e+04 empty_batches=0
+[dp] step 320/742 loss=2.256 eps=6.971 lr=0.0006871 tokens=1.036e+07 tok_per_s=1.158e+04 empty_batches=0
+[dp] step 325/742 loss=2.241 eps=7.001 lr=0.0006776 tokens=1.052e+07 tok_per_s=1.159e+04 empty_batches=0
+[dp] step 330/742 loss=2.248 eps=7.031 lr=0.0006679 tokens=1.067e+07 tok_per_s=1.16e+04 empty_batches=0
+[dp] step 335/742 loss=2.195 eps=7.06 lr=0.0006582 tokens=1.083e+07 tok_per_s=1.16e+04 empty_batches=0
+[dp] step 340/742 loss=2.238 eps=7.09 lr=0.0006485 tokens=1.098e+07 tok_per_s=1.161e+04 empty_batches=0
+[dp] step 345/742 loss=2.26 eps=7.119 lr=0.0006387 tokens=1.114e+07 tok_per_s=1.162e+04 empty_batches=0
+[dp] step 350/742 loss=2.225 eps=7.149 lr=0.0006288 tokens=1.13e+07 tok_per_s=1.162e+04 empty_batches=0
+[dp] step 355/742 loss=2.221 eps=7.179 lr=0.0006189 tokens=1.147e+07 tok_per_s=1.163e+04 empty_batches=0
+[dp] step 360/742 loss=2.246 eps=7.208 lr=0.000609 tokens=1.164e+07 tok_per_s=1.164e+04 empty_batches=0
+[dp] step 365/742 loss=2.237 eps=7.238 lr=0.000599 tokens=1.181e+07 tok_per_s=1.164e+04 empty_batches=0
+[dp] step 370/742 loss=2.222 eps=7.268 lr=0.0005891 tokens=1.197e+07 tok_per_s=1.165e+04 empty_batches=0
+[dp] step 375/742 loss=2.249 eps=7.297 lr=0.0005791 tokens=1.213e+07 tok_per_s=1.166e+04 empty_batches=0
+[dp] step 380/742 loss=2.245 eps=7.327 lr=0.000569 tokens=1.229e+07 tok_per_s=1.166e+04 empty_batches=0
+[dp] step 385/742 loss=2.187 eps=7.356 lr=0.000559 tokens=1.245e+07 tok_per_s=1.167e+04 empty_batches=0
+[dp] step 390/742 loss=2.246 eps=7.386 lr=0.000549 tokens=1.261e+07 tok_per_s=1.167e+04 empty_batches=0
+[dp] step 395/742 loss=2.217 eps=7.416 lr=0.000539 tokens=1.277e+07 tok_per_s=1.168e+04 empty_batches=0
+[dp] step 400/742 loss=2.257 eps=7.445 lr=0.000529 tokens=1.294e+07 tok_per_s=1.168e+04 empty_batches=0
+[dp] step 405/742 loss=2.201 eps=7.475 lr=0.0005189 tokens=1.309e+07 tok_per_s=1.169e+04 empty_batches=0
+[dp] step 410/742 loss=2.279 eps=7.504 lr=0.0005089 tokens=1.325e+07 tok_per_s=1.169e+04 empty_batches=0
+[dp] step 415/742 loss=2.233 eps=7.534 lr=0.000499 tokens=1.342e+07 tok_per_s=1.17e+04 empty_batches=0
+[dp] step 420/742 loss=2.241 eps=7.564 lr=0.000489 tokens=1.358e+07 tok_per_s=1.17e+04 empty_batches=0
+[dp] step 425/742 loss=2.197 eps=7.593 lr=0.0004791 tokens=1.374e+07 tok_per_s=1.171e+04 empty_batches=0
+[dp] step 430/742 loss=2.218 eps=7.623 lr=0.0004692 tokens=1.39e+07 tok_per_s=1.171e+04 empty_batches=0
+[dp] step 435/742 loss=2.217 eps=7.65 lr=0.0004594 tokens=1.406e+07 tok_per_s=1.172e+04 empty_batches=0
+[dp] step 440/742 loss=2.266 eps=7.676 lr=0.0004496 tokens=1.423e+07 tok_per_s=1.172e+04 empty_batches=0
+[dp] step 445/742 loss=2.224 eps=7.702 lr=0.0004398 tokens=1.439e+07 tok_per_s=1.173e+04 empty_batches=0
+[dp] step 450/742 loss=2.249 eps=7.728 lr=0.0004301 tokens=1.456e+07 tok_per_s=1.173e+04 empty_batches=0
+[dp] step 455/742 loss=2.218 eps=7.754 lr=0.0004205 tokens=1.471e+07 tok_per_s=1.173e+04 empty_batches=0
+[dp] step 460/742 loss=2.247 eps=7.78 lr=0.0004109 tokens=1.487e+07 tok_per_s=1.174e+04 empty_batches=0
+[dp] step 465/742 loss=2.229 eps=7.806 lr=0.0004014 tokens=1.503e+07 tok_per_s=1.174e+04 empty_batches=0
+[dp] step 470/742 loss=2.27 eps=7.832 lr=0.000392 tokens=1.519e+07 tok_per_s=1.174e+04 empty_batches=0
+[dp] step 475/742 loss=2.233 eps=7.858 lr=0.0003827 tokens=1.535e+07 tok_per_s=1.175e+04 empty_batches=0
+[dp] step 480/742 loss=2.213 eps=7.884 lr=0.0003734 tokens=1.551e+07 tok_per_s=1.175e+04 empty_batches=0
+[dp] step 485/742 loss=2.242 eps=7.91 lr=0.0003642 tokens=1.567e+07 tok_per_s=1.176e+04 empty_batches=0
+[dp] step 490/742 loss=2.237 eps=7.936 lr=0.0003551 tokens=1.583e+07 tok_per_s=1.176e+04 empty_batches=0
+[dp] step 495/742 loss=2.191 eps=7.963 lr=0.0003462 tokens=1.6e+07 tok_per_s=1.176e+04 empty_batches=0
+[dp] step 500/742 loss=2.216 eps=7.989 lr=0.0003373 tokens=1.615e+07 tok_per_s=1.177e+04 empty_batches=0
+[dp] step 505/742 loss=2.24 eps=8.015 lr=0.0003285 tokens=1.633e+07 tok_per_s=1.177e+04 empty_batches=0
+[dp] step 510/742 loss=2.198 eps=8.041 lr=0.0003198 tokens=1.649e+07 tok_per_s=1.177e+04 empty_batches=0
+[dp] step 515/742 loss=2.192 eps=8.067 lr=0.0003113 tokens=1.665e+07 tok_per_s=1.178e+04 empty_batches=0
+[dp] step 520/742 loss=2.228 eps=8.093 lr=0.0003028 tokens=1.68e+07 tok_per_s=1.178e+04 empty_batches=0
+[dp] step 525/742 loss=2.231 eps=8.119 lr=0.0002945 tokens=1.696e+07 tok_per_s=1.178e+04 empty_batches=0
+[dp] step 530/742 loss=2.232 eps=8.145 lr=0.0002863 tokens=1.712e+07 tok_per_s=1.179e+04 empty_batches=0
+[dp] step 535/742 loss=2.176 eps=8.171 lr=0.0002782 tokens=1.728e+07 tok_per_s=1.179e+04 empty_batches=0
+[dp] step 540/742 loss=2.215 eps=8.197 lr=0.0002703 tokens=1.744e+07 tok_per_s=1.179e+04 empty_batches=0
+[dp] step 545/742 loss=2.201 eps=8.223 lr=0.0002625 tokens=1.76e+07 tok_per_s=1.179e+04 empty_batches=0
+[dp] step 550/742 loss=2.215 eps=8.249 lr=0.0002549 tokens=1.777e+07 tok_per_s=1.18e+04 empty_batches=0
+[dp] step 555/742 loss=2.229 eps=8.275 lr=0.0002474 tokens=1.793e+07 tok_per_s=1.18e+04 empty_batches=0
+[dp] step 560/742 loss=2.235 eps=8.301 lr=0.0002401 tokens=1.809e+07 tok_per_s=1.18e+04 empty_batches=0
+[dp] step 565/742 loss=2.238 eps=8.327 lr=0.0002329 tokens=1.825e+07 tok_per_s=1.18e+04 empty_batches=0
+[dp] step 570/742 loss=2.223 eps=8.353 lr=0.0002258 tokens=1.84e+07 tok_per_s=1.181e+04 empty_batches=0
+[dp] step 575/742 loss=2.244 eps=8.38 lr=0.000219 tokens=1.857e+07 tok_per_s=1.181e+04 empty_batches=0
+[dp] step 580/742 loss=2.235 eps=8.406 lr=0.0002123 tokens=1.873e+07 tok_per_s=1.181e+04 empty_batches=0
+[dp] step 585/742 loss=2.23 eps=8.432 lr=0.0002057 tokens=1.889e+07 tok_per_s=1.181e+04 empty_batches=0
+[dp] step 590/742 loss=2.237 eps=8.458 lr=0.0001993 tokens=1.906e+07 tok_per_s=1.182e+04 empty_batches=0
+[dp] step 595/742 loss=2.235 eps=8.482 lr=0.0001931 tokens=1.922e+07 tok_per_s=1.182e+04 empty_batches=0
+[dp] step 600/742 loss=2.218 eps=8.505 lr=0.0001871 tokens=1.938e+07 tok_per_s=1.182e+04 empty_batches=0
+[dp] step 605/742 loss=2.232 eps=8.528 lr=0.0001813 tokens=1.954e+07 tok_per_s=1.182e+04 empty_batches=0
+[dp] step 610/742 loss=2.197 eps=8.551 lr=0.0001756 tokens=1.969e+07 tok_per_s=1.183e+04 empty_batches=0
+[dp] step 615/742 loss=2.247 eps=8.574 lr=0.0001702 tokens=1.985e+07 tok_per_s=1.183e+04 empty_batches=0
+[dp] step 620/742 loss=2.251 eps=8.597 lr=0.0001649 tokens=2.002e+07 tok_per_s=1.183e+04 empty_batches=0
+[dp] step 625/742 loss=2.217 eps=8.62 lr=0.0001598 tokens=2.019e+07 tok_per_s=1.183e+04 empty_batches=0
+[dp] step 630/742 loss=2.21 eps=8.644 lr=0.0001549 tokens=2.035e+07 tok_per_s=1.183e+04 empty_batches=0
+[dp] step 635/742 loss=2.243 eps=8.667 lr=0.0001502 tokens=2.051e+07 tok_per_s=1.184e+04 empty_batches=0
+[dp] step 640/742 loss=2.188 eps=8.69 lr=0.0001457 tokens=2.067e+07 tok_per_s=1.184e+04 empty_batches=0
+[dp] step 645/742 loss=2.2 eps=8.713 lr=0.0001414 tokens=2.084e+07 tok_per_s=1.184e+04 empty_batches=0
+[dp] step 650/742 loss=2.236 eps=8.736 lr=0.0001373 tokens=2.099e+07 tok_per_s=1.184e+04 empty_batches=0
+[dp] step 655/742 loss=2.219 eps=8.759 lr=0.0001334 tokens=2.115e+07 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 660/742 loss=2.239 eps=8.783 lr=0.0001297 tokens=2.131e+07 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 665/742 loss=2.228 eps=8.806 lr=0.0001262 tokens=2.148e+07 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 670/742 loss=2.193 eps=8.829 lr=0.000123 tokens=2.163e+07 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 675/742 loss=2.212 eps=8.852 lr=0.0001199 tokens=2.179e+07 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 680/742 loss=2.244 eps=8.875 lr=0.0001171 tokens=2.195e+07 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 685/742 loss=2.242 eps=8.898 lr=0.0001144 tokens=2.212e+07 tok_per_s=1.186e+04 empty_batches=0
+[dp] step 690/742 loss=2.219 eps=8.922 lr=0.000112 tokens=2.228e+07 tok_per_s=1.186e+04 empty_batches=0
+[dp] step 695/742 loss=2.206 eps=8.945 lr=0.0001098 tokens=2.244e+07 tok_per_s=1.186e+04 empty_batches=0
+[dp] step 700/742 loss=2.223 eps=8.968 lr=0.0001079 tokens=2.261e+07 tok_per_s=1.186e+04 empty_batches=0
+[dp] step 705/742 loss=2.204 eps=8.991 lr=0.0001061 tokens=2.278e+07 tok_per_s=1.186e+04 empty_batches=0
+[dp] step 710/742 loss=2.235 eps=9.014 lr=0.0001046 tokens=2.294e+07 tok_per_s=1.186e+04 empty_batches=0
+[dp] step 715/742 loss=2.181 eps=9.037 lr=0.0001033 tokens=2.309e+07 tok_per_s=1.187e+04 empty_batches=0
+[dp] step 720/742 loss=2.239 eps=9.061 lr=0.0001022 tokens=2.327e+07 tok_per_s=1.187e+04 empty_batches=0
+[dp] step 725/742 loss=2.212 eps=9.084 lr=0.0001013 tokens=2.342e+07 tok_per_s=1.187e+04 empty_batches=0
+[dp] step 730/742 loss=2.232 eps=9.107 lr=0.0001006 tokens=2.359e+07 tok_per_s=1.187e+04 empty_batches=0
+[dp] step 735/742 loss=2.242 eps=9.13 lr=0.0001002 tokens=2.376e+07 tok_per_s=1.187e+04 empty_batches=0
+[dp] step 740/742 loss=2.203 eps=9.153 lr=0.0001 tokens=2.392e+07 tok_per_s=1.187e+04 empty_batches=0
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 4702.48it/s]
+bias calibration: q=0.99 public ppl base 18.746 trained-bias 19.001 calibrated 18.892 (tolerance met: True)
+wandb: updating run metadata
+wandb: uploading wandb-summary.json; uploading config.yaml; uploading output.log
+wandb: 
+wandb: Run history:
+wandb:        empty_batches ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb:                  eps ▁▂▂▂▂▃▃▃▃▄▄▅▅▅▅▅▅▅▅▅▆▆▆▆▆▆▆▆▆▆▇▇▇▇██████
+wandb:  init_gap_owner_mean ▁
+wandb: init_gap_public_mean ▁
+wandb:                 loss ██▆▆▆▅▅▅▅▅▄▄▄▃▅▃▅▄▅▅▅▂▆▅▄▄▄▄▁▃▃▂▃▄▄▄▃▂▄▄
+wandb:                   lr ▆██████▇▇▇▇▇▇▇▇▆▆▆▄▄▄▃▃▃▃▂▂▂▂▂▂▁▁▁▁▁▁▁▁▁
+wandb:                 step ▁▁▁▂▂▂▂▂▂▂▃▃▃▃▄▄▄▄▄▄▅▅▅▅▅▆▆▆▆▇▇▇▇▇▇█████
+wandb:                 time ▁▁▁▁▁▂▂▂▂▂▃▃▃▃▃▄▄▄▄▄▅▅▅▅▆▆▆▇▇▇▇▇▇▇██████
+wandb:            tok_per_s ▁▆▆▆▆▇▇▇▇▇▇▇████████████████████████████
+wandb:               tokens ▁▁▁▁▂▂▂▂▂▂▂▃▃▃▃▃▃▃▄▄▄▄▄▄▄▅▅▅▅▅▆▆▆▆▆▇▇███
+wandb: 
+wandb: Run summary:
+wandb:        empty_batches 0
+wandb:                  eps 9.15317
+wandb:            gpu_hours 0.56146
+wandb:  init_gap_owner_mean 0.28866
+wandb: init_gap_public_mean -0.17617
+wandb:                 loss 2.20277
+wandb:                   lr 0.0001
+wandb:                 step 740
+wandb:                 time 1795607612.85114
+wandb:            tok_per_s 11872.0188
+wandb:                   +2 ...
+wandb: 
+wandb: 🚀 View run train_expert_math_R3_dp_whiten_frozen_20261125-111956 at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-dp-whiten-standin-1125-jbd71v-ip-10-0-144-18.ec2.internal
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: /tmp/wandb/wandb/run-20261125_111957-flexdp-dp-whiten-standin-1125-jbd71v-ip-10-0-144-18.ec2.internal/logs
+release -> /opt/repo/releases/train_expert_math_R3_dp_whiten_frozen_20261125-111956
+wandb: setting up run flexdp-dp-whiten-standin-1125-3pxnj9-ip-10-0-144-18.ec2.internal
+wandb: Tracking run with wandb version 0.31.2
+wandb: Run data is saved locally in /tmp/wandb/wandb/run-20261125_115351-flexdp-dp-whiten-standin-1125-3pxnj9-ip-10-0-144-18.ec2.internal
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run gate1_eval_dp_whiten_frozen_20261125-115351
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-dp-whiten-standin-1125-3pxnj9-ip-10-0-144-18.ec2.internal
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 4980.03it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 5112.21it/s]
+wandb: updating run metadata
+wandb: 
+wandb: Run history:
+wandb:                           ppl/base/math ▁
+wandb:                         ppl/base/public ▁
+wandb:                ppl/standalone_math/math ▁
+wandb:              ppl/standalone_math/public ▁
+wandb:   routing_acc_mean/standalone_math/math ▁
+wandb: routing_acc_mean/standalone_math/public ▁
+wandb:                                    time ▁
+wandb: 
+wandb: Run summary:
+wandb:                           ppl/base/math 10.8631
+wandb:                         ppl/base/public 18.78595
+wandb:                ppl/standalone_math/math 9.76435
+wandb:              ppl/standalone_math/public 18.94255
+wandb:   routing_acc_mean/standalone_math/math 0.41359
+wandb: routing_acc_mean/standalone_math/public 0.98588
+wandb:                                    time 1795607638.22872
+wandb: 
+wandb: 🚀 View run gate1_eval_dp_whiten_frozen_20261125-115351 at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-dp-whiten-standin-1125-3pxnj9-ip-10-0-144-18.ec2.internal
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: /tmp/wandb/wandb/run-20261125_115351-flexdp-dp-whiten-standin-1125-3pxnj9-ip-10-0-144-18.ec2.internal/logs
+{
+ "ppl": {
+  "base": {
+   "public": 18.78595453817603,
+   "math": 10.863101162021255
+  },
+  "standalone_math": {
+   "public": 18.942549810890025,
+   "math": 9.764350364542024
+  }
+ },
+ "routing_acc_mean": {
+  "standalone_math": {
+   "public": 0.9858797788619995,
+   "math": 0.41359007358551025
+  }
+ }
+}
++ run k2_e1 dp.target_eps=1.0
++ T=k2_e1
++ shift
++ python -m flexdp.launch configs/dp_dev_whiten.yaml tag=dp_whiten_k2_e1 dp.target_eps=1.0
+wandb: [wandb.login()] Loaded credentials for https://api.forge.coreweave.com from WANDB_API_KEY.
+wandb: Currently logged in as: klo-kai-lo (klokailo) to https://api.forge.coreweave.com. Use `wandb login --relogin` to force relogin
+wandb: Tracking run with wandb version 0.31.2
+wandb: Run data is saved locally in /tmp/wandb/wandb/run-20261125_115403-flexdp-dp-whiten-standin-1125-6ypqij-ip-10-0-144-18.ec2.internal
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run train_expert_math_R3_dp_whiten_k2_e1_20261125-115402
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-dp-whiten-standin-1125-6ypqij-ip-10-0-144-18.ec2.internal
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 4985.87it/s]
+/usr/local/lib/python3.13/site-packages/opacus/accountants/analysis/rdp.py:332: UserWarning: Optimal order is the largest alpha. Please consider expanding the range of alphas to get a tighter privacy bound.
+  warnings.warn(
+/usr/local/lib/python3.13/site-packages/opacus/privacy_engine.py:98: UserWarning: Secure RNG turned off. This is perfectly fine for experimentation as it allows for much faster training performance, but remember to turn it on and retrain one last time before production with ``secure_mode`` turned on.
+  warnings.warn(
+[dp] N=18973 q=0.01349 steps=742 sigma=1.6113 C=1.0 delta=1.00e-05 recipe=R3
+<sys>:0: UserWarning: Full backward hook is firing when gradients are computed with respect to module outputs since no inputs require gradients. See https://docs.pytorch.org/docs/main/generated/torch.nn.Module.html#torch.nn.Module.register_full_backward_hook for more details.
+[dp] step 1/742 loss=2.383 eps=0.3467 lr=5.405e-05 tokens=3.379e+04 tok_per_s=791.3 empty_batches=0
+[dp] step 5/742 loss=2.32 eps=0.361 lr=0.0001622 tokens=1.665e+05 tok_per_s=3092 empty_batches=0
+[dp] step 10/742 loss=2.361 eps=0.3674 lr=0.0002973 tokens=3.328e+05 tok_per_s=4927 empty_batches=0
+[dp] step 15/742 loss=2.316 eps=0.3739 lr=0.0004324 tokens=5.033e+05 tok_per_s=6168 empty_batches=0
+[dp] step 20/742 loss=2.344 eps=0.3803 lr=0.0005676 tokens=6.593e+05 tok_per_s=6981 empty_batches=0
+[dp] step 25/742 loss=2.331 eps=0.3868 lr=0.0007027 tokens=8.246e+05 tok_per_s=7630 empty_batches=0
+[dp] step 30/742 loss=2.359 eps=0.3932 lr=0.0008378 tokens=9.77e+05 tok_per_s=8100 empty_batches=0
+[dp] step 35/742 loss=2.336 eps=0.3997 lr=0.000973 tokens=1.132e+06 tok_per_s=8492 empty_batches=0
+[dp] step 40/742 loss=2.355 eps=0.4061 lr=0.001 tokens=1.291e+06 tok_per_s=8824 empty_batches=0
+[dp] step 45/742 loss=2.348 eps=0.4125 lr=0.0009997 tokens=1.448e+06 tok_per_s=9086 empty_batches=0
+[dp] step 50/742 loss=2.307 eps=0.419 lr=0.0009992 tokens=1.609e+06 tok_per_s=9320 empty_batches=0
+[dp] step 55/742 loss=2.37 eps=0.4254 lr=0.0009986 tokens=1.772e+06 tok_per_s=9521 empty_batches=0
+[dp] step 60/742 loss=2.352 eps=0.4319 lr=0.0009976 tokens=1.934e+06 tok_per_s=9700 empty_batches=0
+[dp] step 65/742 loss=2.332 eps=0.4383 lr=0.0009965 tokens=2.095e+06 tok_per_s=9858 empty_batches=0
+[dp] step 70/742 loss=2.336 eps=0.4448 lr=0.0009951 tokens=2.255e+06 tok_per_s=9996 empty_batches=0
+[dp] step 75/742 loss=2.32 eps=0.4512 lr=0.0009936 tokens=2.42e+06 tok_per_s=1.012e+04 empty_batches=0
+[dp] step 80/742 loss=2.302 eps=0.4574 lr=0.0009918 tokens=2.58e+06 tok_per_s=1.023e+04 empty_batches=0
+[dp] step 85/742 loss=2.281 eps=0.4626 lr=0.0009897 tokens=2.75e+06 tok_per_s=1.032e+04 empty_batches=0
+[dp] step 90/742 loss=2.317 eps=0.4678 lr=0.0009875 tokens=2.91e+06 tok_per_s=1.041e+04 empty_batches=0
+[dp] step 95/742 loss=2.286 eps=0.473 lr=0.0009851 tokens=3.074e+06 tok_per_s=1.049e+04 empty_batches=0
+[dp] step 100/742 loss=2.305 eps=0.4781 lr=0.0009824 tokens=3.24e+06 tok_per_s=1.057e+04 empty_batches=0
+[dp] step 105/742 loss=2.289 eps=0.4833 lr=0.0009795 tokens=3.402e+06 tok_per_s=1.064e+04 empty_batches=0
+[dp] step 110/742 loss=2.307 eps=0.4885 lr=0.0009764 tokens=3.57e+06 tok_per_s=1.071e+04 empty_batches=0
+[dp] step 115/742 loss=2.291 eps=0.4937 lr=0.0009731 tokens=3.741e+06 tok_per_s=1.077e+04 empty_batches=0
+[dp] step 120/742 loss=2.275 eps=0.4988 lr=0.0009696 tokens=3.901e+06 tok_per_s=1.081e+04 empty_batches=0
+[dp] step 125/742 loss=2.289 eps=0.504 lr=0.0009658 tokens=4.079e+06 tok_per_s=1.087e+04 empty_batches=0
+[dp] step 130/742 loss=2.28 eps=0.5092 lr=0.0009619 tokens=4.238e+06 tok_per_s=1.091e+04 empty_batches=0
+[dp] step 135/742 loss=2.295 eps=0.5144 lr=0.0009578 tokens=4.401e+06 tok_per_s=1.096e+04 empty_batches=0
+[dp] step 140/742 loss=2.286 eps=0.5195 lr=0.0009534 tokens=4.568e+06 tok_per_s=1.1e+04 empty_batches=0
+[dp] step 145/742 loss=2.286 eps=0.5247 lr=0.0009489 tokens=4.735e+06 tok_per_s=1.104e+04 empty_batches=0
+[dp] step 150/742 loss=2.294 eps=0.5299 lr=0.0009441 tokens=4.904e+06 tok_per_s=1.108e+04 empty_batches=0
+[dp] step 155/742 loss=2.273 eps=0.5351 lr=0.0009392 tokens=5.065e+06 tok_per_s=1.11e+04 empty_batches=0
+[dp] step 160/742 loss=2.322 eps=0.5402 lr=0.0009341 tokens=5.219e+06 tok_per_s=1.113e+04 empty_batches=0
+[dp] step 165/742 loss=2.285 eps=0.5454 lr=0.0009288 tokens=5.382e+06 tok_per_s=1.116e+04 empty_batches=0
+[dp] step 170/742 loss=2.305 eps=0.5506 lr=0.0009233 tokens=5.542e+06 tok_per_s=1.119e+04 empty_batches=0
+[dp] step 175/742 loss=2.293 eps=0.5558 lr=0.0009176 tokens=5.699e+06 tok_per_s=1.121e+04 empty_batches=0
+[dp] step 180/742 loss=2.29 eps=0.5609 lr=0.0009117 tokens=5.86e+06 tok_per_s=1.124e+04 empty_batches=0
+[dp] step 185/742 loss=2.325 eps=0.5661 lr=0.0009056 tokens=6.025e+06 tok_per_s=1.126e+04 empty_batches=0
+[dp] step 190/742 loss=2.265 eps=0.5713 lr=0.0008994 tokens=6.187e+06 tok_per_s=1.128e+04 empty_batches=0
+[dp] step 195/742 loss=2.289 eps=0.5765 lr=0.000893 tokens=6.347e+06 tok_per_s=1.131e+04 empty_batches=0
+[dp] step 200/742 loss=2.271 eps=0.5816 lr=0.0008864 tokens=6.51e+06 tok_per_s=1.133e+04 empty_batches=0
+[dp] step 205/742 loss=2.333 eps=0.5868 lr=0.0008797 tokens=6.669e+06 tok_per_s=1.135e+04 empty_batches=0
+[dp] step 210/742 loss=2.289 eps=0.592 lr=0.0008728 tokens=6.83e+06 tok_per_s=1.136e+04 empty_batches=0
+[dp] step 215/742 loss=2.28 eps=0.5972 lr=0.0008657 tokens=6.988e+06 tok_per_s=1.138e+04 empty_batches=0
+[dp] step 220/742 loss=2.312 eps=0.6024 lr=0.0008585 tokens=7.15e+06 tok_per_s=1.14e+04 empty_batches=0
+[dp] step 225/742 loss=2.27 eps=0.6075 lr=0.0008511 tokens=7.312e+06 tok_per_s=1.141e+04 empty_batches=0
+[dp] step 230/742 loss=2.266 eps=0.6127 lr=0.0008436 tokens=7.471e+06 tok_per_s=1.143e+04 empty_batches=0
+[dp] step 235/742 loss=2.304 eps=0.6179 lr=0.0008359 tokens=7.629e+06 tok_per_s=1.144e+04 empty_batches=0
+[dp] step 240/742 loss=2.313 eps=0.6231 lr=0.0008281 tokens=7.791e+06 tok_per_s=1.145e+04 empty_batches=0
+[dp] step 245/742 loss=2.287 eps=0.6282 lr=0.0008201 tokens=7.958e+06 tok_per_s=1.147e+04 empty_batches=0
+[dp] step 250/742 loss=2.27 eps=0.6334 lr=0.0008121 tokens=8.121e+06 tok_per_s=1.148e+04 empty_batches=0
+[dp] step 255/742 loss=2.322 eps=0.6386 lr=0.0008038 tokens=8.279e+06 tok_per_s=1.149e+04 empty_batches=0
+[dp] step 260/742 loss=2.275 eps=0.6438 lr=0.0007955 tokens=8.44e+06 tok_per_s=1.15e+04 empty_batches=0
+[dp] step 265/742 loss=2.292 eps=0.6489 lr=0.000787 tokens=8.607e+06 tok_per_s=1.152e+04 empty_batches=0
+[dp] step 270/742 loss=2.303 eps=0.6541 lr=0.0007785 tokens=8.762e+06 tok_per_s=1.153e+04 empty_batches=0
+[dp] step 275/742 loss=2.262 eps=0.6593 lr=0.0007698 tokens=8.921e+06 tok_per_s=1.154e+04 empty_batches=0
+[dp] step 280/742 loss=2.279 eps=0.6645 lr=0.000761 tokens=9.083e+06 tok_per_s=1.155e+04 empty_batches=0
+[dp] step 285/742 loss=2.295 eps=0.6696 lr=0.0007521 tokens=9.245e+06 tok_per_s=1.156e+04 empty_batches=0
+[dp] step 290/742 loss=2.293 eps=0.6748 lr=0.0007431 tokens=9.4e+06 tok_per_s=1.157e+04 empty_batches=0
+[dp] step 295/742 loss=2.282 eps=0.68 lr=0.0007339 tokens=9.569e+06 tok_per_s=1.158e+04 empty_batches=0
+[dp] step 300/742 loss=2.263 eps=0.6852 lr=0.0007248 tokens=9.726e+06 tok_per_s=1.159e+04 empty_batches=0
+[dp] step 305/742 loss=2.255 eps=0.6903 lr=0.0007155 tokens=9.884e+06 tok_per_s=1.16e+04 empty_batches=0
+[dp] step 310/742 loss=2.263 eps=0.6955 lr=0.0007061 tokens=1.005e+07 tok_per_s=1.16e+04 empty_batches=0
+[dp] step 315/742 loss=2.241 eps=0.7007 lr=0.0006967 tokens=1.02e+07 tok_per_s=1.161e+04 empty_batches=0
+[dp] step 320/742 loss=2.295 eps=0.7059 lr=0.0006871 tokens=1.036e+07 tok_per_s=1.162e+04 empty_batches=0
+[dp] step 325/742 loss=2.281 eps=0.711 lr=0.0006776 tokens=1.052e+07 tok_per_s=1.163e+04 empty_batches=0
+[dp] step 330/742 loss=2.292 eps=0.7162 lr=0.0006679 tokens=1.067e+07 tok_per_s=1.164e+04 empty_batches=0
+[dp] step 335/742 loss=2.237 eps=0.7214 lr=0.0006582 tokens=1.083e+07 tok_per_s=1.164e+04 empty_batches=0
+[dp] step 340/742 loss=2.278 eps=0.7266 lr=0.0006485 tokens=1.098e+07 tok_per_s=1.165e+04 empty_batches=0
+[dp] step 345/742 loss=2.302 eps=0.7316 lr=0.0006387 tokens=1.114e+07 tok_per_s=1.166e+04 empty_batches=0
+[dp] step 350/742 loss=2.269 eps=0.7365 lr=0.0006288 tokens=1.13e+07 tok_per_s=1.167e+04 empty_batches=0
+[dp] step 355/742 loss=2.26 eps=0.7413 lr=0.0006189 tokens=1.147e+07 tok_per_s=1.168e+04 empty_batches=0
+[dp] step 360/742 loss=2.286 eps=0.7462 lr=0.000609 tokens=1.164e+07 tok_per_s=1.168e+04 empty_batches=0
+[dp] step 365/742 loss=2.281 eps=0.751 lr=0.000599 tokens=1.181e+07 tok_per_s=1.169e+04 empty_batches=0
+[dp] step 370/742 loss=2.266 eps=0.7559 lr=0.0005891 tokens=1.197e+07 tok_per_s=1.17e+04 empty_batches=0
+[dp] step 375/742 loss=2.294 eps=0.7607 lr=0.0005791 tokens=1.213e+07 tok_per_s=1.17e+04 empty_batches=0
+[dp] step 380/742 loss=2.287 eps=0.7656 lr=0.000569 tokens=1.229e+07 tok_per_s=1.171e+04 empty_batches=0
+[dp] step 385/742 loss=2.232 eps=0.7704 lr=0.000559 tokens=1.245e+07 tok_per_s=1.171e+04 empty_batches=0
+[dp] step 390/742 loss=2.288 eps=0.7753 lr=0.000549 tokens=1.261e+07 tok_per_s=1.172e+04 empty_batches=0
+[dp] step 395/742 loss=2.264 eps=0.7801 lr=0.000539 tokens=1.277e+07 tok_per_s=1.172e+04 empty_batches=0
+[dp] step 400/742 loss=2.303 eps=0.785 lr=0.000529 tokens=1.294e+07 tok_per_s=1.173e+04 empty_batches=0
+[dp] step 405/742 loss=2.246 eps=0.7898 lr=0.0005189 tokens=1.309e+07 tok_per_s=1.173e+04 empty_batches=0
+[dp] step 410/742 loss=2.323 eps=0.7947 lr=0.0005089 tokens=1.325e+07 tok_per_s=1.174e+04 empty_batches=0
+[dp] step 415/742 loss=2.276 eps=0.7995 lr=0.000499 tokens=1.342e+07 tok_per_s=1.174e+04 empty_batches=0
+[dp] step 420/742 loss=2.285 eps=0.8044 lr=0.000489 tokens=1.358e+07 tok_per_s=1.175e+04 empty_batches=0
+[dp] step 425/742 loss=2.243 eps=0.8092 lr=0.0004791 tokens=1.374e+07 tok_per_s=1.175e+04 empty_batches=0
+[dp] step 430/742 loss=2.26 eps=0.8141 lr=0.0004692 tokens=1.39e+07 tok_per_s=1.176e+04 empty_batches=0
+[dp] step 435/742 loss=2.261 eps=0.8188 lr=0.0004594 tokens=1.406e+07 tok_per_s=1.176e+04 empty_batches=0
+[dp] step 440/742 loss=2.309 eps=0.8233 lr=0.0004496 tokens=1.423e+07 tok_per_s=1.177e+04 empty_batches=0
+[dp] step 445/742 loss=2.267 eps=0.8279 lr=0.0004398 tokens=1.439e+07 tok_per_s=1.177e+04 empty_batches=0
+[dp] step 450/742 loss=2.297 eps=0.8324 lr=0.0004301 tokens=1.456e+07 tok_per_s=1.178e+04 empty_batches=0
+[dp] step 455/742 loss=2.266 eps=0.837 lr=0.0004205 tokens=1.471e+07 tok_per_s=1.178e+04 empty_batches=0
+[dp] step 460/742 loss=2.29 eps=0.8416 lr=0.0004109 tokens=1.487e+07 tok_per_s=1.179e+04 empty_batches=0
+[dp] step 465/742 loss=2.271 eps=0.8461 lr=0.0004014 tokens=1.503e+07 tok_per_s=1.179e+04 empty_batches=0
+[dp] step 470/742 loss=2.313 eps=0.8507 lr=0.000392 tokens=1.519e+07 tok_per_s=1.179e+04 empty_batches=0
+[dp] step 475/742 loss=2.28 eps=0.8552 lr=0.0003827 tokens=1.535e+07 tok_per_s=1.18e+04 empty_batches=0
+[dp] step 480/742 loss=2.257 eps=0.8598 lr=0.0003734 tokens=1.551e+07 tok_per_s=1.18e+04 empty_batches=0
+[dp] step 485/742 loss=2.285 eps=0.8644 lr=0.0003642 tokens=1.567e+07 tok_per_s=1.181e+04 empty_batches=0
+[dp] step 490/742 loss=2.282 eps=0.8689 lr=0.0003551 tokens=1.583e+07 tok_per_s=1.181e+04 empty_batches=0
+[dp] step 495/742 loss=2.235 eps=0.8735 lr=0.0003462 tokens=1.6e+07 tok_per_s=1.181e+04 empty_batches=0
+[dp] step 500/742 loss=2.264 eps=0.878 lr=0.0003373 tokens=1.615e+07 tok_per_s=1.182e+04 empty_batches=0
+[dp] step 505/742 loss=2.282 eps=0.8823 lr=0.0003285 tokens=1.633e+07 tok_per_s=1.182e+04 empty_batches=0
+[dp] step 510/742 loss=2.245 eps=0.8865 lr=0.0003198 tokens=1.649e+07 tok_per_s=1.182e+04 empty_batches=0
+[dp] step 515/742 loss=2.239 eps=0.8908 lr=0.0003113 tokens=1.665e+07 tok_per_s=1.182e+04 empty_batches=0
+[dp] step 520/742 loss=2.276 eps=0.8951 lr=0.0003028 tokens=1.68e+07 tok_per_s=1.183e+04 empty_batches=0
+[dp] step 525/742 loss=2.277 eps=0.8994 lr=0.0002945 tokens=1.696e+07 tok_per_s=1.183e+04 empty_batches=0
+[dp] step 530/742 loss=2.276 eps=0.9037 lr=0.0002863 tokens=1.712e+07 tok_per_s=1.183e+04 empty_batches=0
+[dp] step 535/742 loss=2.224 eps=0.9079 lr=0.0002782 tokens=1.728e+07 tok_per_s=1.184e+04 empty_batches=0
+[dp] step 540/742 loss=2.263 eps=0.9122 lr=0.0002703 tokens=1.744e+07 tok_per_s=1.184e+04 empty_batches=0
+[dp] step 545/742 loss=2.246 eps=0.9165 lr=0.0002625 tokens=1.76e+07 tok_per_s=1.184e+04 empty_batches=0
+[dp] step 550/742 loss=2.261 eps=0.9208 lr=0.0002549 tokens=1.777e+07 tok_per_s=1.184e+04 empty_batches=0
+[dp] step 555/742 loss=2.275 eps=0.9251 lr=0.0002474 tokens=1.793e+07 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 560/742 loss=2.278 eps=0.9293 lr=0.0002401 tokens=1.809e+07 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 565/742 loss=2.283 eps=0.9336 lr=0.0002329 tokens=1.825e+07 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 570/742 loss=2.27 eps=0.9379 lr=0.0002258 tokens=1.84e+07 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 575/742 loss=2.292 eps=0.9422 lr=0.000219 tokens=1.857e+07 tok_per_s=1.186e+04 empty_batches=0
+[dp] step 580/742 loss=2.28 eps=0.9463 lr=0.0002123 tokens=1.873e+07 tok_per_s=1.186e+04 empty_batches=0
+[dp] step 585/742 loss=2.275 eps=0.9503 lr=0.0002057 tokens=1.889e+07 tok_per_s=1.186e+04 empty_batches=0
+[dp] step 590/742 loss=2.284 eps=0.9543 lr=0.0001993 tokens=1.906e+07 tok_per_s=1.186e+04 empty_batches=0
+[dp] step 595/742 loss=2.282 eps=0.9583 lr=0.0001931 tokens=1.922e+07 tok_per_s=1.186e+04 empty_batches=0
+[dp] step 600/742 loss=2.262 eps=0.9623 lr=0.0001871 tokens=1.938e+07 tok_per_s=1.187e+04 empty_batches=0
+[dp] step 605/742 loss=2.275 eps=0.9663 lr=0.0001813 tokens=1.954e+07 tok_per_s=1.187e+04 empty_batches=0
+[dp] step 610/742 loss=2.246 eps=0.9703 lr=0.0001756 tokens=1.969e+07 tok_per_s=1.187e+04 empty_batches=0
+[dp] step 615/742 loss=2.292 eps=0.9743 lr=0.0001702 tokens=1.985e+07 tok_per_s=1.187e+04 empty_batches=0
+[dp] step 620/742 loss=2.295 eps=0.9783 lr=0.0001649 tokens=2.002e+07 tok_per_s=1.188e+04 empty_batches=0
+[dp] step 625/742 loss=2.263 eps=0.9823 lr=0.0001598 tokens=2.019e+07 tok_per_s=1.188e+04 empty_batches=0
+[dp] step 630/742 loss=2.256 eps=0.9863 lr=0.0001549 tokens=2.035e+07 tok_per_s=1.188e+04 empty_batches=0
+[dp] step 635/742 loss=2.287 eps=0.9904 lr=0.0001502 tokens=2.051e+07 tok_per_s=1.188e+04 empty_batches=0
+[dp] step 640/742 loss=2.234 eps=0.9944 lr=0.0001457 tokens=2.067e+07 tok_per_s=1.188e+04 empty_batches=0
+[dp] step 645/742 loss=2.247 eps=0.9984 lr=0.0001414 tokens=2.084e+07 tok_per_s=1.189e+04 empty_batches=0
+[dp] step 650/742 loss=2.281 eps=1.002 lr=0.0001373 tokens=2.099e+07 tok_per_s=1.189e+04 empty_batches=0
+[dp] step 655/742 loss=2.266 eps=1.006 lr=0.0001334 tokens=2.115e+07 tok_per_s=1.189e+04 empty_batches=0
+[dp] step 660/742 loss=2.281 eps=1.01 lr=0.0001297 tokens=2.131e+07 tok_per_s=1.189e+04 empty_batches=0
+[dp] step 665/742 loss=2.273 eps=1.014 lr=0.0001262 tokens=2.148e+07 tok_per_s=1.189e+04 empty_batches=0
+[dp] step 670/742 loss=2.238 eps=1.018 lr=0.000123 tokens=2.163e+07 tok_per_s=1.189e+04 empty_batches=0
+[dp] step 675/742 loss=2.26 eps=1.022 lr=0.0001199 tokens=2.179e+07 tok_per_s=1.19e+04 empty_batches=0
+[dp] step 680/742 loss=2.286 eps=1.026 lr=0.0001171 tokens=2.195e+07 tok_per_s=1.19e+04 empty_batches=0
+[dp] step 685/742 loss=2.289 eps=1.03 lr=0.0001144 tokens=2.212e+07 tok_per_s=1.19e+04 empty_batches=0
+[dp] step 690/742 loss=2.267 eps=1.033 lr=0.000112 tokens=2.228e+07 tok_per_s=1.19e+04 empty_batches=0
+[dp] step 695/742 loss=2.252 eps=1.037 lr=0.0001098 tokens=2.244e+07 tok_per_s=1.19e+04 empty_batches=0
+[dp] step 700/742 loss=2.268 eps=1.041 lr=0.0001079 tokens=2.261e+07 tok_per_s=1.191e+04 empty_batches=0
+[dp] step 705/742 loss=2.252 eps=1.045 lr=0.0001061 tokens=2.278e+07 tok_per_s=1.191e+04 empty_batches=0
+[dp] step 710/742 loss=2.286 eps=1.048 lr=0.0001046 tokens=2.294e+07 tok_per_s=1.191e+04 empty_batches=0
+[dp] step 715/742 loss=2.228 eps=1.052 lr=0.0001033 tokens=2.309e+07 tok_per_s=1.191e+04 empty_batches=0
+[dp] step 720/742 loss=2.287 eps=1.056 lr=0.0001022 tokens=2.327e+07 tok_per_s=1.191e+04 empty_batches=0
+[dp] step 725/742 loss=2.257 eps=1.06 lr=0.0001013 tokens=2.342e+07 tok_per_s=1.191e+04 empty_batches=0
+[dp] step 730/742 loss=2.278 eps=1.063 lr=0.0001006 tokens=2.359e+07 tok_per_s=1.191e+04 empty_batches=0
+[dp] step 735/742 loss=2.29 eps=1.067 lr=0.0001002 tokens=2.376e+07 tok_per_s=1.192e+04 empty_batches=0
+[dp] step 740/742 loss=2.249 eps=1.071 lr=0.0001 tokens=2.392e+07 tok_per_s=1.192e+04 empty_batches=0
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 4802.00it/s]
+bias calibration: q=0.99 public ppl base 18.746 trained-bias 18.755 calibrated 18.756 (tolerance met: True)
+wandb: updating run metadata
+wandb: uploading output.log; uploading wandb-summary.json; uploading config.yaml
+wandb: 
+wandb: Run history:
+wandb:        empty_batches ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb:                  eps ▁▁▁▂▂▂▂▂▃▃▃▃▃▃▃▄▄▄▄▄▅▅▅▅▆▆▆▆▆▆▇▇▇▇▇▇▇███
+wandb:  init_gap_owner_mean ▁
+wandb: init_gap_public_mean ▁
+wandb:                 loss ▇▇██▅▄▄▆▇▃▆▄▆▅▃▃▅▃▃▄▃▅▆▄▃▃▅▄▄▄▁▄▄▃▄▄▄▄▃▅
+wandb:                   lr ▁▂▄████████▇▇▇▇▆▆▅▅▅▄▄▃▃▃▃▃▃▃▂▂▂▂▂▂▂▂▁▁▁
+wandb:                 step ▁▁▁▁▂▂▂▂▂▂▃▃▃▄▄▄▄▄▄▄▅▅▅▅▅▅▅▆▆▆▆▆▆▇▇▇▇▇▇█
+wandb:                 time ▁▁▂▂▂▂▂▂▂▃▄▄▄▄▄▄▅▅▅▅▅▆▆▆▆▆▆▆▆▆▇▇▇▇██████
+wandb:            tok_per_s ▁▅▆▆▆▇▇▇▇▇██████████████████████████████
+wandb:               tokens ▁▁▁▁▂▂▂▂▂▂▃▃▃▃▃▄▄▄▄▅▅▅▅▅▅▆▆▆▆▆▆▆▇▇▇▇▇▇██
+wandb: 
+wandb: Run summary:
+wandb:        empty_batches 0
+wandb:                  eps 1.07079
+wandb:            gpu_hours 0.55938
+wandb:  init_gap_owner_mean 0.91211
+wandb: init_gap_public_mean -5.8709
+wandb:                 loss 2.24886
+wandb:                   lr 0.0001
+wandb:                 step 740
+wandb:                 time 1795609651.42948
+wandb:            tok_per_s 11915.47153
+wandb:                   +2 ...
+wandb: 
+wandb: 🚀 View run train_expert_math_R3_dp_whiten_k2_e1_20261125-115402 at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-dp-whiten-standin-1125-6ypqij-ip-10-0-144-18.ec2.internal
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: /tmp/wandb/wandb/run-20261125_115403-flexdp-dp-whiten-standin-1125-6ypqij-ip-10-0-144-18.ec2.internal/logs
+release -> /opt/repo/releases/train_expert_math_R3_dp_whiten_k2_e1_20261125-115402
+wandb: setting up run flexdp-dp-whiten-standin-1125-3hh5hf-ip-10-0-144-18.ec2.internal
+wandb: Tracking run with wandb version 0.31.2
+wandb: Run data is saved locally in /tmp/wandb/wandb/run-20261125_122750-flexdp-dp-whiten-standin-1125-3hh5hf-ip-10-0-144-18.ec2.internal
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run gate1_eval_dp_whiten_k2_e1_20261125-122750
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-dp-whiten-standin-1125-3hh5hf-ip-10-0-144-18.ec2.internal
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 5047.07it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 4815.91it/s]
+wandb: updating run metadata
+wandb: uploading output.log; uploading wandb-summary.json; uploading config.yaml
+wandb: 
+wandb: Run history:
+wandb:                           ppl/base/math ▁
+wandb:                         ppl/base/public ▁
+wandb:                ppl/standalone_math/math ▁
+wandb:              ppl/standalone_math/public ▁
+wandb:   routing_acc_mean/standalone_math/math ▁
+wandb: routing_acc_mean/standalone_math/public ▁
+wandb:                                    time ▁
+wandb: 
+wandb: Run summary:
+wandb:                           ppl/base/math 10.8631
+wandb:                         ppl/base/public 18.78595
+wandb:                ppl/standalone_math/math 10.1456
+wandb:              ppl/standalone_math/public 18.79086
+wandb:   routing_acc_mean/standalone_math/math 0.43349
+wandb: routing_acc_mean/standalone_math/public 0.98968
+wandb:                                    time 1795609676.53472
+wandb: 
+wandb: 🚀 View run gate1_eval_dp_whiten_k2_e1_20261125-122750 at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-dp-whiten-standin-1125-3hh5hf-ip-10-0-144-18.ec2.internal
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: /tmp/wandb/wandb/run-20261125_122750-flexdp-dp-whiten-standin-1125-3hh5hf-ip-10-0-144-18.ec2.internal/logs
+{
+ "ppl": {
+  "base": {
+   "public": 18.78595453817603,
+   "math": 10.863101162021255
+  },
+  "standalone_math": {
+   "public": 18.79085684098731,
+   "math": 10.145600956397118
+  }
+ },
+ "routing_acc_mean": {
+  "standalone_math": {
+   "public": 0.9896776676177979,
+   "math": 0.4334854185581207
+  }
+ }
+}
++ run k4 router_init.whiten.kappa=4.0
++ T=k4
++ shift
++ python -m flexdp.launch configs/dp_dev_whiten.yaml tag=dp_whiten_k4 router_init.whiten.kappa=4.0
+wandb: [wandb.login()] Loaded credentials for https://api.forge.coreweave.com from WANDB_API_KEY.
+wandb: Currently logged in as: klo-kai-lo (klokailo) to https://api.forge.coreweave.com. Use `wandb login --relogin` to force relogin
+wandb: Tracking run with wandb version 0.31.2
+wandb: Run data is saved locally in /tmp/wandb/wandb/run-20261125_122801-flexdp-dp-whiten-standin-1125-jrcvlx-ip-10-0-144-18.ec2.internal
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run train_expert_math_R3_dp_whiten_k4_20261125-122800
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-dp-whiten-standin-1125-jrcvlx-ip-10-0-144-18.ec2.internal
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 5092.83it/s]
+/usr/local/lib/python3.13/site-packages/opacus/accountants/analysis/rdp.py:332: UserWarning: Optimal order is the largest alpha. Please consider expanding the range of alphas to get a tighter privacy bound.
+  warnings.warn(
+/usr/local/lib/python3.13/site-packages/opacus/privacy_engine.py:98: UserWarning: Secure RNG turned off. This is perfectly fine for experimentation as it allows for much faster training performance, but remember to turn it on and retrain one last time before production with ``secure_mode`` turned on.
+  warnings.warn(
+[dp] N=18973 q=0.01349 steps=742 sigma=0.6140 C=1.0 delta=1.00e-05 recipe=R3
+<sys>:0: UserWarning: Full backward hook is firing when gradients are computed with respect to module outputs since no inputs require gradients. See https://docs.pytorch.org/docs/main/generated/torch.nn.Module.html#torch.nn.Module.register_full_backward_hook for more details.
+[dp] step 1/742 loss=2.383 eps=3.044 lr=5.405e-05 tokens=3.379e+04 tok_per_s=725.2 empty_batches=0
+[dp] step 5/742 loss=2.318 eps=3.507 lr=0.0001622 tokens=1.665e+05 tok_per_s=2891 empty_batches=0
+[dp] step 10/742 loss=2.355 eps=3.758 lr=0.0002973 tokens=3.328e+05 tok_per_s=4684 empty_batches=0
+[dp] step 15/742 loss=2.307 eps=3.931 lr=0.0004324 tokens=5.033e+05 tok_per_s=5927 empty_batches=0
+[dp] step 20/742 loss=2.333 eps=4.074 lr=0.0005676 tokens=6.593e+05 tok_per_s=6750 empty_batches=0
+[dp] step 25/742 loss=2.316 eps=4.19 lr=0.0007027 tokens=8.246e+05 tok_per_s=7410 empty_batches=0
+[dp] step 30/742 loss=2.339 eps=4.302 lr=0.0008378 tokens=9.77e+05 tok_per_s=7887 empty_batches=0
+[dp] step 35/742 loss=2.314 eps=4.391 lr=0.000973 tokens=1.132e+06 tok_per_s=8282 empty_batches=0
+[dp] step 40/742 loss=2.329 eps=4.48 lr=0.001 tokens=1.291e+06 tok_per_s=8618 empty_batches=0
+[dp] step 45/742 loss=2.321 eps=4.569 lr=0.0009997 tokens=1.448e+06 tok_per_s=8885 empty_batches=0
+[dp] step 50/742 loss=2.275 eps=4.642 lr=0.0009992 tokens=1.609e+06 tok_per_s=9129 empty_batches=0
+[dp] step 55/742 loss=2.339 eps=4.712 lr=0.0009986 tokens=1.772e+06 tok_per_s=9345 empty_batches=0
+[dp] step 60/742 loss=2.319 eps=4.782 lr=0.0009976 tokens=1.934e+06 tok_per_s=9537 empty_batches=0
+[dp] step 65/742 loss=2.3 eps=4.852 lr=0.0009965 tokens=2.095e+06 tok_per_s=9704 empty_batches=0
+[dp] step 70/742 loss=2.301 eps=4.921 lr=0.0009951 tokens=2.255e+06 tok_per_s=9849 empty_batches=0
+[dp] step 75/742 loss=2.286 eps=4.978 lr=0.0009936 tokens=2.42e+06 tok_per_s=9981 empty_batches=0
+[dp] step 80/742 loss=2.268 eps=5.035 lr=0.0009918 tokens=2.58e+06 tok_per_s=1.009e+04 empty_batches=0
+[dp] step 85/742 loss=2.248 eps=5.092 lr=0.0009897 tokens=2.75e+06 tok_per_s=1.019e+04 empty_batches=0
+[dp] step 90/742 loss=2.285 eps=5.149 lr=0.0009875 tokens=2.91e+06 tok_per_s=1.028e+04 empty_batches=0
+[dp] step 95/742 loss=2.254 eps=5.206 lr=0.0009851 tokens=3.074e+06 tok_per_s=1.036e+04 empty_batches=0
+[dp] step 100/742 loss=2.276 eps=5.262 lr=0.0009824 tokens=3.24e+06 tok_per_s=1.044e+04 empty_batches=0
+[dp] step 105/742 loss=2.259 eps=5.317 lr=0.0009795 tokens=3.402e+06 tok_per_s=1.051e+04 empty_batches=0
+[dp] step 110/742 loss=2.276 eps=5.364 lr=0.0009764 tokens=3.57e+06 tok_per_s=1.058e+04 empty_batches=0
+[dp] step 115/742 loss=2.263 eps=5.411 lr=0.0009731 tokens=3.741e+06 tok_per_s=1.064e+04 empty_batches=0
+[dp] step 120/742 loss=2.244 eps=5.459 lr=0.0009696 tokens=3.901e+06 tok_per_s=1.069e+04 empty_batches=0
+[dp] step 125/742 loss=2.262 eps=5.506 lr=0.0009658 tokens=4.079e+06 tok_per_s=1.075e+04 empty_batches=0
+[dp] step 130/742 loss=2.253 eps=5.553 lr=0.0009619 tokens=4.238e+06 tok_per_s=1.079e+04 empty_batches=0
+[dp] step 135/742 loss=2.266 eps=5.6 lr=0.0009578 tokens=4.401e+06 tok_per_s=1.084e+04 empty_batches=0
+[dp] step 140/742 loss=2.257 eps=5.647 lr=0.0009534 tokens=4.568e+06 tok_per_s=1.089e+04 empty_batches=0
+[dp] step 145/742 loss=2.256 eps=5.694 lr=0.0009489 tokens=4.735e+06 tok_per_s=1.093e+04 empty_batches=0
+[dp] step 150/742 loss=2.264 eps=5.741 lr=0.0009441 tokens=4.904e+06 tok_per_s=1.097e+04 empty_batches=0
+[dp] step 155/742 loss=2.242 eps=5.784 lr=0.0009392 tokens=5.065e+06 tok_per_s=1.101e+04 empty_batches=0
+[dp] step 160/742 loss=2.29 eps=5.824 lr=0.0009341 tokens=5.219e+06 tok_per_s=1.104e+04 empty_batches=0
+[dp] step 165/742 loss=2.254 eps=5.863 lr=0.0009288 tokens=5.382e+06 tok_per_s=1.107e+04 empty_batches=0
+[dp] step 170/742 loss=2.277 eps=5.903 lr=0.0009233 tokens=5.542e+06 tok_per_s=1.109e+04 empty_batches=0
+[dp] step 175/742 loss=2.263 eps=5.943 lr=0.0009176 tokens=5.699e+06 tok_per_s=1.112e+04 empty_batches=0
+[dp] step 180/742 loss=2.26 eps=5.983 lr=0.0009117 tokens=5.86e+06 tok_per_s=1.114e+04 empty_batches=0
+[dp] step 185/742 loss=2.294 eps=6.022 lr=0.0009056 tokens=6.025e+06 tok_per_s=1.117e+04 empty_batches=0
+[dp] step 190/742 loss=2.235 eps=6.062 lr=0.0008994 tokens=6.187e+06 tok_per_s=1.119e+04 empty_batches=0
+[dp] step 195/742 loss=2.26 eps=6.102 lr=0.000893 tokens=6.347e+06 tok_per_s=1.122e+04 empty_batches=0
+[dp] step 200/742 loss=2.24 eps=6.141 lr=0.0008864 tokens=6.51e+06 tok_per_s=1.124e+04 empty_batches=0
+[dp] step 205/742 loss=2.303 eps=6.181 lr=0.0008797 tokens=6.669e+06 tok_per_s=1.126e+04 empty_batches=0
+[dp] step 210/742 loss=2.257 eps=6.221 lr=0.0008728 tokens=6.83e+06 tok_per_s=1.128e+04 empty_batches=0
+[dp] step 215/742 loss=2.249 eps=6.26 lr=0.0008657 tokens=6.988e+06 tok_per_s=1.129e+04 empty_batches=0
+[dp] step 220/742 loss=2.28 eps=6.299 lr=0.0008585 tokens=7.15e+06 tok_per_s=1.131e+04 empty_batches=0
+[dp] step 225/742 loss=2.24 eps=6.333 lr=0.0008511 tokens=7.312e+06 tok_per_s=1.133e+04 empty_batches=0
+[dp] step 230/742 loss=2.234 eps=6.367 lr=0.0008436 tokens=7.471e+06 tok_per_s=1.135e+04 empty_batches=0
+[dp] step 235/742 loss=2.274 eps=6.401 lr=0.0008359 tokens=7.629e+06 tok_per_s=1.136e+04 empty_batches=0
+[dp] step 240/742 loss=2.283 eps=6.436 lr=0.0008281 tokens=7.791e+06 tok_per_s=1.138e+04 empty_batches=0
+[dp] step 245/742 loss=2.253 eps=6.47 lr=0.0008201 tokens=7.958e+06 tok_per_s=1.14e+04 empty_batches=0
+[dp] step 250/742 loss=2.239 eps=6.504 lr=0.0008121 tokens=8.121e+06 tok_per_s=1.141e+04 empty_batches=0
+[dp] step 255/742 loss=2.29 eps=6.538 lr=0.0008038 tokens=8.279e+06 tok_per_s=1.142e+04 empty_batches=0
+[dp] step 260/742 loss=2.243 eps=6.572 lr=0.0007955 tokens=8.44e+06 tok_per_s=1.144e+04 empty_batches=0
+[dp] step 265/742 loss=2.259 eps=6.606 lr=0.000787 tokens=8.607e+06 tok_per_s=1.145e+04 empty_batches=0
+[dp] step 270/742 loss=2.27 eps=6.64 lr=0.0007785 tokens=8.762e+06 tok_per_s=1.146e+04 empty_batches=0
+[dp] step 275/742 loss=2.231 eps=6.674 lr=0.0007698 tokens=8.921e+06 tok_per_s=1.147e+04 empty_batches=0
+[dp] step 280/742 loss=2.247 eps=6.708 lr=0.000761 tokens=9.083e+06 tok_per_s=1.148e+04 empty_batches=0
+[dp] step 285/742 loss=2.262 eps=6.742 lr=0.0007521 tokens=9.245e+06 tok_per_s=1.149e+04 empty_batches=0
+[dp] step 290/742 loss=2.262 eps=6.776 lr=0.0007431 tokens=9.4e+06 tok_per_s=1.15e+04 empty_batches=0
+[dp] step 295/742 loss=2.249 eps=6.81 lr=0.0007339 tokens=9.569e+06 tok_per_s=1.151e+04 empty_batches=0
+[dp] step 300/742 loss=2.231 eps=6.844 lr=0.0007248 tokens=9.726e+06 tok_per_s=1.152e+04 empty_batches=0
+[dp] step 305/742 loss=2.221 eps=6.878 lr=0.0007155 tokens=9.884e+06 tok_per_s=1.153e+04 empty_batches=0
+[dp] step 310/742 loss=2.228 eps=6.912 lr=0.0007061 tokens=1.005e+07 tok_per_s=1.153e+04 empty_batches=0
+[dp] step 315/742 loss=2.207 eps=6.942 lr=0.0006967 tokens=1.02e+07 tok_per_s=1.154e+04 empty_batches=0
+[dp] step 320/742 loss=2.262 eps=6.971 lr=0.0006871 tokens=1.036e+07 tok_per_s=1.155e+04 empty_batches=0
+[dp] step 325/742 loss=2.248 eps=7.001 lr=0.0006776 tokens=1.052e+07 tok_per_s=1.156e+04 empty_batches=0
+[dp] step 330/742 loss=2.256 eps=7.031 lr=0.0006679 tokens=1.067e+07 tok_per_s=1.157e+04 empty_batches=0
+[dp] step 335/742 loss=2.202 eps=7.06 lr=0.0006582 tokens=1.083e+07 tok_per_s=1.158e+04 empty_batches=0
+[dp] step 340/742 loss=2.245 eps=7.09 lr=0.0006485 tokens=1.098e+07 tok_per_s=1.158e+04 empty_batches=0
+[dp] step 345/742 loss=2.268 eps=7.119 lr=0.0006387 tokens=1.114e+07 tok_per_s=1.159e+04 empty_batches=0
+[dp] step 350/742 loss=2.234 eps=7.149 lr=0.0006288 tokens=1.13e+07 tok_per_s=1.16e+04 empty_batches=0
+[dp] step 355/742 loss=2.227 eps=7.179 lr=0.0006189 tokens=1.147e+07 tok_per_s=1.16e+04 empty_batches=0
+[dp] step 360/742 loss=2.254 eps=7.208 lr=0.000609 tokens=1.164e+07 tok_per_s=1.161e+04 empty_batches=0
+[dp] step 365/742 loss=2.246 eps=7.238 lr=0.000599 tokens=1.181e+07 tok_per_s=1.162e+04 empty_batches=0
+[dp] step 370/742 loss=2.228 eps=7.268 lr=0.0005891 tokens=1.197e+07 tok_per_s=1.163e+04 empty_batches=0
+[dp] step 375/742 loss=2.259 eps=7.297 lr=0.0005791 tokens=1.213e+07 tok_per_s=1.163e+04 empty_batches=0
+[dp] step 380/742 loss=2.253 eps=7.327 lr=0.000569 tokens=1.229e+07 tok_per_s=1.164e+04 empty_batches=0
+[dp] step 385/742 loss=2.195 eps=7.356 lr=0.000559 tokens=1.245e+07 tok_per_s=1.164e+04 empty_batches=0
+[dp] step 390/742 loss=2.253 eps=7.386 lr=0.000549 tokens=1.261e+07 tok_per_s=1.165e+04 empty_batches=0
+[dp] step 395/742 loss=2.227 eps=7.416 lr=0.000539 tokens=1.277e+07 tok_per_s=1.165e+04 empty_batches=0
+[dp] step 400/742 loss=2.267 eps=7.445 lr=0.000529 tokens=1.294e+07 tok_per_s=1.166e+04 empty_batches=0
+[dp] step 405/742 loss=2.212 eps=7.475 lr=0.0005189 tokens=1.309e+07 tok_per_s=1.166e+04 empty_batches=0
+[dp] step 410/742 loss=2.284 eps=7.504 lr=0.0005089 tokens=1.325e+07 tok_per_s=1.167e+04 empty_batches=0
+[dp] step 415/742 loss=2.239 eps=7.534 lr=0.000499 tokens=1.342e+07 tok_per_s=1.167e+04 empty_batches=0
+[dp] step 420/742 loss=2.25 eps=7.564 lr=0.000489 tokens=1.358e+07 tok_per_s=1.168e+04 empty_batches=0
+[dp] step 425/742 loss=2.206 eps=7.593 lr=0.0004791 tokens=1.374e+07 tok_per_s=1.168e+04 empty_batches=0
+[dp] step 430/742 loss=2.224 eps=7.623 lr=0.0004692 tokens=1.39e+07 tok_per_s=1.169e+04 empty_batches=0
+[dp] step 435/742 loss=2.225 eps=7.65 lr=0.0004594 tokens=1.406e+07 tok_per_s=1.169e+04 empty_batches=0
+[dp] step 440/742 loss=2.273 eps=7.676 lr=0.0004496 tokens=1.423e+07 tok_per_s=1.17e+04 empty_batches=0
+[dp] step 445/742 loss=2.231 eps=7.702 lr=0.0004398 tokens=1.439e+07 tok_per_s=1.17e+04 empty_batches=0
+[dp] step 450/742 loss=2.254 eps=7.728 lr=0.0004301 tokens=1.456e+07 tok_per_s=1.171e+04 empty_batches=0
+[dp] step 455/742 loss=2.229 eps=7.754 lr=0.0004205 tokens=1.471e+07 tok_per_s=1.171e+04 empty_batches=0
+[dp] step 460/742 loss=2.254 eps=7.78 lr=0.0004109 tokens=1.487e+07 tok_per_s=1.172e+04 empty_batches=0
+[dp] step 465/742 loss=2.235 eps=7.806 lr=0.0004014 tokens=1.503e+07 tok_per_s=1.172e+04 empty_batches=0
+[dp] step 470/742 loss=2.277 eps=7.832 lr=0.000392 tokens=1.519e+07 tok_per_s=1.172e+04 empty_batches=0
+[dp] step 475/742 loss=2.243 eps=7.858 lr=0.0003827 tokens=1.535e+07 tok_per_s=1.173e+04 empty_batches=0
+[dp] step 480/742 loss=2.22 eps=7.884 lr=0.0003734 tokens=1.551e+07 tok_per_s=1.173e+04 empty_batches=0
+[dp] step 485/742 loss=2.249 eps=7.91 lr=0.0003642 tokens=1.567e+07 tok_per_s=1.174e+04 empty_batches=0
+[dp] step 490/742 loss=2.243 eps=7.936 lr=0.0003551 tokens=1.583e+07 tok_per_s=1.174e+04 empty_batches=0
+[dp] step 495/742 loss=2.198 eps=7.963 lr=0.0003462 tokens=1.6e+07 tok_per_s=1.174e+04 empty_batches=0
+[dp] step 500/742 loss=2.224 eps=7.989 lr=0.0003373 tokens=1.615e+07 tok_per_s=1.175e+04 empty_batches=0
+[dp] step 505/742 loss=2.245 eps=8.015 lr=0.0003285 tokens=1.633e+07 tok_per_s=1.175e+04 empty_batches=0
+[dp] step 510/742 loss=2.204 eps=8.041 lr=0.0003198 tokens=1.649e+07 tok_per_s=1.175e+04 empty_batches=0
+[dp] step 515/742 loss=2.2 eps=8.067 lr=0.0003113 tokens=1.665e+07 tok_per_s=1.176e+04 empty_batches=0
+[dp] step 520/742 loss=2.238 eps=8.093 lr=0.0003028 tokens=1.68e+07 tok_per_s=1.176e+04 empty_batches=0
+[dp] step 525/742 loss=2.239 eps=8.119 lr=0.0002945 tokens=1.696e+07 tok_per_s=1.177e+04 empty_batches=0
+[dp] step 530/742 loss=2.239 eps=8.145 lr=0.0002863 tokens=1.712e+07 tok_per_s=1.177e+04 empty_batches=0
+[dp] step 535/742 loss=2.186 eps=8.171 lr=0.0002782 tokens=1.728e+07 tok_per_s=1.177e+04 empty_batches=0
+[dp] step 540/742 loss=2.224 eps=8.197 lr=0.0002703 tokens=1.744e+07 tok_per_s=1.177e+04 empty_batches=0
+[dp] step 545/742 loss=2.208 eps=8.223 lr=0.0002625 tokens=1.76e+07 tok_per_s=1.178e+04 empty_batches=0
+[dp] step 550/742 loss=2.221 eps=8.249 lr=0.0002549 tokens=1.777e+07 tok_per_s=1.178e+04 empty_batches=0
+[dp] step 555/742 loss=2.236 eps=8.275 lr=0.0002474 tokens=1.793e+07 tok_per_s=1.178e+04 empty_batches=0
+[dp] step 560/742 loss=2.242 eps=8.301 lr=0.0002401 tokens=1.809e+07 tok_per_s=1.179e+04 empty_batches=0
+[dp] step 565/742 loss=2.246 eps=8.327 lr=0.0002329 tokens=1.825e+07 tok_per_s=1.179e+04 empty_batches=0
+[dp] step 570/742 loss=2.228 eps=8.353 lr=0.0002258 tokens=1.84e+07 tok_per_s=1.179e+04 empty_batches=0
+[dp] step 575/742 loss=2.252 eps=8.38 lr=0.000219 tokens=1.857e+07 tok_per_s=1.179e+04 empty_batches=0
+[dp] step 580/742 loss=2.243 eps=8.406 lr=0.0002123 tokens=1.873e+07 tok_per_s=1.18e+04 empty_batches=0
+[dp] step 585/742 loss=2.234 eps=8.432 lr=0.0002057 tokens=1.889e+07 tok_per_s=1.18e+04 empty_batches=0
+[dp] step 590/742 loss=2.246 eps=8.458 lr=0.0001993 tokens=1.906e+07 tok_per_s=1.18e+04 empty_batches=0
+[dp] step 595/742 loss=2.242 eps=8.482 lr=0.0001931 tokens=1.922e+07 tok_per_s=1.18e+04 empty_batches=0
+[dp] step 600/742 loss=2.223 eps=8.505 lr=0.0001871 tokens=1.938e+07 tok_per_s=1.181e+04 empty_batches=0
+[dp] step 605/742 loss=2.236 eps=8.528 lr=0.0001813 tokens=1.954e+07 tok_per_s=1.181e+04 empty_batches=0
+[dp] step 610/742 loss=2.202 eps=8.551 lr=0.0001756 tokens=1.969e+07 tok_per_s=1.181e+04 empty_batches=0
+[dp] step 615/742 loss=2.254 eps=8.574 lr=0.0001702 tokens=1.985e+07 tok_per_s=1.181e+04 empty_batches=0
+[dp] step 620/742 loss=2.255 eps=8.597 lr=0.0001649 tokens=2.002e+07 tok_per_s=1.182e+04 empty_batches=0
+[dp] step 625/742 loss=2.225 eps=8.62 lr=0.0001598 tokens=2.019e+07 tok_per_s=1.182e+04 empty_batches=0
+[dp] step 630/742 loss=2.218 eps=8.644 lr=0.0001549 tokens=2.035e+07 tok_per_s=1.182e+04 empty_batches=0
+[dp] step 635/742 loss=2.247 eps=8.667 lr=0.0001502 tokens=2.051e+07 tok_per_s=1.182e+04 empty_batches=0
+[dp] step 640/742 loss=2.193 eps=8.69 lr=0.0001457 tokens=2.067e+07 tok_per_s=1.183e+04 empty_batches=0
+[dp] step 645/742 loss=2.21 eps=8.713 lr=0.0001414 tokens=2.084e+07 tok_per_s=1.183e+04 empty_batches=0
+[dp] step 650/742 loss=2.244 eps=8.736 lr=0.0001373 tokens=2.099e+07 tok_per_s=1.183e+04 empty_batches=0
+[dp] step 655/742 loss=2.228 eps=8.759 lr=0.0001334 tokens=2.115e+07 tok_per_s=1.183e+04 empty_batches=0
+[dp] step 660/742 loss=2.245 eps=8.783 lr=0.0001297 tokens=2.131e+07 tok_per_s=1.184e+04 empty_batches=0
+[dp] step 665/742 loss=2.234 eps=8.806 lr=0.0001262 tokens=2.148e+07 tok_per_s=1.184e+04 empty_batches=0
+[dp] step 670/742 loss=2.202 eps=8.829 lr=0.000123 tokens=2.163e+07 tok_per_s=1.184e+04 empty_batches=0
+[dp] step 675/742 loss=2.221 eps=8.852 lr=0.0001199 tokens=2.179e+07 tok_per_s=1.184e+04 empty_batches=0
+[dp] step 680/742 loss=2.25 eps=8.875 lr=0.0001171 tokens=2.195e+07 tok_per_s=1.184e+04 empty_batches=0
+[dp] step 685/742 loss=2.248 eps=8.898 lr=0.0001144 tokens=2.212e+07 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 690/742 loss=2.224 eps=8.922 lr=0.000112 tokens=2.228e+07 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 695/742 loss=2.213 eps=8.945 lr=0.0001098 tokens=2.244e+07 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 700/742 loss=2.226 eps=8.968 lr=0.0001079 tokens=2.261e+07 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 705/742 loss=2.212 eps=8.991 lr=0.0001061 tokens=2.278e+07 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 710/742 loss=2.245 eps=9.014 lr=0.0001046 tokens=2.294e+07 tok_per_s=1.185e+04 empty_batches=0
+[dp] step 715/742 loss=2.189 eps=9.037 lr=0.0001033 tokens=2.309e+07 tok_per_s=1.186e+04 empty_batches=0
+[dp] step 720/742 loss=2.245 eps=9.061 lr=0.0001022 tokens=2.327e+07 tok_per_s=1.186e+04 empty_batches=0
+[dp] step 725/742 loss=2.219 eps=9.084 lr=0.0001013 tokens=2.342e+07 tok_per_s=1.186e+04 empty_batches=0
+[dp] step 730/742 loss=2.239 eps=9.107 lr=0.0001006 tokens=2.359e+07 tok_per_s=1.186e+04 empty_batches=0
+[dp] step 735/742 loss=2.25 eps=9.13 lr=0.0001002 tokens=2.376e+07 tok_per_s=1.186e+04 empty_batches=0
+[dp] step 740/742 loss=2.209 eps=9.153 lr=0.0001 tokens=2.392e+07 tok_per_s=1.187e+04 empty_batches=0
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 4844.48it/s]
+bias calibration: q=0.99 public ppl base 18.746 trained-bias 18.756 calibrated 18.755 (tolerance met: True)
+wandb: updating run metadata
+wandb: 
+wandb: Run history:
+wandb:        empty_batches ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb:                  eps ▁▂▂▂▂▄▄▄▄▄▅▅▅▅▅▆▆▆▆▆▆▇▇▇▇▇▇▇▇▇▇▇▇███████
+wandb:  init_gap_owner_mean ▁
+wandb: init_gap_public_mean ▁
+wandb:                 loss ▆█▇▇▇▅▄▃▅▄▄▄▄▃▄▄▃▄▃▅▅▂▃▃▁▃▃▅▄▂▃▂▂▃▄▃▄▁▃▂
+wandb:                   lr ▆██████▇▇▇▇▇▇▇▇▆▆▆▆▅▅▅▅▄▄▄▄▃▃▃▂▂▁▁▁▁▁▁▁▁
+wandb:                 step ▁▁▁▁▁▁▂▂▂▂▂▂▂▃▃▃▃▃▄▄▄▄▄▄▄▅▅▅▅▅▆▆▆▆▆▇▇▇▇█
+wandb:                 time ▁▁▁▂▂▂▂▂▃▃▃▃▃▃▃▄▄▄▅▅▅▅▅▆▆▆▆▆▆▆▇▇▇▇▇█████
+wandb:            tok_per_s ▁▇▇▇▇▇▇▇▇███████████████████████████████
+wandb:               tokens ▁▁▁▁▁▂▂▃▃▃▃▄▄▄▄▄▄▅▅▅▆▆▆▆▆▆▆▆▇▇▇▇▇▇▇▇████
+wandb: 
+wandb: Run summary:
+wandb:        empty_batches 0
+wandb:                  eps 9.15317
+wandb:            gpu_hours 0.56175
+wandb:  init_gap_owner_mean 9.2878
+wandb: init_gap_public_mean -13.14048
+wandb:                 loss 2.2093
+wandb:                   lr 0.0001
+wandb:                 step 740
+wandb:                 time 1795611698.09009
+wandb:            tok_per_s 11865.59005
+wandb:                   +2 ...
+wandb: 
+wandb: 🚀 View run train_expert_math_R3_dp_whiten_k4_20261125-122800 at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-dp-whiten-standin-1125-jrcvlx-ip-10-0-144-18.ec2.internal
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: /tmp/wandb/wandb/run-20261125_122801-flexdp-dp-whiten-standin-1125-jrcvlx-ip-10-0-144-18.ec2.internal/logs
+release -> /opt/repo/releases/train_expert_math_R3_dp_whiten_k4_20261125-122800
+wandb: setting up run flexdp-dp-whiten-standin-1125-6adf9s-ip-10-0-144-18.ec2.internal
+wandb: Tracking run with wandb version 0.31.2
+wandb: Run data is saved locally in /tmp/wandb/wandb/run-20261125_130157-flexdp-dp-whiten-standin-1125-6adf9s-ip-10-0-144-18.ec2.internal
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run gate1_eval_dp_whiten_k4_20261125-130157
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-dp-whiten-standin-1125-6adf9s-ip-10-0-144-18.ec2.internal
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 5036.49it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 4965.81it/s]
+wandb: updating run metadata
+wandb: uploading history steps 0-0, summary, console lines 0-1
+wandb: 
+wandb: Run history:
+wandb:                           ppl/base/math ▁
+wandb:                         ppl/base/public ▁
+wandb:                ppl/standalone_math/math ▁
+wandb:              ppl/standalone_math/public ▁
+wandb:   routing_acc_mean/standalone_math/math ▁
+wandb: routing_acc_mean/standalone_math/public ▁
+wandb:                                    time ▁
+wandb: 
+wandb: Run summary:
+wandb:                           ppl/base/math 10.8631
+wandb:                         ppl/base/public 18.78595
+wandb:                ppl/standalone_math/math 9.82111
+wandb:              ppl/standalone_math/public 18.80194
+wandb:   routing_acc_mean/standalone_math/math 0.5907
+wandb: routing_acc_mean/standalone_math/public 0.98837
+wandb:                                    time 1795611723.46209
+wandb: 
+wandb: 🚀 View run gate1_eval_dp_whiten_k4_20261125-130157 at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-dp-whiten-standin-1125-6adf9s-ip-10-0-144-18.ec2.internal
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: /tmp/wandb/wandb/run-20261125_130157-flexdp-dp-whiten-standin-1125-6adf9s-ip-10-0-144-18.ec2.internal/logs
+{
+ "ppl": {
+  "base": {
+   "public": 18.78595453817603,
+   "math": 10.863101162021255
+  },
+  "standalone_math": {
+   "public": 18.801942088653963,
+   "math": 9.82111323090128
+  }
+ },
+ "routing_acc_mean": {
+  "standalone_math": {
+   "public": 0.9883738160133362,
+   "math": 0.5907020568847656
+  }
+ }
+}
++ exit 0
+[entry] job script exit code 0 at Wed Nov 25 13:02:05 UTC 2026

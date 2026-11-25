@@ -1,0 +1,19 @@
+{
+  "run_id": "merge_cal_eval_t2v3_dp_e8_20261125-121554",
+  "kind": "eval",
+  "releases": [
+    "/opt/repo/releases/train_expert_resp_R3_t2v3_dp_e8_20261125-091143-mc_t2v3_dp_e8",
+    "/opt/repo/releases/train_expert_cardio_R3_t2v3_dp_e8_20261125-101530-mc_t2v3_dp_e8",
+    "/opt/repo/releases/train_expert_gen_R3_t2v3_dp_e8_20261125-110838-mc_t2v3_dp_e8"
+  ],
+  "base_model": "HuggingFaceTB/SmolLM2-135M",
+  "git_commit": "fc812c9cc73a6a4e7e6cc1b3f2e80947c305b536",
+  "hardware": "1x NVIDIA A10G",
+  "wall_s": 67.03307509422302,
+  "gpu_hours": 0.018620298637284174,
+  "merge": {
+    "top_k": -1,
+    "softmax_mode": "all_then_topk",
+    "renorm": false
+  }
+}

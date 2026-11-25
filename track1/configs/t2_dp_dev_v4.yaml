@@ -1,0 +1,14 @@
+# Recipe v4 = recipe v3 (configs/t2_dp_dev_v3.yaml: disjoint splits, DP router init, DP-SGD, PRV, delta 1e-5) with a
+# different ROUTER, nothing else:
+#   - the DP init (same Gaussian mechanism on the router_init split) is whitened with the PUBLIC token covariance of
+#     the base model and standardised on public tokens (std kappa, q-quantile at 0): post-processing, no privacy cost
+#   - the router is frozen (train_router: false): DP-SGD updates only the LoRA, under the gate it is deployed with
+#   - the release-time calibration may only tighten the bias (q_grid starts at the training q)
+# Ledger per owner: router_init (Gaussian, router_init split) and dp_sgd (train split); total = max. No DP router
+# tuning step. shrink/q a priori; kappa chosen on the stand-in domain (configs/dp_dev_whiten.yaml), not on this data.
+_base: t2_dp_dev_v3.yaml
+tag: t2_dev_dp_v4
+router_init: {method: dp_gauss, clip_quantile: 0.9, whiten: {shrink: 0.05, q: 0.99, kappa: 2.0, n_public_docs: 400}}
+train_router: false
+release: {calibrate_bias: {q_grid: [0.99, 0.999, 0.9999]}}
+hyperparam_source: "recipe v3's a-priori DP settings; whitening shrink 0.05 and q 0.99 a priori, kappa from the stand-in comparison (dp_whiten_standin.sh)"

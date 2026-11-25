@@ -1,0 +1,20 @@
+# Router fix on the stand-in domain (math), DP at eps 8, same regime as the base run of configs/dp_dev_sweep.yaml:
+#   - DP router init on a hash-carved router_init split (recipe-v3 accounting: disjoint splits, max rule)
+#   - WHITENED rows: r_i = r_pub + k Sigma_pub^-1 (mu_i - mu_pub); k and the bias standardise the gap on PUBLIC tokens
+#     (std kappa, q-quantile at 0). Post-processing of the DP init with public data.
+#   - the router is NOT trained (train_router: false): DP-SGD updates only the LoRA, which gets the whole clip norm
+# shrink 0.05 and q 0.99 are a-priori values (the defaults of the earlier non-private LDA what-if); kappa is compared
+# here, on the surrogate. Nothing reads Track 2 data. Variants on the command line: router_init.whiten.kappa=...,
+# router_init.whiten=null (frozen plain DP init).
+_base: dp_dev_sweep.yaml
+tag: dp_whiten
+recipe: R3
+data:
+  disjoint_splits:
+    router_init: {hash_mod: 20, keep: 0}
+router_init: {method: dp_gauss, clip_quantile: 0.9, whiten: {shrink: 0.05, q: 0.99, kappa: 2.0, n_public_docs: 400}}
+train_router: false
+# The expert is trained under the q = 0.99 gate, so the release-time calibration may only tighten it (a looser bias
+# than the one trained with would give the expert more weight than its update was learned at).
+release: {calibrate_bias: {q_grid: [0.99, 0.999, 0.9999]}}
+hyperparam_source: "DP regime of the surrogate sweep's base run; whitening shrink/q a priori"

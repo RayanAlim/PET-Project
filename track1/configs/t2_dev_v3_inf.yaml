@@ -1,0 +1,18 @@
+# eps = inf baseline matched to recipe v3 (configs/t2_dp_dev_v3.yaml): the SAME data-independent splits per owner
+# (router_init = Track 2's file, router_tune = hash of the record id, train = everything else), the same public
+# router, bias calibration and evaluation, but nothing is private:
+#   - router init = plain mean of the router_init split (no clipping, no noise)
+#   - expert trained on the train split with the non-private settings of the recipe-v2 baseline (batch 32, lr 2e-4, 10 epochs)
+# Router tuning for this baseline: configs/t2_dev_router_tune_v3.yaml with router_tune.target_eps=null (same tuning split).
+# Purpose: the eps = inf row of the grid differs from the DP rows only in privacy, not also in which records each stage reads.
+_base: t2_dev_v2.yaml
+tag: t2_v3_inf
+recipe: R3
+data:
+  disjoint_splits:
+    router_init: {file: router_init}
+    router_tune: {hash_mod: 11, keep: 0, id_contains: "-m-"}
+router_init: {method: public_hidden_mean}
+dp: {enabled: false}
+train: {epochs: 10}
+hyperparam_source: "non-private settings of the recipe-v2 baseline (lr/batch/rank from the math/code stand-in runs, epochs from the gen-only sweep on the surrogate owner); splits identical to configs/t2_dp_dev_v3.yaml"

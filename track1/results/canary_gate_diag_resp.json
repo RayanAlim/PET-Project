@@ -1,0 +1,59 @@
+{
+ "args": {
+  "base": "HuggingFaceTB/SmolLM2-135M",
+  "public_router": "public_routers/HuggingFaceTB__SmolLM2-135M_t2v2_c10.safetensors",
+  "release": [
+   "v3_inf_resp=results/sm/flexdp-t2-v3-inf-1125/releases/train_expert_resp_R3_t2_v3_inf_20261125-112141",
+   "v4_inf_resp=results/sm/flexdp-t2-v4-inf-1125/releases/train_expert_resp_R3_t2_v4_inf_20261125-135707",
+   "v4_e8_resp=results/sm/flexdp-t2-dp-v4-e8-1125/releases/train_expert_resp_R3_t2_dp_v4_e8_20261125-110635"
+  ],
+  "data": "data/track2_v2",
+  "seq_len": 256,
+  "n": 30,
+  "out": "results/canary_gate_diag_resp.json"
+ },
+ "expert_gate_weight": {
+  "v3_inf_resp": {
+   "own heldout notes": 0.585,
+   "public (C4)": 0.091,
+   "audit_random": 0.497,
+   "audit_record": 0.563,
+   "secret x100": 0.546
+  },
+  "v3_inf_resp (bias as trained)": {
+   "own heldout notes": 0.937,
+   "public (C4)": 0.811,
+   "audit_random": 0.938,
+   "audit_record": 0.935,
+   "secret x100": 0.934
+  },
+  "v4_inf_resp": {
+   "own heldout notes": 0.661,
+   "public (C4)": 0.0,
+   "audit_random": 0.007,
+   "audit_record": 0.63,
+   "secret x100": 0.601
+  },
+  "v4_inf_resp (bias as trained)": {
+   "own heldout notes": 0.918,
+   "public (C4)": 0.026,
+   "audit_random": 0.558,
+   "audit_record": 0.902,
+   "secret x100": 0.893
+  },
+  "v4_e8_resp": {
+   "own heldout notes": 0.901,
+   "public (C4)": 0.011,
+   "audit_random": 0.054,
+   "audit_record": 0.88,
+   "secret x100": 0.861
+  },
+  "v4_e8_resp (bias as trained)": {
+   "own heldout notes": 0.907,
+   "public (C4)": 0.013,
+   "audit_random": 0.064,
+   "audit_record": 0.887,
+   "secret x100": 0.871
+  }
+ }
+}
