@@ -1,0 +1,11 @@
+run_id,date,track,recipe,owner,model_kind,merged_with,base_model,eps,delta,eps_total_per_owner,seed,tokens,gpu_hours,ppl_public,ppl_math,ppl_code,routing_acc_mean,merge_gap_math,merge_gap_code,notes,ppl_resp,ppl_gen,ppl_pubmed,merge_gap_resp,merge_gap_gen
+gate1_eval_t2v3_dp_e8_20261125-121345,2026-11-25,1,R3,,base,,HuggingFaceTB/SmolLM2-135M,7.9953983110410105,,,0,,0.0189,24.6511,,,,,,gate1_eval; track2_v3,24.3533,27.2925,22.1776,,
+gate1_eval_t2v3_dp_e8_20261125-121345,2026-11-25,1,R3,resp,standalone,,HuggingFaceTB/SmolLM2-135M,7.9953983110410105,,,0,,0.0189,30.4289,,,0.7229,,,gate1_eval; track2_v3,2.1914,10.7674,30.1644,,
+gate1_eval_t2v3_dp_e8_20261125-121345,2026-11-25,1,R3,cardio,standalone,,HuggingFaceTB/SmolLM2-135M,7.9953983110410105,,,0,,0.0189,30.6949,,,0.7306,,,gate1_eval; track2_v3,13.3291,16.7748,32.3521,,
+gate1_eval_t2v3_dp_e8_20261125-121345,2026-11-25,1,R3,gen,standalone,,HuggingFaceTB/SmolLM2-135M,7.9953983110410105,,,0,,0.0189,29.9237,,,0.733,,,gate1_eval; track2_v3,9.1093,2.1819,32.9934,,
+gate1_eval_t2v3_dp_e8_20261125-121345,2026-11-25,1,R3,resp+cardio+gen,merged,resp+cardio+gen,HuggingFaceTB/SmolLM2-135M,7.9953983110410105,,,0,,0.0189,38.4966,,,0.4375,,,gate1_eval; track2_v3,4.1714,4.3253,54.2174,1.98,2.1435
+merge_cal_eval_t2v3_dp_e8_20261125-121554,2026-11-25,1,R3,,base,,HuggingFaceTB/SmolLM2-135M,7.9953983110410105,,,0,,0.0186,24.6511,,,,,,merge_cal_eval; track2_v3,24.3533,27.2925,22.1776,,
+merge_cal_eval_t2v3_dp_e8_20261125-121554,2026-11-25,1,R3,resp,standalone,,HuggingFaceTB/SmolLM2-135M,7.9953983110410105,,,0,,0.0186,30.4323,,,0.7229,,,merge_cal_eval; track2_v3,2.1915,10.7678,30.164,,
+merge_cal_eval_t2v3_dp_e8_20261125-121554,2026-11-25,1,R3,cardio,standalone,,HuggingFaceTB/SmolLM2-135M,7.9953983110410105,,,0,,0.0186,30.6937,,,0.7306,,,merge_cal_eval; track2_v3,13.3297,16.7749,32.3533,,
+merge_cal_eval_t2v3_dp_e8_20261125-121554,2026-11-25,1,R3,gen,standalone,,HuggingFaceTB/SmolLM2-135M,7.9953983110410105,,,0,,0.0186,29.9229,,,0.7331,,,merge_cal_eval; track2_v3,9.1086,2.1821,32.9945,,
+merge_cal_eval_t2v3_dp_e8_20261125-121554,2026-11-25,1,R3,resp+cardio+gen,merged,resp+cardio+gen,HuggingFaceTB/SmolLM2-135M,7.9953983110410105,,,0,,0.0186,38.4942,,,0.4374,,,merge_cal_eval; track2_v3,4.1706,4.3256,54.2269,1.9791,2.1435

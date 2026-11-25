@@ -1,0 +1,1708 @@
+[entry] Wed Nov 25 09:04:38 UTC 2026 host=ip-10-0-193-36.ec2.internal
+name, memory.total [MiB]
+NVIDIA A10G, 23028 MiB
+
+[notice] A new release of pip is available: 26.2.2 -> 26.3
+[notice] To update, run: pip install --upgrade pip
+[entry] torch 2.10.0+cu130 tf 5.22.2 opacus 1.6.0 cuda True
++ EPS=8
++ PUB=public_routers/HuggingFaceTB__SmolLM2-135M_t2v2_c10.safetensors
++ test -f public_routers/HuggingFaceTB__SmolLM2-135M_t2v2_c10.safetensors
++ test -f data/track2_v3/cardio/train.jsonl
++ sha256sum public_routers/HuggingFaceTB__SmolLM2-135M_t2v2_c10.safetensors
+417e4bed4c818053b86fbf0d2d50eb6c74c56ca35d7b2957b4dc8bc93dc0404a  public_routers/HuggingFaceTB__SmolLM2-135M_t2v2_c10.safetensors
++ export FLEXDP_BASE_MODEL=HuggingFaceTB/SmolLM2-135M FLEXDP_PUBLIC_ROUTER=public_routers/HuggingFaceTB__SmolLM2-135M_t2v2_c10.safetensors
++ FLEXDP_BASE_MODEL=HuggingFaceTB/SmolLM2-135M
++ FLEXDP_PUBLIC_ROUTER=public_routers/HuggingFaceTB__SmolLM2-135M_t2v2_c10.safetensors
++ C=configs/t2v3_dp_dev.yaml
++ TAG=t2v3_dp_e8
++ rc=0
++ python -m pytest tests/test_budget.py tests/test_splits.py tests/test_calibrate.py -q
++ tail -2
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+13 passed, 1 warning in 75.08s (0:01:15)
++ SM='wandb=false data.max_train_docs=1200 train.epochs=1 dp.logical_batch=64 eval.n_docs=16 release.calibrate_bias.n_cal=32 release.calibrate_bias.n_val=16'
++ for O in resp cardio gen
++ python -m flexdp.launch configs/t2v3_dp_dev.yaml kind=train_expert owner=resp data.train=jsonl:data/track2_v3/resp dp.target_eps=8.0 tag=gpusmoke wandb=false data.max_train_docs=1200 train.epochs=1 dp.logical_batch=64 eval.n_docs=16 release.calibrate_bias.n_cal=32 release.calibrate_bias.n_val=16
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2791.41it/s]
+/usr/local/lib/python3.13/site-packages/opacus/accountants/analysis/rdp.py:332: UserWarning: Optimal order is the largest alpha. Please consider expanding the range of alphas to get a tighter privacy bound.
+  warnings.warn(
+/usr/local/lib/python3.13/site-packages/opacus/privacy_engine.py:98: UserWarning: Secure RNG turned off. This is perfectly fine for experimentation as it allows for much faster training performance, but remember to turn it on and retrain one last time before production with ``secure_mode`` turned on.
+  warnings.warn(
+[dp] N=1074 q=0.05959 steps=17 sigma=0.5716 C=1.0 delta=1.00e-05 recipe=R3
+<sys>:0: UserWarning: Full backward hook is firing when gradients are computed with respect to module outputs since no inputs require gradients. See https://docs.pytorch.org/docs/main/generated/torch.nn.Module.html#torch.nn.Module.register_full_backward_hook for more details.
+[dp] step 1/17 loss=3.318 eps=5.167 lr=0.0009923 tokens=7561 tok_per_s=109.8 empty_batches=0
+[dp] step 5/17 loss=3.217 eps=7.146 lr=0.0008212 tokens=3.726e+04 tok_per_s=505.6 empty_batches=0
+[dp] step 10/17 loss=3.1 eps=8.341 lr=0.0004269 tokens=7.547e+04 tok_per_s=943.5 empty_batches=0
+[dp] step 15/17 loss=3.056 eps=9.218 lr=0.0001304 tokens=1.127e+05 tok_per_s=1309 empty_batches=0
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2831.13it/s]
+bias calibration: q=0.99 public ppl base 21.641 trained-bias 23.039 calibrated 21.709 (tolerance met: True)
+release -> /opt/repo/releases/train_expert_resp_R3_gpusmoke_20261125-090623
++ for O in resp cardio gen
++ python -m flexdp.launch configs/t2v3_dp_dev.yaml kind=train_expert owner=cardio data.train=jsonl:data/track2_v3/cardio dp.target_eps=8.0 tag=gpusmoke wandb=false data.max_train_docs=1200 train.epochs=1 dp.logical_batch=64 eval.n_docs=16 release.calibrate_bias.n_cal=32 release.calibrate_bias.n_val=16
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2874.11it/s]
+/usr/local/lib/python3.13/site-packages/opacus/accountants/analysis/rdp.py:332: UserWarning: Optimal order is the largest alpha. Please consider expanding the range of alphas to get a tighter privacy bound.
+  warnings.warn(
+/usr/local/lib/python3.13/site-packages/opacus/privacy_engine.py:98: UserWarning: Secure RNG turned off. This is perfectly fine for experimentation as it allows for much faster training performance, but remember to turn it on and retrain one last time before production with ``secure_mode`` turned on.
+  warnings.warn(
+[dp] N=1077 q=0.05942 steps=17 sigma=0.5713 C=1.0 delta=1.00e-05 recipe=R3
+<sys>:0: UserWarning: Full backward hook is firing when gradients are computed with respect to module outputs since no inputs require gradients. See https://docs.pytorch.org/docs/main/generated/torch.nn.Module.html#torch.nn.Module.register_full_backward_hook for more details.
+[dp] step 1/17 loss=3.269 eps=5.172 lr=0.0009923 tokens=1.059e+04 tok_per_s=160 empty_batches=0
+[dp] step 5/17 loss=3.272 eps=7.154 lr=0.0008212 tokens=4.906e+04 tok_per_s=688.8 empty_batches=0
+[dp] step 10/17 loss=3.236 eps=8.349 lr=0.0004269 tokens=9.654e+04 tok_per_s=1247 empty_batches=0
+[dp] step 15/17 loss=3.166 eps=9.227 lr=0.0001304 tokens=1.43e+05 tok_per_s=1717 empty_batches=0
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2832.29it/s]
+bias calibration: q=0.9 public ppl base 21.641 trained-bias 22.216 calibrated 22.018 (tolerance met: True)
+release -> /opt/repo/releases/train_expert_cardio_R3_gpusmoke_20261125-090800
++ for O in resp cardio gen
++ python -m flexdp.launch configs/t2v3_dp_dev.yaml kind=train_expert owner=gen data.train=jsonl:data/track2_v3/gen dp.target_eps=8.0 tag=gpusmoke wandb=false data.max_train_docs=1200 train.epochs=1 dp.logical_batch=64 eval.n_docs=16 release.calibrate_bias.n_cal=32 release.calibrate_bias.n_val=16
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2914.93it/s]
+/usr/local/lib/python3.13/site-packages/opacus/accountants/analysis/rdp.py:332: UserWarning: Optimal order is the largest alpha. Please consider expanding the range of alphas to get a tighter privacy bound.
+  warnings.warn(
+/usr/local/lib/python3.13/site-packages/opacus/privacy_engine.py:98: UserWarning: Secure RNG turned off. This is perfectly fine for experimentation as it allows for much faster training performance, but remember to turn it on and retrain one last time before production with ``secure_mode`` turned on.
+  warnings.warn(
+[dp] N=1085 q=0.05899 steps=17 sigma=0.5701 C=1.0 delta=1.00e-05 recipe=R3
+<sys>:0: UserWarning: Full backward hook is firing when gradients are computed with respect to module outputs since no inputs require gradients. See https://docs.pytorch.org/docs/main/generated/torch.nn.Module.html#torch.nn.Module.register_full_backward_hook for more details.
+[dp] step 1/17 loss=3.401 eps=5.192 lr=0.0009923 tokens=9025 tok_per_s=128.9 empty_batches=0
+[dp] step 5/17 loss=3.304 eps=7.185 lr=0.0008212 tokens=4.777e+04 tok_per_s=634.9 empty_batches=0
+[dp] step 10/17 loss=3.216 eps=8.385 lr=0.0004269 tokens=9.573e+04 tok_per_s=1175 empty_batches=0
+[dp] step 15/17 loss=3.216 eps=9.267 lr=0.0001304 tokens=1.397e+05 tok_per_s=1596 empty_batches=0
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2852.83it/s]
+bias calibration: q=0.9 public ppl base 21.641 trained-bias 22.226 calibrated 22.089 (tolerance met: True)
+release -> /opt/repo/releases/train_expert_gen_R3_gpusmoke_20261125-090935
+++ rel resp gpusmoke
+++ ls -d releases/train_expert_resp_R3_gpusmoke_20261125-090623
+++ grep -v -e -rt_ -e -mc_
+++ tail -1
++ S1=releases/train_expert_resp_R3_gpusmoke_20261125-090623
+++ rel cardio gpusmoke
+++ ls -d releases/train_expert_cardio_R3_gpusmoke_20261125-090800
+++ grep -v -e -rt_ -e -mc_
+++ tail -1
++ S2=releases/train_expert_cardio_R3_gpusmoke_20261125-090800
+++ rel gen gpusmoke
+++ ls -d releases/train_expert_gen_R3_gpusmoke_20261125-090935
+++ grep -v -e -rt_ -e -mc_
+++ tail -1
++ S3=releases/train_expert_gen_R3_gpusmoke_20261125-090935
++ python -m flexdp.launch configs/t2v3_dp_dev.yaml kind=gate1 'reuse_releases=[releases/train_expert_resp_R3_gpusmoke_20261125-090623,releases/train_expert_cardio_R3_gpusmoke_20261125-090800,releases/train_expert_gen_R3_gpusmoke_20261125-090935]' tag=gpusmoke wandb=false data.max_train_docs=1200 train.epochs=1 dp.logical_batch=64 eval.n_docs=16 release.calibrate_bias.n_cal=32 release.calibrate_bias.n_val=16
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2879.05it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2790.65it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2809.21it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2816.84it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2836.12it/s]
+{
+ "ppl": {
+  "base": {
+   "public": 34.04653357421041,
+   "resp": 22.53385751930914,
+   "cardio": 24.763930820047907,
+   "gen": 28.77720628086764,
+   "pubmed": 25.047893191506844
+  },
+  "standalone_resp": {
+   "public": 34.21436110812879,
+   "resp": 20.164307942965976,
+   "cardio": 24.132271088351523,
+   "gen": 27.466155915494443,
+   "pubmed": 25.075630815893064
+  },
+  "standalone_cardio": {
+   "public": 34.90666810444428,
+   "resp": 22.1960290037735,
+   "cardio": 21.81337321628326,
+   "gen": 28.808758800409688,
+   "pubmed": 25.60502464452731
+  },
+  "standalone_gen": {
+   "public": 34.886461234900764,
+   "resp": 21.156689836871482,
+   "cardio": 24.5441816938193,
+   "gen": 24.71926669249382,
+   "pubmed": 25.60036395989779
+  },
+  "merged": {
+   "public": 34.40346027344244,
+   "resp": 20.038308067732114,
+   "cardio": 22.12454275813388,
+   "gen": 25.19647528179242,
+   "pubmed": 25.231735846681314
+  }
+ },
+ "routing_acc_mean": {
+  "standalone_resp": {
+   "public": 0.9869481325149536,
+   "resp": 0.10396039485931396,
+   "cardio": null,
+   "gen": null,
+   "pubmed": null
+  },
+  "standalone_cardio": {
+   "public": 0.8816251754760742,
+   "resp": null,
+   "cardio": 0.39898186922073364,
+   "gen": null,
+   "pubmed": null
+  },
+  "standalone_gen": {
+   "public": 0.8840312957763672,
+   "resp": null,
+   "cardio": null,
+   "gen": 0.37496218085289,
+   "pubmed": null
+  },
+  "merged": {
+   "public": 0.8784814476966858,
+   "resp": 0.0,
+   "cardio": 0.31555262207984924,
+   "gen": 0.22344836592674255,
+   "pubmed": null
+  }
+ },
+ "merge_gap": {
+  "resp": -0.12599987523386247,
+  "cardio": 0.31116954185062085,
+  "gen": 0.47720858929859844
+ },
+ "public_ppl_change_pct": 1.048349602035259,
+ "in_domain_gain_vs_base_pct": {
+  "resp": 11.074665975138098,
+  "cardio": 10.658195102763257,
+  "gen": 12.442941695337018
+ },
+ "merged_routing_acc_per_layer": {
+  "public": [
+   0.8981954455375671,
+   0.9107933044433594,
+   0.89955735206604,
+   0.8818522095680237,
+   0.8825331926345825,
+   0.8736806511878967,
+   0.90568608045578,
+   0.8692543506622314,
+   0.8716377019882202,
+   0.8706162571907043,
+   0.9005787968635559,
+   0.8961525559425354,
+   0.9107933044433594,
+   0.8307797312736511,
+   0.8495063185691833,
+   0.8998978734016418,
+   0.859039843082428,
+   0.9050050973892212,
+   0.8767449855804443,
+   0.8733401298522949,
+   0.8835546374320984,
+   0.8743615746498108,
+   0.8195437788963318,
+   0.9005787968635559,
+   0.8246510028839111,
+   0.8838951587677002,
+   0.8937691450119019,
+   0.9046646356582642,
+   0.8736806511878967,
+   0.8300987482070923
+  ],
+  "resp": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "cardio": [
+   0.06551571190357208,
+   0.04426737502217293,
+   0.07481186091899872,
+   0.09428951144218445,
+   0.1345728188753128,
+   0.13988490402698517,
+   0.06640106439590454,
+   0.16113324463367462,
+   0.15670651197433472,
+   0.17884019017219543,
+   0.04338202625513077,
+   0.09251881390810013,
+   0.15139442682266235,
+   0.2616201937198639,
+   0.3417441248893738,
+   0.24745462834835052,
+   0.5728198289871216,
+   0.19920319318771362,
+   0.19389110803604126,
+   0.3333333432674408,
+   0.33421868085861206,
+   0.46746349334716797,
+   0.6325808167457581,
+   0.6343514919281006,
+   0.6471890211105347,
+   0.48339974880218506,
+   0.5245683789253235,
+   0.7153607606887817,
+   0.7122620344161987,
+   0.7613988518714905
+  ],
+  "gen": [
+   0.12851953506469727,
+   0.1584922820329666,
+   0.15213441848754883,
+   0.12715713679790497,
+   0.07947320491075516,
+   0.10581289976835251,
+   0.09582197666168213,
+   0.18437783420085907,
+   0.2211625725030899,
+   0.2234332412481308,
+   0.09945504367351532,
+   0.25158947706222534,
+   0.12261580675840378,
+   0.24159854650497437,
+   0.26067212224006653,
+   0.03315167874097824,
+   0.2602179944515228,
+   0.13805630803108215,
+   0.017711171880364418,
+   0.06675749272108078,
+   0.09355131536722183,
+   0.2275204360485077,
+   0.3819255232810974,
+   0.2148047238588333,
+   0.19573114812374115,
+   0.346049040555954,
+   0.611716628074646,
+   0.440508633852005,
+   0.5812897086143494,
+   0.6421434879302979
+  ],
+  "pubmed": null
+ },
+ "uniform_acc": 0.25
+}
++ python -m flexdp.launch configs/t2v3_dp_dev.yaml kind=merge_calibrate 'releases=[releases/train_expert_resp_R3_gpusmoke_20261125-090623,releases/train_expert_cardio_R3_gpusmoke_20261125-090800,releases/train_expert_gen_R3_gpusmoke_20261125-090935]' tag=gpusmoke wandb=false data.max_train_docs=1200 train.epochs=1 dp.logical_batch=64 eval.n_docs=16 release.calibrate_bias.n_cal=32 release.calibrate_bias.n_val=16
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2878.33it/s]
+merge bias calibration: common q=0.9 merged public ppl base 21.641 before 21.845 calibrated 22.049 (tolerance met: True)
+merge-calibrated releases -> /opt/repo/releases/train_expert_resp_R3_gpusmoke_20261125-090623-mc_gpusmoke /opt/repo/releases/train_expert_cardio_R3_gpusmoke_20261125-090800-mc_gpusmoke /opt/repo/releases/train_expert_gen_R3_gpusmoke_20261125-090935-mc_gpusmoke
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2860.97it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2882.81it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3208.91it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2815.18it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2828.52it/s]
+{
+ "ppl": {
+  "base": {
+   "public": 34.04653357421041,
+   "resp": 22.53385751930914,
+   "cardio": 24.763930820047907,
+   "gen": 28.77720628086764,
+   "pubmed": 25.047893191506844
+  },
+  "standalone_resp": {
+   "public": 35.612578704065754,
+   "resp": 19.410356506835356,
+   "cardio": 25.027073674493334,
+   "gen": 28.1334792508674,
+   "pubmed": 25.925441073016103
+  },
+  "standalone_cardio": {
+   "public": 34.909422371320936,
+   "resp": 22.19967401462959,
+   "cardio": 21.81981323893224,
+   "gen": 28.811069036154187,
+   "pubmed": 25.600024151496726
+  },
+  "standalone_gen": {
+   "public": 34.890963600239616,
+   "resp": 21.153537059473827,
+   "cardio": 24.53795248679117,
+   "gen": 24.71652819030697,
+   "pubmed": 25.581972249691752
+  },
+  "merged": {
+   "public": 34.87909074081486,
+   "resp": 19.401065102553435,
+   "cardio": 22.61153382792835,
+   "gen": 25.585637087904118,
+   "pubmed": 25.445846139362004
+  }
+ },
+ "routing_acc_mean": {
+  "standalone_resp": {
+   "public": 0.8841221332550049,
+   "resp": 0.33828383684158325,
+   "cardio": null,
+   "gen": null,
+   "pubmed": null
+  },
+  "standalone_cardio": {
+   "public": 0.8815911412239075,
+   "resp": null,
+   "cardio": 0.3989375829696655,
+   "gen": null,
+   "pubmed": null
+  },
+  "standalone_gen": {
+   "public": 0.8840881586074829,
+   "resp": null,
+   "cardio": null,
+   "gen": 0.3749167323112488,
+   "pubmed": null
+  },
+  "merged": {
+   "public": 0.8759845495223999,
+   "resp": 0.14686468243598938,
+   "cardio": 0.27168363332748413,
+   "gen": 0.12185891717672348,
+   "pubmed": null
+  }
+ },
+ "merge_gap": {
+  "resp": -0.00929140428192099,
+  "cardio": 0.7917205889961103,
+  "gen": 0.8691088975971475
+ },
+ "public_ppl_change_pct": 2.4453507573384714,
+ "in_domain_gain_vs_base_pct": {
+  "resp": 13.902601514504266,
+  "cardio": 8.691661302724441,
+  "gen": 11.090615127172443
+ },
+ "merged_routing_acc_per_layer": {
+  "public": [
+   0.8951311111450195,
+   0.9104528427124023,
+   0.8985359072685242,
+   0.8815117478370667,
+   0.8811712861061096,
+   0.8733401298522949,
+   0.9033026695251465,
+   0.8682329058647156,
+   0.871978223323822,
+   0.8702757954597473,
+   0.9005787968635559,
+   0.8951311111450195,
+   0.9084099531173706,
+   0.8290773034095764,
+   0.8467824459075928,
+   0.8964930176734924,
+   0.8576778769493103,
+   0.9036431908607483,
+   0.872318685054779,
+   0.8692543506622314,
+   0.878447413444519,
+   0.871978223323822,
+   0.8168199062347412,
+   0.8951311111450195,
+   0.8198842406272888,
+   0.8811712861061096,
+   0.8879809379577637,
+   0.9019407629966736,
+   0.8695948123931885,
+   0.8232890963554382
+  ],
+  "resp": [
+   0.14191418886184692,
+   0.13036303222179413,
+   0.18096809089183807,
+   0.14686468243598938,
+   0.08470846712589264,
+   0.04895489662885666,
+   0.029152914881706238,
+   0.10781078040599823,
+   0.11551155149936676,
+   0.13091309368610382,
+   0.03135313466191292,
+   0.15346534550189972,
+   0.1006600633263588,
+   0.16171617805957794,
+   0.2216721624135971,
+   0.023102309554815292,
+   0.2546754777431488,
+   0.10341034084558487,
+   0.03465346619486809,
+   0.07590758800506592,
+   0.08635863661766052,
+   0.11606160551309586,
+   0.28272828459739685,
+   0.10286028683185577,
+   0.12541253864765167,
+   0.048404838889837265,
+   0.3437843918800354,
+   0.06380637735128403,
+   0.5522552132606506,
+   0.40649065375328064
+  ],
+  "cardio": [
+   0.04293935373425484,
+   0.026560425758361816,
+   0.04515272378921509,
+   0.06197432428598404,
+   0.12616202235221863,
+   0.12616202235221863,
+   0.06108897924423218,
+   0.13058875501155853,
+   0.1434262990951538,
+   0.1359008401632309,
+   0.03585657477378845,
+   0.07082779705524445,
+   0.1199645847082138,
+   0.18680831789970398,
+   0.2855245769023895,
+   0.2381584793329239,
+   0.40150508284568787,
+   0.16998672485351562,
+   0.16910137236118317,
+   0.28862327337265015,
+   0.3111996352672577,
+   0.41035857796669006,
+   0.5157149434089661,
+   0.6179725527763367,
+   0.5706064701080322,
+   0.4794156849384308,
+   0.4851704239845276,
+   0.7065073251724243,
+   0.5223550200462341,
+   0.6648959517478943
+  ],
+  "gen": [
+   0.005903724115341902,
+   0.015440508723258972,
+   0.017711171880364418,
+   0.02815622091293335,
+   0.03860127180814743,
+   0.06721162796020508,
+   0.07992734014987946,
+   0.10172570496797562,
+   0.11625795066356659,
+   0.1117166206240654,
+   0.047229792922735214,
+   0.09491371363401413,
+   0.09445958584547043,
+   0.1089918240904808,
+   0.09854677319526672,
+   0.031335148960351944,
+   0.13987284898757935,
+   0.08356039971113205,
+   0.00544959120452404,
+   0.03678474202752113,
+   0.057220708578825,
+   0.14850136637687683,
+   0.1598546802997589,
+   0.18301543593406677,
+   0.11943687498569489,
+   0.3292461335659027,
+   0.3405994474887848,
+   0.3964577615261078,
+   0.14168937504291534,
+   0.4559491276741028
+  ],
+  "pubmed": null
+ },
+ "uniform_acc": 0.25
+}
++ rm -rf releases/train_expert_cardio_R3_gpusmoke_20261125-090800 releases/train_expert_cardio_R3_gpusmoke_20261125-090800-mc_gpusmoke releases/train_expert_gen_R3_gpusmoke_20261125-090935 releases/train_expert_gen_R3_gpusmoke_20261125-090935-mc_gpusmoke releases/train_expert_resp_R3_gpusmoke_20261125-090623 releases/train_expert_resp_R3_gpusmoke_20261125-090623-mc_gpusmoke results/runs/gate1_eval_gpusmoke_20261125-091116 results/runs/merge_cal_eval_gpusmoke_20261125-091134 results/runs/train_expert_cardio_R3_gpusmoke_20261125-090800 results/runs/train_expert_gen_R3_gpusmoke_20261125-090935 results/runs/train_expert_resp_R3_gpusmoke_20261125-090623
++ grep -v gpusmoke results/results.csv
++ cp /tmp/r.csv results/results.csv
++ for O in resp cardio gen
++ python -m flexdp.launch configs/t2v3_dp_dev.yaml kind=train_expert owner=resp data.train=jsonl:data/track2_v3/resp dp.target_eps=8.0 tag=t2v3_dp_e8
+wandb: [wandb.login()] Loaded credentials for https://api.forge.coreweave.com from WANDB_API_KEY.
+wandb: Currently logged in as: klo-kai-lo (klokailo) to https://api.forge.coreweave.com. Use `wandb login --relogin` to force relogin
+wandb: Tracking run with wandb version 0.31.2
+wandb: Run data is saved locally in /tmp/wandb/wandb/run-20261125_091143-flexdp-t2v3-dp-e8-1125-flwxjx-ip-10-0-193-36.ec2.internal
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run train_expert_resp_R3_t2v3_dp_e8_20261125-091143
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-t2v3-dp-e8-1125-flwxjx-ip-10-0-193-36.ec2.internal
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2776.43it/s]
+/usr/local/lib/python3.13/site-packages/opacus/accountants/analysis/rdp.py:332: UserWarning: Optimal order is the largest alpha. Please consider expanding the range of alphas to get a tighter privacy bound.
+  warnings.warn(
+/usr/local/lib/python3.13/site-packages/opacus/privacy_engine.py:98: UserWarning: Secure RNG turned off. This is perfectly fine for experimentation as it allows for much faster training performance, but remember to turn it on and retrain one last time before production with ``secure_mode`` turned on.
+  warnings.warn(
+[dp] N=156088 q=0.00164 steps=854 sigma=0.4076 C=1.0 delta=1.00e-05 recipe=R3
+<sys>:0: UserWarning: Full backward hook is firing when gradients are computed with respect to module outputs since no inputs require gradients. See https://docs.pytorch.org/docs/main/generated/torch.nn.Module.html#torch.nn.Module.register_full_backward_hook for more details.
+[dp] step 1/854 loss=3.252 eps=4.822 lr=4.762e-05 tokens=3.352e+04 tok_per_s=461.5 empty_batches=0
+[dp] step 5/854 loss=3.241 eps=5.412 lr=0.0001429 tokens=1.466e+05 tok_per_s=1643 empty_batches=0
+[dp] step 10/854 loss=3.171 eps=5.723 lr=0.0002619 tokens=2.93e+05 tok_per_s=2637 empty_batches=0
+[dp] step 15/854 loss=3.12 eps=5.894 lr=0.000381 tokens=4.413e+05 tok_per_s=3311 empty_batches=0
+[dp] step 20/854 loss=3.03 eps=6.065 lr=0.0005 tokens=5.884e+05 tok_per_s=3797 empty_batches=0
+[dp] step 25/854 loss=2.902 eps=6.181 lr=0.000619 tokens=7.339e+05 tok_per_s=4158 empty_batches=0
+[dp] step 30/854 loss=2.763 eps=6.272 lr=0.0007381 tokens=8.793e+05 tok_per_s=4440 empty_batches=0
+[dp] step 35/854 loss=2.58 eps=6.363 lr=0.0008571 tokens=1.023e+06 tok_per_s=4666 empty_batches=0
+[dp] step 40/854 loss=2.364 eps=6.454 lr=0.0009762 tokens=1.175e+06 tok_per_s=4869 empty_batches=0
+[dp] step 45/854 loss=2.156 eps=6.545 lr=0.001 tokens=1.314e+06 tok_per_s=5006 empty_batches=0
+[dp] step 50/854 loss=1.95 eps=6.629 lr=0.0009998 tokens=1.459e+06 tok_per_s=5131 empty_batches=0
+[dp] step 55/854 loss=1.792 eps=6.681 lr=0.0009994 tokens=1.616e+06 tok_per_s=5257 empty_batches=0
+[dp] step 60/854 loss=1.63 eps=6.732 lr=0.0009989 tokens=1.764e+06 tok_per_s=5355 empty_batches=0
+[dp] step 65/854 loss=1.545 eps=6.784 lr=0.0009982 tokens=1.904e+06 tok_per_s=5437 empty_batches=0
+[dp] step 70/854 loss=1.453 eps=6.835 lr=0.0009974 tokens=2.056e+06 tok_per_s=5516 empty_batches=0
+[dp] step 75/854 loss=1.383 eps=6.887 lr=0.0009963 tokens=2.203e+06 tok_per_s=5580 empty_batches=0
+[dp] step 80/854 loss=1.284 eps=6.939 lr=0.0009951 tokens=2.351e+06 tok_per_s=5637 empty_batches=0
+[dp] step 85/854 loss=1.208 eps=6.99 lr=0.0009938 tokens=2.493e+06 tok_per_s=5693 empty_batches=0
+[dp] step 90/854 loss=1.171 eps=7.042 lr=0.0009923 tokens=2.641e+06 tok_per_s=5743 empty_batches=0
+[dp] step 95/854 loss=1.133 eps=7.093 lr=0.0009906 tokens=2.782e+06 tok_per_s=5784 empty_batches=0
+[dp] step 100/854 loss=1.045 eps=7.145 lr=0.0009887 tokens=2.937e+06 tok_per_s=5831 empty_batches=0
+[dp] step 105/854 loss=1.013 eps=7.197 lr=0.0009867 tokens=3.084e+06 tok_per_s=5876 empty_batches=0
+[dp] step 110/854 loss=0.95 eps=7.238 lr=0.0009845 tokens=3.246e+06 tok_per_s=5915 empty_batches=0
+[dp] step 115/854 loss=0.938 eps=7.269 lr=0.0009822 tokens=3.391e+06 tok_per_s=5942 empty_batches=0
+[dp] step 120/854 loss=0.8981 eps=7.3 lr=0.0009797 tokens=3.535e+06 tok_per_s=5974 empty_batches=0
+[dp] step 125/854 loss=0.8389 eps=7.331 lr=0.000977 tokens=3.691e+06 tok_per_s=6001 empty_batches=0
+[dp] step 130/854 loss=0.8107 eps=7.362 lr=0.0009742 tokens=3.837e+06 tok_per_s=6025 empty_batches=0
+[dp] step 135/854 loss=0.832 eps=7.393 lr=0.0009712 tokens=3.983e+06 tok_per_s=6051 empty_batches=0
+[dp] step 140/854 loss=0.768 eps=7.424 lr=0.000968 tokens=4.136e+06 tok_per_s=6073 empty_batches=0
+[dp] step 145/854 loss=0.7712 eps=7.455 lr=0.0009647 tokens=4.277e+06 tok_per_s=6093 empty_batches=0
+[dp] step 150/854 loss=0.73 eps=7.486 lr=0.0009613 tokens=4.424e+06 tok_per_s=6111 empty_batches=0
+[dp] step 155/854 loss=0.741 eps=7.517 lr=0.0009577 tokens=4.574e+06 tok_per_s=6125 empty_batches=0
+[dp] step 160/854 loss=0.7318 eps=7.548 lr=0.0009539 tokens=4.722e+06 tok_per_s=6143 empty_batches=0
+[dp] step 165/854 loss=0.6815 eps=7.579 lr=0.00095 tokens=4.871e+06 tok_per_s=6159 empty_batches=0
+[dp] step 170/854 loss=0.6452 eps=7.611 lr=0.0009459 tokens=5.021e+06 tok_per_s=6172 empty_batches=0
+[dp] step 175/854 loss=0.6468 eps=7.642 lr=0.0009417 tokens=5.177e+06 tok_per_s=6191 empty_batches=0
+[dp] step 180/854 loss=0.6248 eps=7.673 lr=0.0009374 tokens=5.32e+06 tok_per_s=6206 empty_batches=0
+[dp] step 185/854 loss=0.6339 eps=7.704 lr=0.0009329 tokens=5.464e+06 tok_per_s=6221 empty_batches=0
+[dp] step 190/854 loss=0.6207 eps=7.735 lr=0.0009282 tokens=5.609e+06 tok_per_s=6232 empty_batches=0
+[dp] step 195/854 loss=0.5869 eps=7.766 lr=0.0009234 tokens=5.752e+06 tok_per_s=6243 empty_batches=0
+[dp] step 200/854 loss=0.5878 eps=7.797 lr=0.0009185 tokens=5.893e+06 tok_per_s=6255 empty_batches=0
+[dp] step 205/854 loss=0.5934 eps=7.828 lr=0.0009134 tokens=6.033e+06 tok_per_s=6263 empty_batches=0
+[dp] step 210/854 loss=0.5571 eps=7.859 lr=0.0009082 tokens=6.176e+06 tok_per_s=6274 empty_batches=0
+[dp] step 215/854 loss=0.5336 eps=7.89 lr=0.0009029 tokens=6.326e+06 tok_per_s=6286 empty_batches=0
+[dp] step 220/854 loss=0.5751 eps=7.921 lr=0.0008974 tokens=6.465e+06 tok_per_s=6296 empty_batches=0
+[dp] step 225/854 loss=0.5253 eps=7.953 lr=0.0008918 tokens=6.611e+06 tok_per_s=6306 empty_batches=0
+[dp] step 230/854 loss=0.5397 eps=7.974 lr=0.0008861 tokens=6.749e+06 tok_per_s=6312 empty_batches=0
+[dp] step 235/854 loss=0.5169 eps=7.994 lr=0.0008803 tokens=6.9e+06 tok_per_s=6324 empty_batches=0
+[dp] step 240/854 loss=0.5123 eps=8.014 lr=0.0008743 tokens=7.045e+06 tok_per_s=6331 empty_batches=0
+[dp] step 245/854 loss=0.5186 eps=8.034 lr=0.0008682 tokens=7.188e+06 tok_per_s=6336 empty_batches=0
+[dp] step 250/854 loss=0.546 eps=8.054 lr=0.000862 tokens=7.327e+06 tok_per_s=6342 empty_batches=0
+[dp] step 255/854 loss=0.4987 eps=8.074 lr=0.0008557 tokens=7.473e+06 tok_per_s=6349 empty_batches=0
+[dp] step 260/854 loss=0.4945 eps=8.094 lr=0.0008492 tokens=7.622e+06 tok_per_s=6356 empty_batches=0
+[dp] step 265/854 loss=0.4911 eps=8.114 lr=0.0008426 tokens=7.773e+06 tok_per_s=6361 empty_batches=0
+[dp] step 270/854 loss=0.4784 eps=8.134 lr=0.000836 tokens=7.914e+06 tok_per_s=6367 empty_batches=0
+[dp] step 275/854 loss=0.4508 eps=8.154 lr=0.0008292 tokens=8.066e+06 tok_per_s=6374 empty_batches=0
+[dp] step 280/854 loss=0.4743 eps=8.173 lr=0.0008223 tokens=8.214e+06 tok_per_s=6380 empty_batches=0
+[dp] step 285/854 loss=0.4597 eps=8.193 lr=0.0008153 tokens=8.372e+06 tok_per_s=6389 empty_batches=0
+[dp] step 290/854 loss=0.4441 eps=8.213 lr=0.0008083 tokens=8.513e+06 tok_per_s=6395 empty_batches=0
+[dp] step 295/854 loss=0.444 eps=8.233 lr=0.0008011 tokens=8.653e+06 tok_per_s=6400 empty_batches=0
+[dp] step 300/854 loss=0.4288 eps=8.253 lr=0.0007938 tokens=8.802e+06 tok_per_s=6404 empty_batches=0
+[dp] step 305/854 loss=0.4198 eps=8.273 lr=0.0007865 tokens=8.95e+06 tok_per_s=6410 empty_batches=0
+[dp] step 310/854 loss=0.4672 eps=8.293 lr=0.000779 tokens=9.104e+06 tok_per_s=6416 empty_batches=0
+[dp] step 315/854 loss=0.4218 eps=8.313 lr=0.0007715 tokens=9.25e+06 tok_per_s=6420 empty_batches=0
+[dp] step 320/854 loss=0.437 eps=8.333 lr=0.0007639 tokens=9.391e+06 tok_per_s=6424 empty_batches=0
+[dp] step 325/854 loss=0.4445 eps=8.353 lr=0.0007562 tokens=9.527e+06 tok_per_s=6428 empty_batches=0
+[dp] step 330/854 loss=0.4403 eps=8.372 lr=0.0007484 tokens=9.673e+06 tok_per_s=6433 empty_batches=0
+[dp] step 335/854 loss=0.4039 eps=8.392 lr=0.0007405 tokens=9.819e+06 tok_per_s=6438 empty_batches=0
+[dp] step 340/854 loss=0.45 eps=8.412 lr=0.0007326 tokens=9.961e+06 tok_per_s=6441 empty_batches=0
+[dp] step 345/854 loss=0.4039 eps=8.432 lr=0.0007246 tokens=1.011e+07 tok_per_s=6445 empty_batches=0
+[dp] step 350/854 loss=0.4125 eps=8.452 lr=0.0007166 tokens=1.025e+07 tok_per_s=6448 empty_batches=0
+[dp] step 355/854 loss=0.4001 eps=8.472 lr=0.0007084 tokens=1.04e+07 tok_per_s=6451 empty_batches=0
+[dp] step 360/854 loss=0.3908 eps=8.492 lr=0.0007003 tokens=1.055e+07 tok_per_s=6455 empty_batches=0
+[dp] step 365/854 loss=0.4102 eps=8.512 lr=0.000692 tokens=1.069e+07 tok_per_s=6458 empty_batches=0
+[dp] step 370/854 loss=0.388 eps=8.532 lr=0.0006837 tokens=1.084e+07 tok_per_s=6461 empty_batches=0
+[dp] step 375/854 loss=0.4221 eps=8.552 lr=0.0006754 tokens=1.098e+07 tok_per_s=6464 empty_batches=0
+[dp] step 380/854 loss=0.3769 eps=8.571 lr=0.000667 tokens=1.112e+07 tok_per_s=6467 empty_batches=0
+[dp] step 385/854 loss=0.4002 eps=8.591 lr=0.0006586 tokens=1.128e+07 tok_per_s=6470 empty_batches=0
+[dp] step 390/854 loss=0.3928 eps=8.611 lr=0.0006501 tokens=1.143e+07 tok_per_s=6473 empty_batches=0
+[dp] step 395/854 loss=0.4014 eps=8.631 lr=0.0006416 tokens=1.158e+07 tok_per_s=6474 empty_batches=0
+[dp] step 400/854 loss=0.3991 eps=8.651 lr=0.0006331 tokens=1.173e+07 tok_per_s=6479 empty_batches=0
+[dp] step 405/854 loss=0.3856 eps=8.671 lr=0.0006245 tokens=1.187e+07 tok_per_s=6484 empty_batches=0
+[dp] step 410/854 loss=0.3845 eps=8.691 lr=0.0006159 tokens=1.201e+07 tok_per_s=6484 empty_batches=0
+[dp] step 415/854 loss=0.3767 eps=8.711 lr=0.0006073 tokens=1.217e+07 tok_per_s=6488 empty_batches=0
+[dp] step 420/854 loss=0.3552 eps=8.731 lr=0.0005987 tokens=1.231e+07 tok_per_s=6490 empty_batches=0
+[dp] step 425/854 loss=0.3671 eps=8.75 lr=0.00059 tokens=1.246e+07 tok_per_s=6494 empty_batches=0
+[dp] step 430/854 loss=0.373 eps=8.77 lr=0.0005813 tokens=1.261e+07 tok_per_s=6496 empty_batches=0
+[dp] step 435/854 loss=0.3538 eps=8.79 lr=0.0005726 tokens=1.276e+07 tok_per_s=6500 empty_batches=0
+[dp] step 440/854 loss=0.3953 eps=8.81 lr=0.0005639 tokens=1.291e+07 tok_per_s=6502 empty_batches=0
+[dp] step 445/854 loss=0.3753 eps=8.83 lr=0.0005552 tokens=1.306e+07 tok_per_s=6505 empty_batches=0
+[dp] step 450/854 loss=0.3631 eps=8.85 lr=0.0005465 tokens=1.32e+07 tok_per_s=6507 empty_batches=0
+[dp] step 455/854 loss=0.3887 eps=8.87 lr=0.0005378 tokens=1.336e+07 tok_per_s=6509 empty_batches=0
+[dp] step 460/854 loss=0.3841 eps=8.885 lr=0.0005291 tokens=1.35e+07 tok_per_s=6510 empty_batches=0
+[dp] step 465/854 loss=0.3589 eps=8.898 lr=0.0005204 tokens=1.365e+07 tok_per_s=6511 empty_batches=0
+[dp] step 470/854 loss=0.3465 eps=8.912 lr=0.0005117 tokens=1.379e+07 tok_per_s=6513 empty_batches=0
+[dp] step 475/854 loss=0.3765 eps=8.925 lr=0.0005031 tokens=1.394e+07 tok_per_s=6516 empty_batches=0
+[dp] step 480/854 loss=0.3717 eps=8.939 lr=0.0004944 tokens=1.409e+07 tok_per_s=6519 empty_batches=0
+[dp] step 485/854 loss=0.3618 eps=8.952 lr=0.0004858 tokens=1.423e+07 tok_per_s=6522 empty_batches=0
+[dp] step 490/854 loss=0.3498 eps=8.966 lr=0.0004772 tokens=1.438e+07 tok_per_s=6525 empty_batches=0
+[dp] step 495/854 loss=0.3718 eps=8.979 lr=0.0004686 tokens=1.453e+07 tok_per_s=6527 empty_batches=0
+[dp] step 500/854 loss=0.3569 eps=8.992 lr=0.0004601 tokens=1.467e+07 tok_per_s=6528 empty_batches=0
+[dp] step 505/854 loss=0.3598 eps=9.006 lr=0.0004516 tokens=1.481e+07 tok_per_s=6528 empty_batches=0
+[dp] step 510/854 loss=0.3678 eps=9.019 lr=0.0004431 tokens=1.496e+07 tok_per_s=6529 empty_batches=0
+[dp] step 515/854 loss=0.3798 eps=9.033 lr=0.0004347 tokens=1.51e+07 tok_per_s=6531 empty_batches=0
+[dp] step 520/854 loss=0.3349 eps=9.046 lr=0.0004263 tokens=1.525e+07 tok_per_s=6534 empty_batches=0
+[dp] step 525/854 loss=0.3634 eps=9.06 lr=0.0004179 tokens=1.539e+07 tok_per_s=6534 empty_batches=0
+[dp] step 530/854 loss=0.3802 eps=9.073 lr=0.0004096 tokens=1.555e+07 tok_per_s=6534 empty_batches=0
+[dp] step 535/854 loss=0.3511 eps=9.087 lr=0.0004014 tokens=1.57e+07 tok_per_s=6536 empty_batches=0
+[dp] step 540/854 loss=0.3516 eps=9.1 lr=0.0003932 tokens=1.585e+07 tok_per_s=6537 empty_batches=0
+[dp] step 545/854 loss=0.3769 eps=9.114 lr=0.0003851 tokens=1.6e+07 tok_per_s=6538 empty_batches=0
+[dp] step 550/854 loss=0.3594 eps=9.127 lr=0.000377 tokens=1.614e+07 tok_per_s=6541 empty_batches=0
+[dp] step 555/854 loss=0.3477 eps=9.141 lr=0.000369 tokens=1.629e+07 tok_per_s=6543 empty_batches=0
+[dp] step 560/854 loss=0.3359 eps=9.154 lr=0.000361 tokens=1.644e+07 tok_per_s=6544 empty_batches=0
+[dp] step 565/854 loss=0.3358 eps=9.168 lr=0.0003532 tokens=1.66e+07 tok_per_s=6548 empty_batches=0
+[dp] step 570/854 loss=0.3543 eps=9.181 lr=0.0003454 tokens=1.675e+07 tok_per_s=6549 empty_batches=0
+[dp] step 575/854 loss=0.33 eps=9.195 lr=0.0003377 tokens=1.69e+07 tok_per_s=6550 empty_batches=0
+[dp] step 580/854 loss=0.3369 eps=9.208 lr=0.00033 tokens=1.704e+07 tok_per_s=6552 empty_batches=0
+[dp] step 585/854 loss=0.335 eps=9.222 lr=0.0003225 tokens=1.719e+07 tok_per_s=6554 empty_batches=0
+[dp] step 590/854 loss=0.3247 eps=9.235 lr=0.000315 tokens=1.732e+07 tok_per_s=6554 empty_batches=0
+[dp] step 595/854 loss=0.3284 eps=9.249 lr=0.0003076 tokens=1.747e+07 tok_per_s=6556 empty_batches=0
+[dp] step 600/854 loss=0.3316 eps=9.262 lr=0.0003004 tokens=1.762e+07 tok_per_s=6559 empty_batches=0
+[dp] step 605/854 loss=0.3383 eps=9.275 lr=0.0002932 tokens=1.777e+07 tok_per_s=6560 empty_batches=0
+[dp] step 610/854 loss=0.3282 eps=9.289 lr=0.0002861 tokens=1.792e+07 tok_per_s=6561 empty_batches=0
+[dp] step 615/854 loss=0.3305 eps=9.302 lr=0.0002791 tokens=1.806e+07 tok_per_s=6564 empty_batches=0
+[dp] step 620/854 loss=0.3324 eps=9.316 lr=0.0002722 tokens=1.821e+07 tok_per_s=6565 empty_batches=0
+[dp] step 625/854 loss=0.3349 eps=9.329 lr=0.0002654 tokens=1.836e+07 tok_per_s=6566 empty_batches=0
+[dp] step 630/854 loss=0.3413 eps=9.343 lr=0.0002587 tokens=1.85e+07 tok_per_s=6566 empty_batches=0
+[dp] step 635/854 loss=0.3561 eps=9.356 lr=0.0002521 tokens=1.865e+07 tok_per_s=6566 empty_batches=0
+[dp] step 640/854 loss=0.347 eps=9.37 lr=0.0002456 tokens=1.88e+07 tok_per_s=6567 empty_batches=0
+[dp] step 645/854 loss=0.322 eps=9.383 lr=0.0002393 tokens=1.895e+07 tok_per_s=6569 empty_batches=0
+[dp] step 650/854 loss=0.316 eps=9.397 lr=0.000233 tokens=1.909e+07 tok_per_s=6571 empty_batches=0
+[dp] step 655/854 loss=0.3464 eps=9.41 lr=0.0002269 tokens=1.924e+07 tok_per_s=6573 empty_batches=0
+[dp] step 660/854 loss=0.3415 eps=9.424 lr=0.0002209 tokens=1.939e+07 tok_per_s=6575 empty_batches=0
+[dp] step 665/854 loss=0.3291 eps=9.437 lr=0.000215 tokens=1.954e+07 tok_per_s=6576 empty_batches=0
+[dp] step 670/854 loss=0.3223 eps=9.451 lr=0.0002093 tokens=1.968e+07 tok_per_s=6577 empty_batches=0
+[dp] step 675/854 loss=0.322 eps=9.464 lr=0.0002037 tokens=1.983e+07 tok_per_s=6579 empty_batches=0
+[dp] step 680/854 loss=0.3304 eps=9.478 lr=0.0001982 tokens=1.997e+07 tok_per_s=6579 empty_batches=0
+[dp] step 685/854 loss=0.3771 eps=9.491 lr=0.0001928 tokens=2.012e+07 tok_per_s=6580 empty_batches=0
+[dp] step 690/854 loss=0.3312 eps=9.505 lr=0.0001876 tokens=2.026e+07 tok_per_s=6580 empty_batches=0
+[dp] step 695/854 loss=0.3272 eps=9.518 lr=0.0001825 tokens=2.04e+07 tok_per_s=6582 empty_batches=0
+[dp] step 700/854 loss=0.3474 eps=9.532 lr=0.0001775 tokens=2.055e+07 tok_per_s=6583 empty_batches=0
+[dp] step 705/854 loss=0.3231 eps=9.545 lr=0.0001727 tokens=2.069e+07 tok_per_s=6584 empty_batches=0
+[dp] step 710/854 loss=0.38 eps=9.558 lr=0.0001681 tokens=2.084e+07 tok_per_s=6584 empty_batches=0
+[dp] step 715/854 loss=0.3462 eps=9.572 lr=0.0001635 tokens=2.099e+07 tok_per_s=6586 empty_batches=0
+[dp] step 720/854 loss=0.332 eps=9.585 lr=0.0001591 tokens=2.114e+07 tok_per_s=6587 empty_batches=0
+[dp] step 725/854 loss=0.377 eps=9.599 lr=0.0001549 tokens=2.129e+07 tok_per_s=6589 empty_batches=0
+[dp] step 730/854 loss=0.3203 eps=9.612 lr=0.0001508 tokens=2.144e+07 tok_per_s=6590 empty_batches=0
+[dp] step 735/854 loss=0.3362 eps=9.626 lr=0.0001469 tokens=2.158e+07 tok_per_s=6592 empty_batches=0
+[dp] step 740/854 loss=0.3383 eps=9.639 lr=0.0001431 tokens=2.173e+07 tok_per_s=6592 empty_batches=0
+[dp] step 745/854 loss=0.3319 eps=9.653 lr=0.0001394 tokens=2.189e+07 tok_per_s=6594 empty_batches=0
+[dp] step 750/854 loss=0.33 eps=9.666 lr=0.0001359 tokens=2.203e+07 tok_per_s=6594 empty_batches=0
+[dp] step 755/854 loss=0.325 eps=9.68 lr=0.0001326 tokens=2.218e+07 tok_per_s=6595 empty_batches=0
+[dp] step 760/854 loss=0.3546 eps=9.693 lr=0.0001294 tokens=2.233e+07 tok_per_s=6596 empty_batches=0
+[dp] step 765/854 loss=0.3423 eps=9.707 lr=0.0001264 tokens=2.247e+07 tok_per_s=6597 empty_batches=0
+[dp] step 770/854 loss=0.3404 eps=9.72 lr=0.0001236 tokens=2.261e+07 tok_per_s=6598 empty_batches=0
+[dp] step 775/854 loss=0.3159 eps=9.734 lr=0.0001209 tokens=2.275e+07 tok_per_s=6598 empty_batches=0
+[dp] step 780/854 loss=0.3198 eps=9.747 lr=0.0001183 tokens=2.29e+07 tok_per_s=6598 empty_batches=0
+[dp] step 785/854 loss=0.3561 eps=9.761 lr=0.0001159 tokens=2.304e+07 tok_per_s=6599 empty_batches=0
+[dp] step 790/854 loss=0.3429 eps=9.774 lr=0.0001137 tokens=2.319e+07 tok_per_s=6600 empty_batches=0
+[dp] step 795/854 loss=0.3354 eps=9.788 lr=0.0001117 tokens=2.333e+07 tok_per_s=6601 empty_batches=0
+[dp] step 800/854 loss=0.34 eps=9.801 lr=0.0001098 tokens=2.347e+07 tok_per_s=6602 empty_batches=0
+[dp] step 805/854 loss=0.3382 eps=9.815 lr=0.0001081 tokens=2.362e+07 tok_per_s=6602 empty_batches=0
+[dp] step 810/854 loss=0.3565 eps=9.828 lr=0.0001065 tokens=2.377e+07 tok_per_s=6604 empty_batches=0
+[dp] step 815/854 loss=0.3507 eps=9.841 lr=0.0001051 tokens=2.392e+07 tok_per_s=6604 empty_batches=0
+[dp] step 820/854 loss=0.3591 eps=9.855 lr=0.0001039 tokens=2.407e+07 tok_per_s=6605 empty_batches=0
+[dp] step 825/854 loss=0.3155 eps=9.868 lr=0.0001028 tokens=2.422e+07 tok_per_s=6607 empty_batches=0
+[dp] step 830/854 loss=0.3515 eps=9.882 lr=0.0001019 tokens=2.436e+07 tok_per_s=6607 empty_batches=0
+[dp] step 835/854 loss=0.3403 eps=9.895 lr=0.0001012 tokens=2.451e+07 tok_per_s=6607 empty_batches=0
+[dp] step 840/854 loss=0.3364 eps=9.909 lr=0.0001007 tokens=2.465e+07 tok_per_s=6608 empty_batches=0
+[dp] step 845/854 loss=0.3165 eps=9.922 lr=0.0001003 tokens=2.48e+07 tok_per_s=6609 empty_batches=0
+[dp] step 850/854 loss=0.3277 eps=9.936 lr=0.0001001 tokens=2.495e+07 tok_per_s=6609 empty_batches=0
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 3797.89it/s]
+bias calibration: q=0.9999 public ppl base 24.403 trained-bias 145.492 calibrated 30.101 (tolerance met: False)
+wandb: updating run metadata
+wandb: uploading config.yaml; uploading output.log; uploading wandb-summary.json
+wandb: 
+wandb: Run history:
+wandb:        empty_batches ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb:                  eps ▁▃▃▃▄▄▄▄▅▅▅▅▅▅▅▆▆▆▆▆▆▆▆▇▇▇▇▇▇▇▇▇▇▇▇█████
+wandb:  init_gap_owner_mean ▁
+wandb: init_gap_public_mean ▁
+wandb:                 loss █▅▅▄▃▂▂▂▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb:                   lr ▅█████▇▇▇▇▆▆▆▆▆▅▅▅▄▄▄▃▃▃▃▃▃▂▂▂▂▂▂▂▁▁▁▁▁▁
+wandb:                 step ▁▁▁▁▁▂▂▂▂▂▂▂▂▂▂▃▃▃▃▄▄▄▄▄▄▅▅▅▅▅▆▆▇▇▇▇▇███
+wandb:                 time ▁▁▁▁▁▁▂▂▂▂▂▂▂▃▃▃▃▃▄▄▄▄▄▄▅▅▅▅▆▆▆▆▇▇▇▇▇▇▇█
+wandb:            tok_per_s ▁▂▅▆▆▇▇▇▇▇▇█████████████████████████████
+wandb:               tokens ▁▁▁▁▁▂▂▂▂▂▃▃▃▃▄▄▄▄▄▄▅▅▅▅▅▅▅▆▆▆▆▆▆▆▇▇▇▇██
+wandb: 
+wandb: Run summary:
+wandb:        empty_batches 0
+wandb:                  eps 9.93583
+wandb:            gpu_hours 1.05408
+wandb:  init_gap_owner_mean 0.78902
+wandb: init_gap_public_mean -0.10685
+wandb:                 loss 0.32773
+wandb:                   lr 0.0001
+wandb:                 step 850
+wandb:                 time 1795601679.25688
+wandb:            tok_per_s 6609.07812
+wandb:                   +2 ...
+wandb: 
+wandb: 🚀 View run train_expert_resp_R3_t2v3_dp_e8_20261125-091143 at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-t2v3-dp-e8-1125-flwxjx-ip-10-0-193-36.ec2.internal
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: /tmp/wandb/wandb/run-20261125_091143-flexdp-t2v3-dp-e8-1125-flwxjx-ip-10-0-193-36.ec2.internal/logs
+release -> /opt/repo/releases/train_expert_resp_R3_t2v3_dp_e8_20261125-091143
++ for O in resp cardio gen
++ python -m flexdp.launch configs/t2v3_dp_dev.yaml kind=train_expert owner=cardio data.train=jsonl:data/track2_v3/cardio dp.target_eps=8.0 tag=t2v3_dp_e8
+wandb: [wandb.login()] Loaded credentials for https://api.forge.coreweave.com from WANDB_API_KEY.
+wandb: Currently logged in as: klo-kai-lo (klokailo) to https://api.forge.coreweave.com. Use `wandb login --relogin` to force relogin
+wandb: Tracking run with wandb version 0.31.2
+wandb: Run data is saved locally in /tmp/wandb/wandb/run-20261125_101531-flexdp-t2v3-dp-e8-1125-hty8k7-ip-10-0-193-36.ec2.internal
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run train_expert_cardio_R3_t2v3_dp_e8_20261125-101530
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-t2v3-dp-e8-1125-hty8k7-ip-10-0-193-36.ec2.internal
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2849.53it/s]
+/usr/local/lib/python3.13/site-packages/opacus/accountants/analysis/rdp.py:332: UserWarning: Optimal order is the largest alpha. Please consider expanding the range of alphas to get a tighter privacy bound.
+  warnings.warn(
+/usr/local/lib/python3.13/site-packages/opacus/privacy_engine.py:98: UserWarning: Secure RNG turned off. This is perfectly fine for experimentation as it allows for much faster training performance, but remember to turn it on and retrain one last time before production with ``secure_mode`` turned on.
+  warnings.warn(
+[dp] N=132158 q=0.00194 steps=723 sigma=0.4129 C=1.0 delta=1.00e-05 recipe=R3
+<sys>:0: UserWarning: Full backward hook is firing when gradients are computed with respect to module outputs since no inputs require gradients. See https://docs.pytorch.org/docs/main/generated/torch.nn.Module.html#torch.nn.Module.register_full_backward_hook for more details.
+[dp] step 1/723 loss=3.33 eps=4.818 lr=5.556e-05 tokens=4.188e+04 tok_per_s=578.8 empty_batches=0
+[dp] step 5/723 loss=3.309 eps=5.43 lr=0.0001667 tokens=1.859e+05 tok_per_s=2090 empty_batches=0
+[dp] step 10/723 loss=3.282 eps=5.75 lr=0.0003056 tokens=3.714e+05 tok_per_s=3363 empty_batches=0
+[dp] step 15/723 loss=3.201 eps=5.933 lr=0.0004444 tokens=5.588e+05 tok_per_s=4248 empty_batches=0
+[dp] step 20/723 loss=3.107 eps=6.117 lr=0.0005833 tokens=7.596e+05 tok_per_s=4925 empty_batches=0
+[dp] step 25/723 loss=2.985 eps=6.226 lr=0.0007222 tokens=9.424e+05 tok_per_s=5371 empty_batches=0
+[dp] step 30/723 loss=2.768 eps=6.326 lr=0.0008611 tokens=1.124e+06 tok_per_s=5724 empty_batches=0
+[dp] step 35/723 loss=2.541 eps=6.426 lr=0.001 tokens=1.304e+06 tok_per_s=6005 empty_batches=0
+[dp] step 40/723 loss=2.257 eps=6.526 lr=0.0009999 tokens=1.486e+06 tok_per_s=6238 empty_batches=0
+[dp] step 45/723 loss=1.967 eps=6.626 lr=0.0009996 tokens=1.673e+06 tok_per_s=6442 empty_batches=0
+[dp] step 50/723 loss=1.737 eps=6.69 lr=0.0009991 tokens=1.851e+06 tok_per_s=6600 empty_batches=0
+[dp] step 55/723 loss=1.511 eps=6.748 lr=0.0009983 tokens=2.044e+06 tok_per_s=6759 empty_batches=0
+[dp] step 60/723 loss=1.351 eps=6.805 lr=0.0009973 tokens=2.227e+06 tok_per_s=6887 empty_batches=0
+[dp] step 65/723 loss=1.183 eps=6.863 lr=0.000996 tokens=2.422e+06 tok_per_s=7011 empty_batches=0
+[dp] step 70/723 loss=1.095 eps=6.921 lr=0.0009946 tokens=2.605e+06 tok_per_s=7108 empty_batches=0
+[dp] step 75/723 loss=1.004 eps=6.979 lr=0.0009929 tokens=2.792e+06 tok_per_s=7195 empty_batches=0
+[dp] step 80/723 loss=0.8818 eps=7.036 lr=0.0009909 tokens=2.977e+06 tok_per_s=7272 empty_batches=0
+[dp] step 85/723 loss=0.813 eps=7.094 lr=0.0009888 tokens=3.165e+06 tok_per_s=7344 empty_batches=0
+[dp] step 90/723 loss=0.7517 eps=7.152 lr=0.0009863 tokens=3.357e+06 tok_per_s=7416 empty_batches=0
+[dp] step 95/723 loss=0.6819 eps=7.209 lr=0.0009837 tokens=3.536e+06 tok_per_s=7473 empty_batches=0
+[dp] step 100/723 loss=0.6755 eps=7.26 lr=0.0009809 tokens=3.715e+06 tok_per_s=7528 empty_batches=0
+[dp] step 105/723 loss=0.6365 eps=7.295 lr=0.0009778 tokens=3.904e+06 tok_per_s=7584 empty_batches=0
+[dp] step 110/723 loss=0.5898 eps=7.331 lr=0.0009745 tokens=4.094e+06 tok_per_s=7630 empty_batches=0
+[dp] step 115/723 loss=0.5327 eps=7.366 lr=0.000971 tokens=4.279e+06 tok_per_s=7673 empty_batches=0
+[dp] step 120/723 loss=0.5118 eps=7.401 lr=0.0009672 tokens=4.47e+06 tok_per_s=7718 empty_batches=0
+[dp] step 125/723 loss=0.4825 eps=7.437 lr=0.0009632 tokens=4.657e+06 tok_per_s=7755 empty_batches=0
+[dp] step 130/723 loss=0.4772 eps=7.472 lr=0.0009591 tokens=4.854e+06 tok_per_s=7787 empty_batches=0
+[dp] step 135/723 loss=0.4267 eps=7.507 lr=0.0009547 tokens=5.044e+06 tok_per_s=7821 empty_batches=0
+[dp] step 140/723 loss=0.4671 eps=7.543 lr=0.0009501 tokens=5.23e+06 tok_per_s=7854 empty_batches=0
+[dp] step 145/723 loss=0.3986 eps=7.578 lr=0.0009452 tokens=5.414e+06 tok_per_s=7874 empty_batches=0
+[dp] step 150/723 loss=0.3947 eps=7.613 lr=0.0009402 tokens=5.604e+06 tok_per_s=7904 empty_batches=0
+[dp] step 155/723 loss=0.3893 eps=7.649 lr=0.000935 tokens=5.798e+06 tok_per_s=7930 empty_batches=0
+[dp] step 160/723 loss=0.3887 eps=7.684 lr=0.0009296 tokens=5.983e+06 tok_per_s=7957 empty_batches=0
+[dp] step 165/723 loss=0.4052 eps=7.719 lr=0.0009239 tokens=6.173e+06 tok_per_s=7979 empty_batches=0
+[dp] step 170/723 loss=0.3483 eps=7.755 lr=0.0009181 tokens=6.358e+06 tok_per_s=8001 empty_batches=0
+[dp] step 175/723 loss=0.3838 eps=7.79 lr=0.0009121 tokens=6.542e+06 tok_per_s=8023 empty_batches=0
+[dp] step 180/723 loss=0.3609 eps=7.825 lr=0.0009059 tokens=6.734e+06 tok_per_s=8040 empty_batches=0
+[dp] step 185/723 loss=0.3807 eps=7.861 lr=0.0008995 tokens=6.92e+06 tok_per_s=8059 empty_batches=0
+[dp] step 190/723 loss=0.3211 eps=7.896 lr=0.0008929 tokens=7.11e+06 tok_per_s=8080 empty_batches=0
+[dp] step 195/723 loss=0.3375 eps=7.931 lr=0.0008862 tokens=7.3e+06 tok_per_s=8099 empty_batches=0
+[dp] step 200/723 loss=0.3417 eps=7.967 lr=0.0008793 tokens=7.488e+06 tok_per_s=8111 empty_batches=0
+[dp] step 205/723 loss=0.34 eps=7.999 lr=0.0008722 tokens=7.678e+06 tok_per_s=8125 empty_batches=0
+[dp] step 210/723 loss=0.3218 eps=8.022 lr=0.0008649 tokens=7.867e+06 tok_per_s=8143 empty_batches=0
+[dp] step 215/723 loss=0.3319 eps=8.045 lr=0.0008575 tokens=8.05e+06 tok_per_s=8154 empty_batches=0
+[dp] step 220/723 loss=0.3061 eps=8.068 lr=0.0008499 tokens=8.239e+06 tok_per_s=8166 empty_batches=0
+[dp] step 225/723 loss=0.3135 eps=8.091 lr=0.0008421 tokens=8.419e+06 tok_per_s=8178 empty_batches=0
+[dp] step 230/723 loss=0.3361 eps=8.114 lr=0.0008342 tokens=8.6e+06 tok_per_s=8188 empty_batches=0
+[dp] step 235/723 loss=0.3009 eps=8.136 lr=0.0008262 tokens=8.785e+06 tok_per_s=8201 empty_batches=0
+[dp] step 240/723 loss=0.2863 eps=8.159 lr=0.000818 tokens=8.969e+06 tok_per_s=8212 empty_batches=0
+[dp] step 245/723 loss=0.3532 eps=8.182 lr=0.0008097 tokens=9.147e+06 tok_per_s=8220 empty_batches=0
+[dp] step 250/723 loss=0.3302 eps=8.205 lr=0.0008012 tokens=9.338e+06 tok_per_s=8231 empty_batches=0
+[dp] step 255/723 loss=0.2927 eps=8.228 lr=0.0007926 tokens=9.524e+06 tok_per_s=8242 empty_batches=0
+[dp] step 260/723 loss=0.2786 eps=8.251 lr=0.0007839 tokens=9.709e+06 tok_per_s=8254 empty_batches=0
+[dp] step 265/723 loss=0.3286 eps=8.274 lr=0.000775 tokens=9.899e+06 tok_per_s=8265 empty_batches=0
+[dp] step 270/723 loss=0.2886 eps=8.297 lr=0.000766 tokens=1.008e+07 tok_per_s=8276 empty_batches=0
+[dp] step 275/723 loss=0.2864 eps=8.32 lr=0.0007569 tokens=1.026e+07 tok_per_s=8283 empty_batches=0
+[dp] step 280/723 loss=0.2705 eps=8.343 lr=0.0007478 tokens=1.045e+07 tok_per_s=8292 empty_batches=0
+[dp] step 285/723 loss=0.283 eps=8.366 lr=0.0007385 tokens=1.063e+07 tok_per_s=8301 empty_batches=0
+[dp] step 290/723 loss=0.3056 eps=8.389 lr=0.0007291 tokens=1.082e+07 tok_per_s=8309 empty_batches=0
+[dp] step 295/723 loss=0.2811 eps=8.412 lr=0.0007196 tokens=1.1e+07 tok_per_s=8317 empty_batches=0
+[dp] step 300/723 loss=0.2774 eps=8.434 lr=0.00071 tokens=1.118e+07 tok_per_s=8326 empty_batches=0
+[dp] step 305/723 loss=0.3232 eps=8.457 lr=0.0007004 tokens=1.137e+07 tok_per_s=8332 empty_batches=0
+[dp] step 310/723 loss=0.316 eps=8.48 lr=0.0006906 tokens=1.156e+07 tok_per_s=8338 empty_batches=0
+[dp] step 315/723 loss=0.2929 eps=8.503 lr=0.0006808 tokens=1.174e+07 tok_per_s=8345 empty_batches=0
+[dp] step 320/723 loss=0.2624 eps=8.526 lr=0.0006709 tokens=1.193e+07 tok_per_s=8352 empty_batches=0
+[dp] step 325/723 loss=0.2897 eps=8.549 lr=0.000661 tokens=1.213e+07 tok_per_s=8358 empty_batches=0
+[dp] step 330/723 loss=0.2711 eps=8.572 lr=0.000651 tokens=1.231e+07 tok_per_s=8364 empty_batches=0
+[dp] step 335/723 loss=0.323 eps=8.595 lr=0.0006409 tokens=1.251e+07 tok_per_s=8371 empty_batches=0
+[dp] step 340/723 loss=0.2904 eps=8.618 lr=0.0006308 tokens=1.27e+07 tok_per_s=8375 empty_batches=0
+[dp] step 345/723 loss=0.2855 eps=8.641 lr=0.0006207 tokens=1.288e+07 tok_per_s=8378 empty_batches=0
+[dp] step 350/723 loss=0.3032 eps=8.664 lr=0.0006105 tokens=1.307e+07 tok_per_s=8384 empty_batches=0
+[dp] step 355/723 loss=0.2906 eps=8.687 lr=0.0006003 tokens=1.326e+07 tok_per_s=8389 empty_batches=0
+[dp] step 360/723 loss=0.2767 eps=8.71 lr=0.0005901 tokens=1.345e+07 tok_per_s=8394 empty_batches=0
+[dp] step 365/723 loss=0.2907 eps=8.732 lr=0.0005798 tokens=1.364e+07 tok_per_s=8399 empty_batches=0
+[dp] step 370/723 loss=0.2895 eps=8.755 lr=0.0005695 tokens=1.382e+07 tok_per_s=8404 empty_batches=0
+[dp] step 375/723 loss=0.2961 eps=8.778 lr=0.0005593 tokens=1.4e+07 tok_per_s=8408 empty_batches=0
+[dp] step 380/723 loss=0.255 eps=8.801 lr=0.000549 tokens=1.418e+07 tok_per_s=8413 empty_batches=0
+[dp] step 385/723 loss=0.2517 eps=8.824 lr=0.0005387 tokens=1.436e+07 tok_per_s=8418 empty_batches=0
+[dp] step 390/723 loss=0.3007 eps=8.847 lr=0.0005284 tokens=1.455e+07 tok_per_s=8421 empty_batches=0
+[dp] step 395/723 loss=0.2736 eps=8.87 lr=0.0005181 tokens=1.473e+07 tok_per_s=8425 empty_batches=0
+[dp] step 400/723 loss=0.2765 eps=8.893 lr=0.0005079 tokens=1.491e+07 tok_per_s=8430 empty_batches=0
+[dp] step 405/723 loss=0.3037 eps=8.916 lr=0.0004976 tokens=1.51e+07 tok_per_s=8434 empty_batches=0
+[dp] step 410/723 loss=0.3053 eps=8.933 lr=0.0004874 tokens=1.528e+07 tok_per_s=8439 empty_batches=0
+[dp] step 415/723 loss=0.2712 eps=8.948 lr=0.0004773 tokens=1.547e+07 tok_per_s=8442 empty_batches=0
+[dp] step 420/723 loss=0.2904 eps=8.964 lr=0.0004671 tokens=1.566e+07 tok_per_s=8446 empty_batches=0
+[dp] step 425/723 loss=0.2844 eps=8.98 lr=0.000457 tokens=1.585e+07 tok_per_s=8451 empty_batches=0
+[dp] step 430/723 loss=0.2528 eps=8.995 lr=0.000447 tokens=1.603e+07 tok_per_s=8453 empty_batches=0
+[dp] step 435/723 loss=0.2617 eps=9.011 lr=0.000437 tokens=1.621e+07 tok_per_s=8456 empty_batches=0
+[dp] step 440/723 loss=0.2792 eps=9.027 lr=0.0004271 tokens=1.64e+07 tok_per_s=8461 empty_batches=0
+[dp] step 445/723 loss=0.2597 eps=9.042 lr=0.0004172 tokens=1.658e+07 tok_per_s=8465 empty_batches=0
+[dp] step 450/723 loss=0.2615 eps=9.058 lr=0.0004074 tokens=1.676e+07 tok_per_s=8468 empty_batches=0
+[dp] step 455/723 loss=0.2592 eps=9.074 lr=0.0003977 tokens=1.697e+07 tok_per_s=8471 empty_batches=0
+[dp] step 460/723 loss=0.273 eps=9.09 lr=0.0003881 tokens=1.716e+07 tok_per_s=8476 empty_batches=0
+[dp] step 465/723 loss=0.2706 eps=9.105 lr=0.0003785 tokens=1.735e+07 tok_per_s=8478 empty_batches=0
+[dp] step 470/723 loss=0.2767 eps=9.121 lr=0.000369 tokens=1.754e+07 tok_per_s=8481 empty_batches=0
+[dp] step 475/723 loss=0.2789 eps=9.137 lr=0.0003597 tokens=1.773e+07 tok_per_s=8485 empty_batches=0
+[dp] step 480/723 loss=0.2711 eps=9.152 lr=0.0003504 tokens=1.791e+07 tok_per_s=8488 empty_batches=0
+[dp] step 485/723 loss=0.2676 eps=9.168 lr=0.0003412 tokens=1.81e+07 tok_per_s=8493 empty_batches=0
+[dp] step 490/723 loss=0.2752 eps=9.184 lr=0.0003322 tokens=1.829e+07 tok_per_s=8495 empty_batches=0
+[dp] step 495/723 loss=0.2669 eps=9.199 lr=0.0003232 tokens=1.848e+07 tok_per_s=8497 empty_batches=0
+[dp] step 500/723 loss=0.27 eps=9.215 lr=0.0003144 tokens=1.867e+07 tok_per_s=8498 empty_batches=0
+[dp] step 505/723 loss=0.2456 eps=9.231 lr=0.0003057 tokens=1.886e+07 tok_per_s=8501 empty_batches=0
+[dp] step 510/723 loss=0.2745 eps=9.247 lr=0.0002971 tokens=1.905e+07 tok_per_s=8505 empty_batches=0
+[dp] step 515/723 loss=0.2768 eps=9.262 lr=0.0002887 tokens=1.924e+07 tok_per_s=8507 empty_batches=0
+[dp] step 520/723 loss=0.2524 eps=9.278 lr=0.0002804 tokens=1.943e+07 tok_per_s=8510 empty_batches=0
+[dp] step 525/723 loss=0.2736 eps=9.294 lr=0.0002722 tokens=1.963e+07 tok_per_s=8510 empty_batches=0
+[dp] step 530/723 loss=0.2789 eps=9.309 lr=0.0002642 tokens=1.981e+07 tok_per_s=8512 empty_batches=0
+[dp] step 535/723 loss=0.2486 eps=9.325 lr=0.0002563 tokens=2e+07 tok_per_s=8516 empty_batches=0
+[dp] step 540/723 loss=0.2849 eps=9.341 lr=0.0002486 tokens=2.019e+07 tok_per_s=8518 empty_batches=0
+[dp] step 545/723 loss=0.252 eps=9.357 lr=0.000241 tokens=2.038e+07 tok_per_s=8520 empty_batches=0
+[dp] step 550/723 loss=0.282 eps=9.372 lr=0.0002336 tokens=2.056e+07 tok_per_s=8521 empty_batches=0
+[dp] step 555/723 loss=0.2715 eps=9.388 lr=0.0002264 tokens=2.075e+07 tok_per_s=8524 empty_batches=0
+[dp] step 560/723 loss=0.2665 eps=9.404 lr=0.0002193 tokens=2.093e+07 tok_per_s=8526 empty_batches=0
+[dp] step 565/723 loss=0.2719 eps=9.419 lr=0.0002124 tokens=2.112e+07 tok_per_s=8529 empty_batches=0
+[dp] step 570/723 loss=0.2777 eps=9.435 lr=0.0002057 tokens=2.13e+07 tok_per_s=8531 empty_batches=0
+[dp] step 575/723 loss=0.2732 eps=9.451 lr=0.0001992 tokens=2.149e+07 tok_per_s=8533 empty_batches=0
+[dp] step 580/723 loss=0.2845 eps=9.466 lr=0.0001928 tokens=2.168e+07 tok_per_s=8535 empty_batches=0
+[dp] step 585/723 loss=0.3063 eps=9.482 lr=0.0001867 tokens=2.186e+07 tok_per_s=8538 empty_batches=0
+[dp] step 590/723 loss=0.2496 eps=9.498 lr=0.0001807 tokens=2.205e+07 tok_per_s=8541 empty_batches=0
+[dp] step 595/723 loss=0.2659 eps=9.514 lr=0.0001749 tokens=2.223e+07 tok_per_s=8541 empty_batches=0
+[dp] step 600/723 loss=0.2437 eps=9.529 lr=0.0001693 tokens=2.242e+07 tok_per_s=8542 empty_batches=0
+[dp] step 605/723 loss=0.2714 eps=9.545 lr=0.0001639 tokens=2.261e+07 tok_per_s=8546 empty_batches=0
+[dp] step 610/723 loss=0.2643 eps=9.561 lr=0.0001588 tokens=2.28e+07 tok_per_s=8547 empty_batches=0
+[dp] step 615/723 loss=0.3237 eps=9.576 lr=0.0001538 tokens=2.299e+07 tok_per_s=8548 empty_batches=0
+[dp] step 620/723 loss=0.2728 eps=9.592 lr=0.000149 tokens=2.318e+07 tok_per_s=8551 empty_batches=0
+[dp] step 625/723 loss=0.2626 eps=9.608 lr=0.0001444 tokens=2.337e+07 tok_per_s=8553 empty_batches=0
+[dp] step 630/723 loss=0.2912 eps=9.623 lr=0.0001401 tokens=2.357e+07 tok_per_s=8554 empty_batches=0
+[dp] step 635/723 loss=0.2441 eps=9.639 lr=0.0001359 tokens=2.376e+07 tok_per_s=8556 empty_batches=0
+[dp] step 640/723 loss=0.2612 eps=9.655 lr=0.000132 tokens=2.395e+07 tok_per_s=8558 empty_batches=0
+[dp] step 645/723 loss=0.2517 eps=9.671 lr=0.0001283 tokens=2.414e+07 tok_per_s=8559 empty_batches=0
+[dp] step 650/723 loss=0.253 eps=9.686 lr=0.0001248 tokens=2.433e+07 tok_per_s=8561 empty_batches=0
+[dp] step 655/723 loss=0.2657 eps=9.702 lr=0.0001216 tokens=2.452e+07 tok_per_s=8564 empty_batches=0
+[dp] step 660/723 loss=0.2637 eps=9.718 lr=0.0001185 tokens=2.471e+07 tok_per_s=8567 empty_batches=0
+[dp] step 665/723 loss=0.2922 eps=9.733 lr=0.0001157 tokens=2.49e+07 tok_per_s=8568 empty_batches=0
+[dp] step 670/723 loss=0.253 eps=9.749 lr=0.0001132 tokens=2.509e+07 tok_per_s=8570 empty_batches=0
+[dp] step 675/723 loss=0.2633 eps=9.765 lr=0.0001108 tokens=2.528e+07 tok_per_s=8571 empty_batches=0
+[dp] step 680/723 loss=0.272 eps=9.78 lr=0.0001087 tokens=2.546e+07 tok_per_s=8572 empty_batches=0
+[dp] step 685/723 loss=0.2489 eps=9.796 lr=0.0001068 tokens=2.565e+07 tok_per_s=8574 empty_batches=0
+[dp] step 690/723 loss=0.2591 eps=9.812 lr=0.0001051 tokens=2.584e+07 tok_per_s=8577 empty_batches=0
+[dp] step 695/723 loss=0.253 eps=9.828 lr=0.0001037 tokens=2.602e+07 tok_per_s=8579 empty_batches=0
+[dp] step 700/723 loss=0.2753 eps=9.843 lr=0.0001025 tokens=2.62e+07 tok_per_s=8579 empty_batches=0
+[dp] step 705/723 loss=0.2391 eps=9.859 lr=0.0001015 tokens=2.638e+07 tok_per_s=8580 empty_batches=0
+[dp] step 710/723 loss=0.3026 eps=9.875 lr=0.0001008 tokens=2.657e+07 tok_per_s=8580 empty_batches=0
+[dp] step 715/723 loss=0.2703 eps=9.89 lr=0.0001003 tokens=2.677e+07 tok_per_s=8582 empty_batches=0
+[dp] step 720/723 loss=0.2731 eps=9.906 lr=0.0001 tokens=2.695e+07 tok_per_s=8584 empty_batches=0
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2785.01it/s]
+bias calibration: q=0.9999 public ppl base 24.403 trained-bias 131.828 calibrated 30.430 (tolerance met: False)
+wandb: updating run metadata
+wandb: 
+wandb: Run history:
+wandb:        empty_batches ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb:                  eps ▁▂▃▃▃▄▅▅▅▅▅▅▅▅▆▆▆▆▆▇▇▇▇▇▇▇▇▇▇▇▇▇▇███████
+wandb:  init_gap_owner_mean ▁
+wandb: init_gap_public_mean ▁
+wandb:                 loss █▂▂▂▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb:                   lr ▁▄▅▆▇███████▇▇▇▆▆▆▆▆▅▅▄▄▄▃▃▃▂▂▂▂▂▂▂▁▁▁▁▁
+wandb:                 step ▁▁▁▁▂▂▂▂▂▂▂▃▃▃▃▃▃▃▃▄▄▅▅▅▅▆▆▆▆▆▆▆▆▇▇▇▇▇▇█
+wandb:                 time ▁▁▁▁▁▂▂▂▃▃▃▃▃▄▄▅▅▅▅▅▅▅▅▅▅▆▆▆▆▆▆▆▇▇▇▇▇███
+wandb:            tok_per_s ▁▄▅▆▆▇▇▇▇▇▇█████████████████████████████
+wandb:               tokens ▁▁▁▁▂▂▂▂▂▂▃▃▄▄▄▄▄▄▄▄▅▅▅▅▅▅▆▆▆▆▆▆▇▇▇▇████
+wandb: 
+wandb: Run summary:
+wandb:        empty_batches 0
+wandb:                  eps 9.90612
+wandb:            gpu_hours 0.87608
+wandb:  init_gap_owner_mean 0.79994
+wandb: init_gap_public_mean -0.08265
+wandb:                 loss 0.27307
+wandb:                   lr 0.0001
+wandb:                 step 720
+wandb:                 time 1795604872.31681
+wandb:            tok_per_s 8583.72255
+wandb:                   +2 ...
+wandb: 
+wandb: 🚀 View run train_expert_cardio_R3_t2v3_dp_e8_20261125-101530 at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-t2v3-dp-e8-1125-hty8k7-ip-10-0-193-36.ec2.internal
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: /tmp/wandb/wandb/run-20261125_101531-flexdp-t2v3-dp-e8-1125-hty8k7-ip-10-0-193-36.ec2.internal/logs
+release -> /opt/repo/releases/train_expert_cardio_R3_t2v3_dp_e8_20261125-101530
++ for O in resp cardio gen
++ python -m flexdp.launch configs/t2v3_dp_dev.yaml kind=train_expert owner=gen data.train=jsonl:data/track2_v3/gen dp.target_eps=8.0 tag=t2v3_dp_e8
+wandb: [wandb.login()] Loaded credentials for https://api.forge.coreweave.com from WANDB_API_KEY.
+wandb: Currently logged in as: klo-kai-lo (klokailo) to https://api.forge.coreweave.com. Use `wandb login --relogin` to force relogin
+wandb: Tracking run with wandb version 0.31.2
+wandb: Run data is saved locally in /tmp/wandb/wandb/run-20261125_110838-flexdp-t2v3-dp-e8-1125-cis0ch-ip-10-0-193-36.ec2.internal
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run train_expert_gen_R3_t2v3_dp_e8_20261125-110838
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-t2v3-dp-e8-1125-cis0ch-ip-10-0-193-36.ec2.internal
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2912.25it/s]
+/usr/local/lib/python3.13/site-packages/opacus/accountants/analysis/rdp.py:332: UserWarning: Optimal order is the largest alpha. Please consider expanding the range of alphas to get a tighter privacy bound.
+  warnings.warn(
+/usr/local/lib/python3.13/site-packages/opacus/privacy_engine.py:98: UserWarning: Secure RNG turned off. This is perfectly fine for experimentation as it allows for much faster training performance, but remember to turn it on and retrain one last time before production with ``secure_mode`` turned on.
+  warnings.warn(
+[dp] N=156137 q=0.00164 steps=854 sigma=0.4076 C=1.0 delta=1.00e-05 recipe=R3
+<sys>:0: UserWarning: Full backward hook is firing when gradients are computed with respect to module outputs since no inputs require gradients. See https://docs.pytorch.org/docs/main/generated/torch.nn.Module.html#torch.nn.Module.register_full_backward_hook for more details.
+[dp] step 1/854 loss=3.34 eps=4.822 lr=4.762e-05 tokens=4.211e+04 tok_per_s=551.2 empty_batches=0
+[dp] step 5/854 loss=3.337 eps=5.412 lr=0.0001429 tokens=1.827e+05 tok_per_s=1947 empty_batches=0
+[dp] step 10/854 loss=3.307 eps=5.723 lr=0.0002619 tokens=3.695e+05 tok_per_s=3179 empty_batches=0
+[dp] step 15/854 loss=3.224 eps=5.894 lr=0.000381 tokens=5.561e+05 tok_per_s=4003 empty_batches=0
+[dp] step 20/854 loss=3.139 eps=6.065 lr=0.0005 tokens=7.444e+05 tok_per_s=4614 empty_batches=0
+[dp] step 25/854 loss=3.037 eps=6.181 lr=0.000619 tokens=9.276e+05 tok_per_s=5059 empty_batches=0
+[dp] step 30/854 loss=2.931 eps=6.272 lr=0.0007381 tokens=1.112e+06 tok_per_s=5414 empty_batches=0
+[dp] step 35/854 loss=2.758 eps=6.363 lr=0.0008571 tokens=1.287e+06 tok_per_s=5677 empty_batches=0
+[dp] step 40/854 loss=2.587 eps=6.454 lr=0.0009762 tokens=1.477e+06 tok_per_s=5914 empty_batches=0
+[dp] step 45/854 loss=2.388 eps=6.545 lr=0.001 tokens=1.653e+06 tok_per_s=6098 empty_batches=0
+[dp] step 50/854 loss=2.19 eps=6.629 lr=0.0009998 tokens=1.832e+06 tok_per_s=6263 empty_batches=0
+[dp] step 55/854 loss=2.014 eps=6.681 lr=0.0009994 tokens=2.026e+06 tok_per_s=6410 empty_batches=0
+[dp] step 60/854 loss=1.833 eps=6.732 lr=0.0009989 tokens=2.21e+06 tok_per_s=6541 empty_batches=0
+[dp] step 65/854 loss=1.677 eps=6.784 lr=0.0009982 tokens=2.386e+06 tok_per_s=6638 empty_batches=0
+[dp] step 70/854 loss=1.599 eps=6.835 lr=0.0009974 tokens=2.575e+06 tok_per_s=6738 empty_batches=0
+[dp] step 75/854 loss=1.5 eps=6.887 lr=0.0009963 tokens=2.763e+06 tok_per_s=6828 empty_batches=0
+[dp] step 80/854 loss=1.379 eps=6.939 lr=0.0009951 tokens=2.949e+06 tok_per_s=6901 empty_batches=0
+[dp] step 85/854 loss=1.299 eps=6.99 lr=0.0009938 tokens=3.127e+06 tok_per_s=6968 empty_batches=0
+[dp] step 90/854 loss=1.234 eps=7.042 lr=0.0009923 tokens=3.314e+06 tok_per_s=7032 empty_batches=0
+[dp] step 95/854 loss=1.197 eps=7.093 lr=0.0009906 tokens=3.493e+06 tok_per_s=7092 empty_batches=0
+[dp] step 100/854 loss=1.177 eps=7.145 lr=0.0009887 tokens=3.685e+06 tok_per_s=7143 empty_batches=0
+[dp] step 105/854 loss=1.078 eps=7.197 lr=0.0009867 tokens=3.863e+06 tok_per_s=7189 empty_batches=0
+[dp] step 110/854 loss=1.064 eps=7.238 lr=0.0009845 tokens=4.06e+06 tok_per_s=7233 empty_batches=0
+[dp] step 115/854 loss=1.026 eps=7.269 lr=0.0009822 tokens=4.245e+06 tok_per_s=7272 empty_batches=0
+[dp] step 120/854 loss=0.9678 eps=7.3 lr=0.0009797 tokens=4.427e+06 tok_per_s=7312 empty_batches=0
+[dp] step 125/854 loss=0.8952 eps=7.331 lr=0.000977 tokens=4.619e+06 tok_per_s=7346 empty_batches=0
+[dp] step 130/854 loss=0.8797 eps=7.362 lr=0.0009742 tokens=4.81e+06 tok_per_s=7384 empty_batches=0
+[dp] step 135/854 loss=0.844 eps=7.393 lr=0.0009712 tokens=4.993e+06 tok_per_s=7414 empty_batches=0
+[dp] step 140/854 loss=0.8235 eps=7.424 lr=0.000968 tokens=5.18e+06 tok_per_s=7440 empty_batches=0
+[dp] step 145/854 loss=0.7905 eps=7.455 lr=0.0009647 tokens=5.359e+06 tok_per_s=7467 empty_batches=0
+[dp] step 150/854 loss=0.8067 eps=7.486 lr=0.0009613 tokens=5.541e+06 tok_per_s=7487 empty_batches=0
+[dp] step 155/854 loss=0.7449 eps=7.517 lr=0.0009577 tokens=5.728e+06 tok_per_s=7507 empty_batches=0
+[dp] step 160/854 loss=0.7153 eps=7.548 lr=0.0009539 tokens=5.915e+06 tok_per_s=7529 empty_batches=0
+[dp] step 165/854 loss=0.7348 eps=7.579 lr=0.00095 tokens=6.099e+06 tok_per_s=7546 empty_batches=0
+[dp] step 170/854 loss=0.6856 eps=7.611 lr=0.0009459 tokens=6.286e+06 tok_per_s=7566 empty_batches=0
+[dp] step 175/854 loss=0.6527 eps=7.642 lr=0.0009417 tokens=6.478e+06 tok_per_s=7586 empty_batches=0
+[dp] step 180/854 loss=0.631 eps=7.673 lr=0.0009374 tokens=6.656e+06 tok_per_s=7601 empty_batches=0
+[dp] step 185/854 loss=0.612 eps=7.704 lr=0.0009329 tokens=6.839e+06 tok_per_s=7619 empty_batches=0
+[dp] step 190/854 loss=0.6532 eps=7.735 lr=0.0009282 tokens=7.022e+06 tok_per_s=7634 empty_batches=0
+[dp] step 195/854 loss=0.6002 eps=7.766 lr=0.0009234 tokens=7.2e+06 tok_per_s=7649 empty_batches=0
+[dp] step 200/854 loss=0.5925 eps=7.797 lr=0.0009185 tokens=7.38e+06 tok_per_s=7664 empty_batches=0
+[dp] step 205/854 loss=0.5526 eps=7.828 lr=0.0009134 tokens=7.554e+06 tok_per_s=7678 empty_batches=0
+[dp] step 210/854 loss=0.5539 eps=7.859 lr=0.0009082 tokens=7.737e+06 tok_per_s=7688 empty_batches=0
+[dp] step 215/854 loss=0.5299 eps=7.89 lr=0.0009029 tokens=7.927e+06 tok_per_s=7702 empty_batches=0
+[dp] step 220/854 loss=0.5204 eps=7.921 lr=0.0008974 tokens=8.103e+06 tok_per_s=7715 empty_batches=0
+[dp] step 225/854 loss=0.5258 eps=7.953 lr=0.0008918 tokens=8.284e+06 tok_per_s=7723 empty_batches=0
+[dp] step 230/854 loss=0.4903 eps=7.974 lr=0.0008861 tokens=8.456e+06 tok_per_s=7734 empty_batches=0
+[dp] step 235/854 loss=0.477 eps=7.994 lr=0.0008803 tokens=8.644e+06 tok_per_s=7747 empty_batches=0
+[dp] step 240/854 loss=0.4917 eps=8.014 lr=0.0008743 tokens=8.827e+06 tok_per_s=7758 empty_batches=0
+[dp] step 245/854 loss=0.4724 eps=8.034 lr=0.0008682 tokens=9.007e+06 tok_per_s=7769 empty_batches=0
+[dp] step 250/854 loss=0.4866 eps=8.054 lr=0.000862 tokens=9.182e+06 tok_per_s=7776 empty_batches=0
+[dp] step 255/854 loss=0.4577 eps=8.074 lr=0.0008557 tokens=9.368e+06 tok_per_s=7786 empty_batches=0
+[dp] step 260/854 loss=0.4687 eps=8.094 lr=0.0008492 tokens=9.556e+06 tok_per_s=7795 empty_batches=0
+[dp] step 265/854 loss=0.4472 eps=8.114 lr=0.0008426 tokens=9.746e+06 tok_per_s=7804 empty_batches=0
+[dp] step 270/854 loss=0.4292 eps=8.134 lr=0.000836 tokens=9.924e+06 tok_per_s=7813 empty_batches=0
+[dp] step 275/854 loss=0.4578 eps=8.154 lr=0.0008292 tokens=1.012e+07 tok_per_s=7824 empty_batches=0
+[dp] step 280/854 loss=0.4238 eps=8.173 lr=0.0008223 tokens=1.03e+07 tok_per_s=7833 empty_batches=0
+[dp] step 285/854 loss=0.4284 eps=8.193 lr=0.0008153 tokens=1.05e+07 tok_per_s=7841 empty_batches=0
+[dp] step 290/854 loss=0.4242 eps=8.213 lr=0.0008083 tokens=1.068e+07 tok_per_s=7849 empty_batches=0
+[dp] step 295/854 loss=0.4137 eps=8.233 lr=0.0008011 tokens=1.086e+07 tok_per_s=7855 empty_batches=0
+[dp] step 300/854 loss=0.4164 eps=8.253 lr=0.0007938 tokens=1.104e+07 tok_per_s=7860 empty_batches=0
+[dp] step 305/854 loss=0.3959 eps=8.273 lr=0.0007865 tokens=1.123e+07 tok_per_s=7870 empty_batches=0
+[dp] step 310/854 loss=0.4173 eps=8.293 lr=0.000779 tokens=1.142e+07 tok_per_s=7877 empty_batches=0
+[dp] step 315/854 loss=0.4095 eps=8.313 lr=0.0007715 tokens=1.16e+07 tok_per_s=7883 empty_batches=0
+[dp] step 320/854 loss=0.4211 eps=8.333 lr=0.0007639 tokens=1.178e+07 tok_per_s=7887 empty_batches=0
+[dp] step 325/854 loss=0.3989 eps=8.353 lr=0.0007562 tokens=1.195e+07 tok_per_s=7894 empty_batches=0
+[dp] step 330/854 loss=0.3869 eps=8.372 lr=0.0007484 tokens=1.214e+07 tok_per_s=7901 empty_batches=0
+[dp] step 335/854 loss=0.408 eps=8.392 lr=0.0007405 tokens=1.232e+07 tok_per_s=7906 empty_batches=0
+[dp] step 340/854 loss=0.3689 eps=8.412 lr=0.0007326 tokens=1.25e+07 tok_per_s=7913 empty_batches=0
+[dp] step 345/854 loss=0.3754 eps=8.432 lr=0.0007246 tokens=1.269e+07 tok_per_s=7920 empty_batches=0
+[dp] step 350/854 loss=0.399 eps=8.452 lr=0.0007166 tokens=1.287e+07 tok_per_s=7926 empty_batches=0
+[dp] step 355/854 loss=0.3986 eps=8.472 lr=0.0007084 tokens=1.306e+07 tok_per_s=7931 empty_batches=0
+[dp] step 360/854 loss=0.3742 eps=8.492 lr=0.0007003 tokens=1.324e+07 tok_per_s=7937 empty_batches=0
+[dp] step 365/854 loss=0.3559 eps=8.512 lr=0.000692 tokens=1.342e+07 tok_per_s=7942 empty_batches=0
+[dp] step 370/854 loss=0.3531 eps=8.532 lr=0.0006837 tokens=1.361e+07 tok_per_s=7948 empty_batches=0
+[dp] step 375/854 loss=0.3629 eps=8.552 lr=0.0006754 tokens=1.379e+07 tok_per_s=7950 empty_batches=0
+[dp] step 380/854 loss=0.3671 eps=8.571 lr=0.000667 tokens=1.397e+07 tok_per_s=7954 empty_batches=0
+[dp] step 385/854 loss=0.3747 eps=8.591 lr=0.0006586 tokens=1.416e+07 tok_per_s=7961 empty_batches=0
+[dp] step 390/854 loss=0.3607 eps=8.611 lr=0.0006501 tokens=1.436e+07 tok_per_s=7966 empty_batches=0
+[dp] step 395/854 loss=0.366 eps=8.631 lr=0.0006416 tokens=1.454e+07 tok_per_s=7969 empty_batches=0
+[dp] step 400/854 loss=0.3661 eps=8.651 lr=0.0006331 tokens=1.473e+07 tok_per_s=7976 empty_batches=0
+[dp] step 405/854 loss=0.3855 eps=8.671 lr=0.0006245 tokens=1.492e+07 tok_per_s=7980 empty_batches=0
+[dp] step 410/854 loss=0.3861 eps=8.691 lr=0.0006159 tokens=1.509e+07 tok_per_s=7983 empty_batches=0
+[dp] step 415/854 loss=0.3493 eps=8.711 lr=0.0006073 tokens=1.529e+07 tok_per_s=7989 empty_batches=0
+[dp] step 420/854 loss=0.3938 eps=8.731 lr=0.0005987 tokens=1.547e+07 tok_per_s=7993 empty_batches=0
+[dp] step 425/854 loss=0.3387 eps=8.75 lr=0.00059 tokens=1.566e+07 tok_per_s=7999 empty_batches=0
+[dp] step 430/854 loss=0.3413 eps=8.77 lr=0.0005813 tokens=1.586e+07 tok_per_s=8001 empty_batches=0
+[dp] step 435/854 loss=0.3402 eps=8.79 lr=0.0005726 tokens=1.604e+07 tok_per_s=8005 empty_batches=0
+[dp] step 440/854 loss=0.3629 eps=8.81 lr=0.0005639 tokens=1.623e+07 tok_per_s=8009 empty_batches=0
+[dp] step 445/854 loss=0.3203 eps=8.83 lr=0.0005552 tokens=1.642e+07 tok_per_s=8012 empty_batches=0
+[dp] step 450/854 loss=0.3339 eps=8.85 lr=0.0005465 tokens=1.66e+07 tok_per_s=8015 empty_batches=0
+[dp] step 455/854 loss=0.3837 eps=8.87 lr=0.0005378 tokens=1.68e+07 tok_per_s=8019 empty_batches=0
+[dp] step 460/854 loss=0.3674 eps=8.885 lr=0.0005291 tokens=1.698e+07 tok_per_s=8022 empty_batches=0
+[dp] step 465/854 loss=0.3488 eps=8.898 lr=0.0005204 tokens=1.716e+07 tok_per_s=8026 empty_batches=0
+[dp] step 470/854 loss=0.3285 eps=8.912 lr=0.0005117 tokens=1.734e+07 tok_per_s=8027 empty_batches=0
+[dp] step 475/854 loss=0.3166 eps=8.925 lr=0.0005031 tokens=1.753e+07 tok_per_s=8031 empty_batches=0
+[dp] step 480/854 loss=0.3529 eps=8.939 lr=0.0004944 tokens=1.771e+07 tok_per_s=8034 empty_batches=0
+[dp] step 485/854 loss=0.3557 eps=8.952 lr=0.0004858 tokens=1.79e+07 tok_per_s=8036 empty_batches=0
+[dp] step 490/854 loss=0.3292 eps=8.966 lr=0.0004772 tokens=1.808e+07 tok_per_s=8039 empty_batches=0
+[dp] step 495/854 loss=0.3242 eps=8.979 lr=0.0004686 tokens=1.826e+07 tok_per_s=8041 empty_batches=0
+[dp] step 500/854 loss=0.3502 eps=8.992 lr=0.0004601 tokens=1.844e+07 tok_per_s=8042 empty_batches=0
+[dp] step 505/854 loss=0.3283 eps=9.006 lr=0.0004516 tokens=1.862e+07 tok_per_s=8042 empty_batches=0
+[dp] step 510/854 loss=0.3313 eps=9.019 lr=0.0004431 tokens=1.881e+07 tok_per_s=8045 empty_batches=0
+[dp] step 515/854 loss=0.328 eps=9.033 lr=0.0004347 tokens=1.899e+07 tok_per_s=8048 empty_batches=0
+[dp] step 520/854 loss=0.3022 eps=9.046 lr=0.0004263 tokens=1.918e+07 tok_per_s=8049 empty_batches=0
+[dp] step 525/854 loss=0.3334 eps=9.06 lr=0.0004179 tokens=1.936e+07 tok_per_s=8052 empty_batches=0
+[dp] step 530/854 loss=0.3263 eps=9.073 lr=0.0004096 tokens=1.955e+07 tok_per_s=8054 empty_batches=0
+[dp] step 535/854 loss=0.3322 eps=9.087 lr=0.0004014 tokens=1.975e+07 tok_per_s=8056 empty_batches=0
+[dp] step 540/854 loss=0.318 eps=9.1 lr=0.0003932 tokens=1.993e+07 tok_per_s=8056 empty_batches=0
+[dp] step 545/854 loss=0.3095 eps=9.114 lr=0.0003851 tokens=2.012e+07 tok_per_s=8060 empty_batches=0
+[dp] step 550/854 loss=0.3301 eps=9.127 lr=0.000377 tokens=2.031e+07 tok_per_s=8062 empty_batches=0
+[dp] step 555/854 loss=0.3172 eps=9.141 lr=0.000369 tokens=2.049e+07 tok_per_s=8061 empty_batches=0
+[dp] step 560/854 loss=0.3116 eps=9.154 lr=0.000361 tokens=2.068e+07 tok_per_s=8063 empty_batches=0
+[dp] step 565/854 loss=0.3164 eps=9.168 lr=0.0003532 tokens=2.087e+07 tok_per_s=8066 empty_batches=0
+[dp] step 570/854 loss=0.33 eps=9.181 lr=0.0003454 tokens=2.106e+07 tok_per_s=8070 empty_batches=0
+[dp] step 575/854 loss=0.319 eps=9.195 lr=0.0003377 tokens=2.125e+07 tok_per_s=8071 empty_batches=0
+[dp] step 580/854 loss=0.3237 eps=9.208 lr=0.00033 tokens=2.143e+07 tok_per_s=8072 empty_batches=0
+[dp] step 585/854 loss=0.3176 eps=9.222 lr=0.0003225 tokens=2.162e+07 tok_per_s=8074 empty_batches=0
+[dp] step 590/854 loss=0.3175 eps=9.235 lr=0.000315 tokens=2.179e+07 tok_per_s=8076 empty_batches=0
+[dp] step 595/854 loss=0.3103 eps=9.249 lr=0.0003076 tokens=2.197e+07 tok_per_s=8077 empty_batches=0
+[dp] step 600/854 loss=0.3269 eps=9.262 lr=0.0003004 tokens=2.216e+07 tok_per_s=8079 empty_batches=0
+[dp] step 605/854 loss=0.318 eps=9.275 lr=0.0002932 tokens=2.234e+07 tok_per_s=8081 empty_batches=0
+[dp] step 610/854 loss=0.3166 eps=9.289 lr=0.0002861 tokens=2.253e+07 tok_per_s=8082 empty_batches=0
+[dp] step 615/854 loss=0.3261 eps=9.302 lr=0.0002791 tokens=2.271e+07 tok_per_s=8084 empty_batches=0
+[dp] step 620/854 loss=0.3055 eps=9.316 lr=0.0002722 tokens=2.29e+07 tok_per_s=8086 empty_batches=0
+[dp] step 625/854 loss=0.2967 eps=9.329 lr=0.0002654 tokens=2.308e+07 tok_per_s=8088 empty_batches=0
+[dp] step 630/854 loss=0.3193 eps=9.343 lr=0.0002587 tokens=2.326e+07 tok_per_s=8088 empty_batches=0
+[dp] step 635/854 loss=0.3117 eps=9.356 lr=0.0002521 tokens=2.345e+07 tok_per_s=8091 empty_batches=0
+[dp] step 640/854 loss=0.2978 eps=9.37 lr=0.0002456 tokens=2.365e+07 tok_per_s=8092 empty_batches=0
+[dp] step 645/854 loss=0.3142 eps=9.383 lr=0.0002393 tokens=2.383e+07 tok_per_s=8093 empty_batches=0
+[dp] step 650/854 loss=0.3428 eps=9.397 lr=0.000233 tokens=2.401e+07 tok_per_s=8094 empty_batches=0
+[dp] step 655/854 loss=0.3282 eps=9.41 lr=0.0002269 tokens=2.419e+07 tok_per_s=8095 empty_batches=0
+[dp] step 660/854 loss=0.3339 eps=9.424 lr=0.0002209 tokens=2.437e+07 tok_per_s=8096 empty_batches=0
+[dp] step 665/854 loss=0.3123 eps=9.437 lr=0.000215 tokens=2.456e+07 tok_per_s=8098 empty_batches=0
+[dp] step 670/854 loss=0.311 eps=9.451 lr=0.0002093 tokens=2.474e+07 tok_per_s=8099 empty_batches=0
+[dp] step 675/854 loss=0.3053 eps=9.464 lr=0.0002037 tokens=2.493e+07 tok_per_s=8100 empty_batches=0
+[dp] step 680/854 loss=0.3112 eps=9.478 lr=0.0001982 tokens=2.511e+07 tok_per_s=8102 empty_batches=0
+[dp] step 685/854 loss=0.3041 eps=9.491 lr=0.0001928 tokens=2.529e+07 tok_per_s=8103 empty_batches=0
+[dp] step 690/854 loss=0.3354 eps=9.505 lr=0.0001876 tokens=2.547e+07 tok_per_s=8103 empty_batches=0
+[dp] step 695/854 loss=0.3351 eps=9.518 lr=0.0001825 tokens=2.565e+07 tok_per_s=8105 empty_batches=0
+[dp] step 700/854 loss=0.3373 eps=9.532 lr=0.0001775 tokens=2.584e+07 tok_per_s=8106 empty_batches=0
+[dp] step 705/854 loss=0.3003 eps=9.545 lr=0.0001727 tokens=2.603e+07 tok_per_s=8107 empty_batches=0
+[dp] step 710/854 loss=0.3399 eps=9.558 lr=0.0001681 tokens=2.62e+07 tok_per_s=8108 empty_batches=0
+[dp] step 715/854 loss=0.316 eps=9.572 lr=0.0001635 tokens=2.639e+07 tok_per_s=8110 empty_batches=0
+[dp] step 720/854 loss=0.3039 eps=9.585 lr=0.0001591 tokens=2.658e+07 tok_per_s=8112 empty_batches=0
+[dp] step 725/854 loss=0.3062 eps=9.599 lr=0.0001549 tokens=2.676e+07 tok_per_s=8112 empty_batches=0
+[dp] step 730/854 loss=0.2883 eps=9.612 lr=0.0001508 tokens=2.695e+07 tok_per_s=8114 empty_batches=0
+[dp] step 735/854 loss=0.2959 eps=9.626 lr=0.0001469 tokens=2.713e+07 tok_per_s=8116 empty_batches=0
+[dp] step 740/854 loss=0.3083 eps=9.639 lr=0.0001431 tokens=2.732e+07 tok_per_s=8117 empty_batches=0
+[dp] step 745/854 loss=0.3248 eps=9.653 lr=0.0001394 tokens=2.751e+07 tok_per_s=8118 empty_batches=0
+[dp] step 750/854 loss=0.3113 eps=9.666 lr=0.0001359 tokens=2.77e+07 tok_per_s=8119 empty_batches=0
+[dp] step 755/854 loss=0.2952 eps=9.68 lr=0.0001326 tokens=2.788e+07 tok_per_s=8120 empty_batches=0
+[dp] step 760/854 loss=0.3198 eps=9.693 lr=0.0001294 tokens=2.806e+07 tok_per_s=8121 empty_batches=0
+[dp] step 765/854 loss=0.3006 eps=9.707 lr=0.0001264 tokens=2.824e+07 tok_per_s=8123 empty_batches=0
+[dp] step 770/854 loss=0.3126 eps=9.72 lr=0.0001236 tokens=2.842e+07 tok_per_s=8124 empty_batches=0
+[dp] step 775/854 loss=0.3 eps=9.734 lr=0.0001209 tokens=2.859e+07 tok_per_s=8126 empty_batches=0
+[dp] step 780/854 loss=0.3135 eps=9.747 lr=0.0001183 tokens=2.878e+07 tok_per_s=8126 empty_batches=0
+[dp] step 785/854 loss=0.2882 eps=9.761 lr=0.0001159 tokens=2.896e+07 tok_per_s=8128 empty_batches=0
+[dp] step 790/854 loss=0.3006 eps=9.774 lr=0.0001137 tokens=2.915e+07 tok_per_s=8128 empty_batches=0
+[dp] step 795/854 loss=0.3249 eps=9.788 lr=0.0001117 tokens=2.933e+07 tok_per_s=8129 empty_batches=0
+[dp] step 800/854 loss=0.3257 eps=9.801 lr=0.0001098 tokens=2.95e+07 tok_per_s=8130 empty_batches=0
+[dp] step 805/854 loss=0.2964 eps=9.815 lr=0.0001081 tokens=2.969e+07 tok_per_s=8132 empty_batches=0
+[dp] step 810/854 loss=0.333 eps=9.828 lr=0.0001065 tokens=2.987e+07 tok_per_s=8134 empty_batches=0
+[dp] step 815/854 loss=0.3017 eps=9.841 lr=0.0001051 tokens=3.007e+07 tok_per_s=8135 empty_batches=0
+[dp] step 820/854 loss=0.303 eps=9.855 lr=0.0001039 tokens=3.026e+07 tok_per_s=8137 empty_batches=0
+[dp] step 825/854 loss=0.3061 eps=9.868 lr=0.0001028 tokens=3.044e+07 tok_per_s=8138 empty_batches=0
+[dp] step 830/854 loss=0.2947 eps=9.882 lr=0.0001019 tokens=3.062e+07 tok_per_s=8139 empty_batches=0
+[dp] step 835/854 loss=0.3387 eps=9.895 lr=0.0001012 tokens=3.08e+07 tok_per_s=8140 empty_batches=0
+[dp] step 840/854 loss=0.3001 eps=9.909 lr=0.0001007 tokens=3.099e+07 tok_per_s=8141 empty_batches=0
+[dp] step 845/854 loss=0.2872 eps=9.922 lr=0.0001003 tokens=3.117e+07 tok_per_s=8142 empty_batches=0
+[dp] step 850/854 loss=0.3073 eps=9.936 lr=0.0001001 tokens=3.136e+07 tok_per_s=8142 empty_batches=0
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2826.41it/s]
+bias calibration: q=0.9999 public ppl base 24.403 trained-bias 127.628 calibrated 29.593 (tolerance met: False)
+wandb: updating run metadata
+wandb: uploading history steps 171-171, summary, console lines 179-179
+wandb: 
+wandb: Run history:
+wandb:        empty_batches ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb:                  eps ▁▂▂▂▃▃▃▃▃▄▄▄▄▄▄▄▅▅▅▆▆▆▆▆▆▇▇▇▇▇▇▇▇▇██████
+wandb:  init_gap_owner_mean ▁
+wandb: init_gap_public_mean ▁
+wandb:                 loss ████▇▃▃▂▂▂▂▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁
+wandb:                   lr ▁▄████▇▇▇▇▇▆▆▆▆▅▅▅▅▅▅▄▄▄▄▃▃▃▃▃▂▂▂▂▂▂▂▂▁▁
+wandb:                 step ▁▁▁▂▂▂▂▂▃▃▃▃▃▃▃▃▄▄▄▄▄▅▅▅▅▆▆▆▆▆▆▆▆▆▇▇▇▇██
+wandb:                 time ▁▁▁▁▂▂▃▃▃▃▄▄▄▄▄▄▄▅▅▅▅▅▅▅▅▆▆▆▆▆▆▆▇▇▇▇▇███
+wandb:            tok_per_s ▁▄▅▅▅▆▆▆▇▇▇▇▇▇▇▇▇███████████████████████
+wandb:               tokens ▁▁▁▁▂▂▂▂▂▂▃▃▃▃▃▄▄▄▄▅▅▅▅▅▅▅▆▆▆▆▇▇▇▇▇▇▇███
+wandb: 
+wandb: Run summary:
+wandb:        empty_batches 0
+wandb:                  eps 9.93583
+wandb:            gpu_hours 1.07518
+wandb:  init_gap_owner_mean 0.77951
+wandb: init_gap_public_mean -0.10053
+wandb:                 loss 0.30731
+wandb:                   lr 0.0001
+wandb:                 step 850
+wandb:                 time 1795608770.55145
+wandb:            tok_per_s 8142.49197
+wandb:                   +2 ...
+wandb: 
+wandb: 🚀 View run train_expert_gen_R3_t2v3_dp_e8_20261125-110838 at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-t2v3-dp-e8-1125-cis0ch-ip-10-0-193-36.ec2.internal
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: /tmp/wandb/wandb/run-20261125_110838-flexdp-t2v3-dp-e8-1125-cis0ch-ip-10-0-193-36.ec2.internal/logs
+release -> /opt/repo/releases/train_expert_gen_R3_t2v3_dp_e8_20261125-110838
+++ rel resp t2v3_dp_e8
+++ ls -d releases/train_expert_resp_R3_t2v3_dp_e8_20261125-091143
+++ grep -v -e -rt_ -e -mc_
+++ tail -1
++ R=releases/train_expert_resp_R3_t2v3_dp_e8_20261125-091143
+++ rel cardio t2v3_dp_e8
+++ ls -d releases/train_expert_cardio_R3_t2v3_dp_e8_20261125-101530
+++ grep -v -e -rt_ -e -mc_
+++ tail -1
++ K=releases/train_expert_cardio_R3_t2v3_dp_e8_20261125-101530
+++ rel gen t2v3_dp_e8
+++ ls -d releases/train_expert_gen_R3_t2v3_dp_e8_20261125-110838
+++ grep -v -e -rt_ -e -mc_
+++ tail -1
++ G=releases/train_expert_gen_R3_t2v3_dp_e8_20261125-110838
++ python -m flexdp.launch configs/t2v3_dp_dev.yaml kind=gate1 'reuse_releases=[releases/train_expert_resp_R3_t2v3_dp_e8_20261125-091143,releases/train_expert_cardio_R3_t2v3_dp_e8_20261125-101530,releases/train_expert_gen_R3_t2v3_dp_e8_20261125-110838]' tag=t2v3_dp_e8
+wandb: [wandb.login()] Loaded credentials for https://api.forge.coreweave.com from WANDB_API_KEY.
+wandb: Currently logged in as: klo-kai-lo (klokailo) to https://api.forge.coreweave.com. Use `wandb login --relogin` to force relogin
+wandb: Tracking run with wandb version 0.31.2
+wandb: Run data is saved locally in /tmp/wandb/wandb/run-20261125_121346-flexdp-t2v3-dp-e8-1125-4thcvt-ip-10-0-193-36.ec2.internal
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run gate1_eval_t2v3_dp_e8_20261125-121345
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-t2v3-dp-e8-1125-4thcvt-ip-10-0-193-36.ec2.internal
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2876.08it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2792.03it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2833.54it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2811.22it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2760.83it/s]
+wandb: uploading history steps 0-0, summary
+wandb: 
+wandb: Run history:
+wandb: in_domain_gain_vs_base_pct/cardio ▁
+wandb:    in_domain_gain_vs_base_pct/gen ▁
+wandb:   in_domain_gain_vs_base_pct/resp ▁
+wandb:                  merge_gap/cardio ▁
+wandb:                     merge_gap/gen ▁
+wandb:                    merge_gap/resp ▁
+wandb:                   ppl/base/cardio ▁
+wandb:                      ppl/base/gen ▁
+wandb:                   ppl/base/public ▁
+wandb:                   ppl/base/pubmed ▁
+wandb:                               +34 ...
+wandb: 
+wandb: Run summary:
+wandb: in_domain_gain_vs_base_pct/cardio 87.25529
+wandb:    in_domain_gain_vs_base_pct/gen 84.15197
+wandb:   in_domain_gain_vs_base_pct/resp 82.8712
+wandb:                  merge_gap/cardio 1.34999
+wandb:                     merge_gap/gen 2.14345
+wandb:                    merge_gap/resp 1.97999
+wandb:                   ppl/base/cardio 25.26834
+wandb:                      ppl/base/gen 27.29251
+wandb:                   ppl/base/public 24.65109
+wandb:                   ppl/base/pubmed 22.17764
+wandb:                               +34 ...
+wandb: 
+wandb: 🚀 View run gate1_eval_t2v3_dp_e8_20261125-121345 at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-t2v3-dp-e8-1125-4thcvt-ip-10-0-193-36.ec2.internal
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: /tmp/wandb/wandb/run-20261125_121346-flexdp-t2v3-dp-e8-1125-4thcvt-ip-10-0-193-36.ec2.internal/logs
+{
+ "ppl": {
+  "base": {
+   "public": 24.651087055048432,
+   "resp": 24.353333202947933,
+   "cardio": 25.26833572469103,
+   "gen": 27.292514445174202,
+   "pubmed": 22.1776355492829
+  },
+  "standalone_resp": {
+   "public": 30.428919608762065,
+   "resp": 2.1914453848267774,
+   "cardio": 8.85837405382327,
+   "gen": 10.767357719995708,
+   "pubmed": 30.164408632912743
+  },
+  "standalone_cardio": {
+   "public": 30.69488459970306,
+   "resp": 13.32906253080676,
+   "cardio": 1.8703882070947382,
+   "gen": 16.774797711627958,
+   "pubmed": 32.35205699887705
+  },
+  "standalone_gen": {
+   "public": 29.923665890073654,
+   "resp": 9.109301497047415,
+   "cardio": 8.522180280555173,
+   "gen": 2.181872977920116,
+   "pubmed": 32.993445319024644
+  },
+  "merged": {
+   "public": 38.49663753994373,
+   "resp": 4.1714341581256695,
+   "cardio": 3.220375533941339,
+   "gen": 4.3253250185477725,
+   "pubmed": 54.21743298818078
+  }
+ },
+ "routing_acc_mean": {
+  "standalone_resp": {
+   "public": 0.9997434020042419,
+   "resp": 0.44612541794776917,
+   "cardio": null,
+   "gen": null,
+   "pubmed": null
+  },
+  "standalone_cardio": {
+   "public": 0.9997004270553589,
+   "resp": null,
+   "cardio": 0.46155846118927,
+   "gen": null,
+   "pubmed": null
+  },
+  "standalone_gen": {
+   "public": 0.9995750784873962,
+   "resp": null,
+   "cardio": null,
+   "gen": 0.4665246903896332,
+   "pubmed": null
+  },
+  "merged": {
+   "public": 0.9980823993682861,
+   "resp": 0.19699245691299438,
+   "cardio": 0.2972639799118042,
+   "gen": 0.2574731111526489,
+   "pubmed": null
+  }
+ },
+ "merge_gap": {
+  "resp": 1.9799887732988921,
+  "cardio": 1.3499873268466007,
+  "gen": 2.1434520406276567
+ },
+ "public_ppl_change_pct": 56.166084903179915,
+ "in_domain_gain_vs_base_pct": {
+  "resp": 82.87119827350482,
+  "cardio": 87.25529227952065,
+  "gen": 84.15197314546968
+ },
+ "merged_routing_acc_per_layer": {
+  "public": [
+   0.9998860955238342,
+   0.9998576641082764,
+   0.9998860955238342,
+   0.9999051094055176,
+   0.9998671412467957,
+   0.9998766183853149,
+   0.9999240636825562,
+   0.9999145865440369,
+   0.9997342824935913,
+   0.9997437596321106,
+   0.9997437596321106,
+   1.0,
+   0.9995160102844238,
+   0.9996299147605896,
+   0.9990225434303284,
+   0.998206377029419,
+   0.9973143339157104,
+   0.9972858428955078,
+   0.9944767951965332,
+   0.9950841665267944,
+   0.980108916759491,
+   0.9965930581092834,
+   0.9979975819587708,
+   0.9992123246192932,
+   0.9991554021835327,
+   0.9992123246192932,
+   0.9995160102844238,
+   0.9995539784431458,
+   0.9995445013046265,
+   0.9927021861076355
+  ],
+  "resp": [
+   0.00019163763499818742,
+   0.05496515706181526,
+   0.009355400688946247,
+   0.20379790663719177,
+   0.18308362364768982,
+   0.1676829308271408,
+   0.13456445932388306,
+   0.06996515393257141,
+   0.1252439022064209,
+   0.08191637694835663,
+   0.08393727988004684,
+   0.0,
+   0.3400174081325531,
+   0.376045286655426,
+   0.25008711218833923,
+   0.25008711218833923,
+   0.3084843158721924,
+   0.40385016798973083,
+   0.3191986083984375,
+   0.35482579469680786,
+   0.35426828265190125,
+   0.3707142770290375,
+   0.26648083329200745,
+   0.3291114866733551,
+   0.2542682886123657,
+   0.20904181897640228,
+   0.15219512581825256,
+   0.149303138256073,
+   0.07353658229112625,
+   0.03355400636792183
+  ],
+  "cardio": [
+   0.0,
+   0.04138103500008583,
+   0.06342033296823502,
+   0.12229375541210175,
+   0.1642727106809616,
+   0.08252569288015366,
+   0.18896783888339996,
+   0.14171892404556274,
+   0.20836520195007324,
+   0.1227526143193245,
+   0.07950831949710846,
+   0.0,
+   0.3678685128688812,
+   0.2062099426984787,
+   0.596103847026825,
+   0.7640474438667297,
+   0.7697206735610962,
+   0.5237009525299072,
+   0.6866943836212158,
+   0.24494904279708862,
+   0.07592085003852844,
+   0.537021815776825,
+   0.2796418070793152,
+   0.468150794506073,
+   0.4559839963912964,
+   0.4878818690776825,
+   0.49678102135658264,
+   0.33755579590797424,
+   0.23991546034812927,
+   0.16456471383571625
+  ],
+  "gen": [
+   0.0002242215268779546,
+   0.034319907426834106,
+   0.02331903949379921,
+   0.09829311072826385,
+   0.143655925989151,
+   0.28757813572883606,
+   0.12305557727813721,
+   0.11799658089876175,
+   0.19982342422008514,
+   0.34126517176628113,
+   0.20803554356098175,
+   0.0,
+   0.4508954882621765,
+   0.41071778535842896,
+   0.3738193213939667,
+   0.18855629861354828,
+   0.12861907482147217,
+   0.23711426556110382,
+   0.2377869337797165,
+   0.5572325587272644,
+   0.6919896602630615,
+   0.4235404431819916,
+   0.6533815264701843,
+   0.32258471846580505,
+   0.3344404399394989,
+   0.33019423484802246,
+   0.21219764649868011,
+   0.11952409148216248,
+   0.17330923676490784,
+   0.3007231056690216
+  ],
+  "pubmed": null
+ },
+ "uniform_acc": 0.25
+}
++ python -m flexdp.launch configs/t2v3_dp_dev.yaml kind=merge_calibrate 'releases=[releases/train_expert_resp_R3_t2v3_dp_e8_20261125-091143,releases/train_expert_cardio_R3_t2v3_dp_e8_20261125-101530,releases/train_expert_gen_R3_t2v3_dp_e8_20261125-110838]' tag=t2v3_dp_e8
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2961.77it/s]
+merge bias calibration: common q=0.9999 merged public ppl base 24.403 before 37.979 calibrated 37.981 (tolerance met: False)
+merge-calibrated releases -> /opt/repo/releases/train_expert_resp_R3_t2v3_dp_e8_20261125-091143-mc_t2v3_dp_e8 /opt/repo/releases/train_expert_cardio_R3_t2v3_dp_e8_20261125-101530-mc_t2v3_dp_e8 /opt/repo/releases/train_expert_gen_R3_t2v3_dp_e8_20261125-110838-mc_t2v3_dp_e8
+wandb: [wandb.login()] Loaded credentials for https://api.forge.coreweave.com from WANDB_API_KEY.
+wandb: Currently logged in as: klo-kai-lo (klokailo) to https://api.forge.coreweave.com. Use `wandb login --relogin` to force relogin
+wandb: Tracking run with wandb version 0.31.2
+wandb: Run data is saved locally in /tmp/wandb/wandb/run-20261125_121554-flexdp-t2v3-dp-e8-1125-2cvmn3-ip-10-0-193-36.ec2.internal
+wandb: Run `wandb offline` to turn off syncing.
+wandb: Syncing run merge_cal_eval_t2v3_dp_e8_20261125-121554
+wandb: ⭐️ View project at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: 🚀 View run at https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-t2v3-dp-e8-1125-2cvmn3-ip-10-0-193-36.ec2.internal
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2816.15it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2888.51it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2806.56it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2856.76it/s]
+Loading weights:   0%|          | 0/272 [00:00<?, ?it/s]Loading weights: 100%|██████████| 272/272 [00:00<00:00, 2852.79it/s]
+wandb: updating run metadata
+wandb: 
+wandb: Run history:
+wandb: in_domain_gain_vs_base_pct/cardio ▁
+wandb:    in_domain_gain_vs_base_pct/gen ▁
+wandb:   in_domain_gain_vs_base_pct/resp ▁
+wandb:                  merge_gap/cardio ▁
+wandb:                     merge_gap/gen ▁
+wandb:                    merge_gap/resp ▁
+wandb:                   ppl/base/cardio ▁
+wandb:                      ppl/base/gen ▁
+wandb:                   ppl/base/public ▁
+wandb:                   ppl/base/pubmed ▁
+wandb:                               +34 ...
+wandb: 
+wandb: Run summary:
+wandb: in_domain_gain_vs_base_pct/cardio 87.25593
+wandb:    in_domain_gain_vs_base_pct/gen 84.15094
+wandb:   in_domain_gain_vs_base_pct/resp 82.87454
+wandb:                  merge_gap/cardio 1.34981
+wandb:                     merge_gap/gen 2.14348
+wandb:                    merge_gap/resp 1.97911
+wandb:                   ppl/base/cardio 25.26834
+wandb:                      ppl/base/gen 27.29251
+wandb:                   ppl/base/public 24.65109
+wandb:                   ppl/base/pubmed 22.17764
+wandb:                               +34 ...
+wandb: 
+wandb: 🚀 View run merge_cal_eval_t2v3_dp_e8_20261125-121554 at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1/runs/flexdp-t2v3-dp-e8-1125-2cvmn3-ip-10-0-193-36.ec2.internal
+wandb: ⭐️ View project at: https://forge.coreweave.com/wandb/klokailo/flexolmo-dp-track1
+wandb: Synced 5 W&B file(s), 0 media file(s), 0 artifact file(s) and 0 other file(s)
+wandb: Find logs at: /tmp/wandb/wandb/run-20261125_121554-flexdp-t2v3-dp-e8-1125-2cvmn3-ip-10-0-193-36.ec2.internal/logs
+{
+ "ppl": {
+  "base": {
+   "public": 24.651087055048432,
+   "resp": 24.353333202947933,
+   "cardio": 25.26833572469103,
+   "gen": 27.292514445174202,
+   "pubmed": 22.1776355492829
+  },
+  "standalone_resp": {
+   "public": 30.432259037345084,
+   "resp": 2.191510782463078,
+   "cardio": 8.858376900383567,
+   "gen": 10.767805586478904,
+   "pubmed": 30.1640242182469
+  },
+  "standalone_cardio": {
+   "public": 30.693665300076628,
+   "resp": 13.329684096658424,
+   "cardio": 1.8704054101347043,
+   "gen": 16.774939662692464,
+   "pubmed": 32.35331941941568
+  },
+  "standalone_gen": {
+   "public": 29.922862575177085,
+   "resp": 9.108598302424367,
+   "cardio": 8.522852877662146,
+   "gen": 2.1821260734251577,
+   "pubmed": 32.994516404005964
+  },
+  "merged": {
+   "public": 38.49419068913331,
+   "resp": 4.17062029182428,
+   "cardio": 3.2202148846857597,
+   "gen": 4.325606036190575,
+   "pubmed": 54.22685315966286
+  }
+ },
+ "routing_acc_mean": {
+  "standalone_resp": {
+   "public": 0.9997434020042419,
+   "resp": 0.4461248815059662,
+   "cardio": null,
+   "gen": null,
+   "pubmed": null
+  },
+  "standalone_cardio": {
+   "public": 0.9997004270553589,
+   "resp": null,
+   "cardio": 0.4615575075149536,
+   "gen": null,
+   "pubmed": null
+  },
+  "standalone_gen": {
+   "public": 0.9995754361152649,
+   "resp": null,
+   "cardio": null,
+   "gen": 0.46652933955192566,
+   "pubmed": null
+  },
+  "merged": {
+   "public": 0.9980837106704712,
+   "resp": 0.19699014723300934,
+   "cardio": 0.29725006222724915,
+   "gen": 0.2574717104434967,
+   "pubmed": null
+  }
+ },
+ "merge_gap": {
+  "resp": 1.979109509361202,
+  "cardio": 1.3498094745510554,
+  "gen": 2.143479962765417
+ },
+ "public_ppl_change_pct": 56.15615896845358,
+ "in_domain_gain_vs_base_pct": {
+  "resp": 82.87454018278109,
+  "cardio": 87.25592805251866,
+  "gen": 84.15094349448839
+ },
+ "merged_routing_acc_per_layer": {
+  "public": [
+   0.9998860955238342,
+   0.9998576641082764,
+   0.9998860955238342,
+   0.9999051094055176,
+   0.9998671412467957,
+   0.9998766183853149,
+   0.9999240636825562,
+   0.9999145865440369,
+   0.9997342824935913,
+   0.9997437596321106,
+   0.9997437596321106,
+   1.0,
+   0.9995160102844238,
+   0.9996299147605896,
+   0.9990225434303284,
+   0.998206377029419,
+   0.9973143339157104,
+   0.9973143339157104,
+   0.9944767951965332,
+   0.9950841665267944,
+   0.9800899624824524,
+   0.9966025948524475,
+   0.9979975819587708,
+   0.9992123246192932,
+   0.9991554021835327,
+   0.9992123246192932,
+   0.9995254874229431,
+   0.9995539784431458,
+   0.9995539784431458,
+   0.9927021861076355
+  ],
+  "resp": [
+   0.00019163763499818742,
+   0.05496515706181526,
+   0.009355400688946247,
+   0.20376306772232056,
+   0.18308362364768982,
+   0.1676829308271408,
+   0.13454703986644745,
+   0.06996515393257141,
+   0.12531359493732452,
+   0.08191637694835663,
+   0.08393727988004684,
+   0.0,
+   0.3400000035762787,
+   0.3759756088256836,
+   0.25006967782974243,
+   0.250052273273468,
+   0.3085017502307892,
+   0.40386760234832764,
+   0.31912893056869507,
+   0.3549303114414215,
+   0.3541986048221588,
+   0.37069687247276306,
+   0.2665679454803467,
+   0.32897213101387024,
+   0.25432056188583374,
+   0.20902438461780548,
+   0.15217770636081696,
+   0.14935539662837982,
+   0.07358884811401367,
+   0.03355400636792183
+  ],
+  "cardio": [
+   0.0,
+   0.04138103500008583,
+   0.06343423575162888,
+   0.12229375541210175,
+   0.1642727106809616,
+   0.08255349844694138,
+   0.18894003331661224,
+   0.1417328268289566,
+   0.20836520195007324,
+   0.12271090596914291,
+   0.07946660369634628,
+   0.0,
+   0.3679519593715668,
+   0.20623774826526642,
+   0.5961455702781677,
+   0.7640613317489624,
+   0.7696511149406433,
+   0.5236313939094543,
+   0.6866665482521057,
+   0.244893416762352,
+   0.0760042816400528,
+   0.5370635390281677,
+   0.27961400151252747,
+   0.4679561257362366,
+   0.45566415786743164,
+   0.48803481459617615,
+   0.49678102135658264,
+   0.3375279903411865,
+   0.23992936313152313,
+   0.16453689336776733
+  ],
+  "gen": [
+   0.0002242215268779546,
+   0.034319907426834106,
+   0.02331903949379921,
+   0.09827909618616104,
+   0.14369797706604004,
+   0.28756409883499146,
+   0.12305557727813721,
+   0.11801059544086456,
+   0.19982342422008514,
+   0.3412371277809143,
+   0.20804955065250397,
+   0.0,
+   0.45095154643058777,
+   0.41071778535842896,
+   0.37387537956237793,
+   0.1885843276977539,
+   0.12867513298988342,
+   0.23715631663799286,
+   0.2376888394355774,
+   0.5571624636650085,
+   0.6920037269592285,
+   0.4235684871673584,
+   0.6533395051956177,
+   0.32286497950553894,
+   0.3342442214488983,
+   0.33018022775650024,
+   0.21204349398612976,
+   0.11958014219999313,
+   0.1732671856880188,
+   0.30066704750061035
+  ],
+  "pubmed": null
+ },
+ "uniform_acc": 0.25
+}
++ exit 0
+[entry] job script exit code 0 at Wed Nov 25 12:17:04 UTC 2026

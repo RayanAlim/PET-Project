@@ -874,6 +874,72 @@ so on public tokens the gap to the public row has standard deviation κ and its 
 
 - Separation goes from about half a logit to about twelve; the public cost disappears and the in-domain gain is essentially kept (−9.6% against −10.7%). On this evidence the candidate went to the hospital data once at ε = 8 with κ = 2 (`scripts/sm/jobs/t2_dp_dev_v4_e8.sh`, job `flexdp-t2-dp-v4-e8-1125`); the remaining stand-in runs (κ = 1, frozen plain init, κ = 2 at ε = 1, κ = 4) are sensitivity checks.
 
+### Recipe v4 on the two-hospital data at ε = 8 (dev model, κ = 2): the public-text penalty is gone and the in-domain loss is close to non-private
+
+Job `flexdp-t2-dp-v4-e8-1125` at commit 9da8ace (`configs/t2_dp_dev_v4.yaml`, `scripts/sm/jobs/t2_dp_dev_v4_e8.sh`), raw results in `results/sm/flexdp-t2-dp-v4-e8-1125/`. Same data, splits, δ, accountant, clip, batch and epochs as the recipe-v3 ε = 8 run; the only differences are the router (whitened and standardised from the DP init, frozen) and that there is no DP router-tuning stage. Every shrink / q / κ setting was fixed before this run (a priori or from the stand-in); nothing was chosen on hospital data.
+
+Mechanisms (ε from the accountants, δ = 1e-5, record-level, C = 1): DP init σ 0.600, ε 8.0 on the router_init split; DP-SGD on the LoRA, resp σ 0.6046, q 0.01223, 818 steps, ε 7.998; gen σ 0.5920, q 0.01065, 939 steps, ε 7.998. Total 8.0 per owner by the max rule over disjoint splits. 0.45 + 0.51 GPU-h of training (L40S).
+
+Utility (500 held-out docs per domain; base public 24.648, resp 24.227, gen 26.075, PubMed 22.178):
+
+| ε = 8, dev model | recipe v3 (router trained under DP-SGD) | recipe v4 (whitened, frozen router) |
+|---|---|---|
+| standalone resp, own text | 2.906 | **1.503** |
+| standalone gen, own text | 2.660 | **1.479** |
+| standalone public cost, resp / gen | +23.3% / +21.6% | **+1.2% / +1.5%** |
+| merged public cost | +38.8% (+25.7% after DP router tuning) | **+1.8%** |
+| merged resp / gen | 3.132 / 3.469 (2.477 / 3.341 after DP router tuning) | 1.787 / 3.273 |
+| own-expert gate mass on own text, resp / gen | 0.44 / 0.44 (top-1 share) | 0.91 / 0.91 |
+| public-expert gate mass on public text | ≈ 0.6 | 0.98 |
+| PubMed (public, medical), standalone resp / gen | 29.45 / 30.56 (+33% / +38%) | 46.49 / 52.86 (+110% / +138%) |
+| PubMed, merged | 38.08 (+72%) | 50.77 (+129%) |
+
+- **Standalone, recipe v4 at ε = 8 is within a few percent of the non-private numbers we have** (ε = ∞ under recipe v2: 1.444 / 1.696 own-text ppl, public +0.9% / +0.5%). The gen expert is even below the recipe-v2 ε = ∞ figure; that row is not a matched comparison (different splits and a trained router), so it says the old baseline's router was limiting, not that DP helps. A matched ε = ∞ run with the same frozen router is the right comparator and is still missing.
+- **Why the gain is this large:** under recipe v3 the DP-SGD noise on the router left the gate near 0.5 on both kinds of text, so the LoRA update was applied at about half weight to owner tokens (lost in-domain gain) and at about half weight to public tokens (the +23% cost). With the gate fixed before training, owner tokens get ≈ 0.9 of the update and public tokens ≈ 0.02, and the whole clipping budget goes to the LoRA. The DP-SGD mechanism itself is unchanged (same σ to four digits of ε).
+- **The merge keeps the public side (+1.8%) and most of resp (1.787 against 1.503 standalone), but gen pays the two-similar-owners price** (3.273 against 1.479): on gen text the resp expert takes 0.39 of the gate mass (public 0.08, gen 0.54), on resp text the gen expert takes 0.36. The one-quantile merge calibration changes nothing (q = 0.99 for both, tolerance met before and after). This is the 2026-11-22 problem, now isolated: clinical-vs-public is solved, hospital-vs-hospital is not, and it is the remaining utility gap in the merge.
+- **Cost that moved the wrong way: related public text.** PubMed abstracts are routed partly to the experts (public-expert mass 0.65 / 0.56 standalone, 0.52 merged) and their perplexity doubles. The covariance, the standardisation and the bias quantile all use the C4 part of Track 2's public split only (`data.public` trains on `c4[1000:]`); PubMed is never seen, and medical vocabulary sits on the owner side of the whitened direction. Recipe v3 also hurt PubMed (+33% to +72%) but less. Candidate, not tried: add the PubMed part of the public split to the sample used for the covariance and the quantile, so that "public" includes public medical text; this is public-data post-processing at no privacy cost.
+
+Leakage, recipe v4 at ε = 8 (Track 2's harness at ade7b57, δ = 1e-5 in the audit bound; merge = the one-quantile `-mc_` releases):
+
+| | ε = ∞ standalone resp / gen (recipe v2) | recipe v3, ε = 8 standalone resp / gen | recipe v4, ε = 8 standalone resp / gen | recipe v4, ε = 8 merge, resp / gen |
+|---|---|---|---|---|
+| audit, random canaries: ε lower bound (split / best) | 3.72 / 4.42, 3.90 / 4.60 | 0 / 0, 0 / 0.23 | 0 / 0, 0.02 / 0 | 0 / 0, 0 / 0 |
+| audit AUC, random canaries | 0.972 / 0.996 | 0.468 / 0.530 | 0.455 / 0.513 | 0.486 / 0.524 |
+| audit, record canaries: ε lower bound (best), AUC | | 0 / 0.23 | 0 / 0, AUC 0.519 / 0.502 | 0 / 0, AUC 0.503 / 0.502 |
+| exposure ×1 / ×10 / ×100 (bits) | 1.5 / 1.7 / 5.0, 3.7 / 6.3 / 9.1 | 0.6 / 1.0 / 1.6, 1.8 / 0.8 / 1.2 | 1.1 / 1.0 / 2.6, 1.3 / 1.4 / 2.7 | 1.2 / 1.1 / 2.3, 1.0 / 1.9 / 2.3 |
+| exposure of never-inserted references ×1 / ×10 / ×100 (bits) | | 0.8–1.2 | 1.9 / 2.2 / 1.7, 1.7 / 2.0 / 1.7 | 1.8 / 2.4 / 1.8, 1.5 / 1.8 / 1.9 |
+| MIA AUC (calibrated) | 0.50–0.51 | 0.497 / 0.495 | 0.500 / 0.507 | 0.500 / 0.502 |
+| diagnosis accuracy (49 candidates) | 0.816 / 0.948 | 0.372 / 0.448 | **0.878 / 0.902** | 0.822 / 0.228 |
+| in-domain perplexity (harness) | | 2.84 / 2.64 | 1.52 / 1.48 | 1.80 / 3.34 |
+
+- **Nothing contradicts ε = 8, and the canary signals are at chance**: every audit lower bound is ≤ 0.02 and the audit AUCs are 0.46–0.52, as under recipe v3, although the model is now far more useful. The ×1 and ×10 secrets are at or below the never-inserted references. The ×100 secrets are 0.4–0.9 bits above their references in all four runs (2.3–2.7 against 1.7–1.9); that is small against the 5–9 bits at ε = ∞, record-level ε does not cover a secret repeated in 100 records, and the references themselves vary by about half a bit, so it is a hint to watch at ε = 4 / 1 and on more seeds, not a finding.
+- **The content loss of recipe v3 is recovered**: diagnosis accuracy is 0.88 / 0.90 standalone against 0.37 / 0.45 under recipe v3 and 0.82 / 0.95 at ε = ∞. The "format, not content" conclusion of 2026-11-23 was about the router-limited expert, not about DP-SGD at ε = 8 as such.
+- **The merge shows the hospital-vs-hospital problem in the content metric too**: resp keeps 0.82, gen falls to 0.23, because the resp expert takes 0.39 of the gate mass on gen notes.
+
+### Three hospitals at ε = 8 under recipe v3 (Track 2 data v3, dev model): the trained router does not survive, the experts do
+
+Job `flexdp-t2v3-dp-e8-1125` at commit fc812c9 (`configs/t2v3_dp_dev.yaml`, `scripts/sm/jobs/t2v3_dp_e8.sh`), completed, exit 0, 3.26 GPU-h (A10G). Raw results in `results/sm/flexdp-t2v3-dp-e8-1125/`. Three DP experts (resp, cardio, gen), 1.4 epochs each, recipe v3 as in the two-hospital grid but without the DP router-tuning stage; utility and routing only, no harness.
+
+| owner | train docs | q | steps | σ (DP-SGD) | ε (DP-SGD) | init σ / ε | ε total | GPU-h |
+|---|---|---|---|---|---|---|---|---|
+| resp | ≈ 156 k | 0.00164 | 854 | 0.4076 | 7.995 | 0.600 / 8.0 | 8.0 | 1.05 |
+| cardio | ≈ 132 k | 0.00194 | 723 | 0.4129 | 7.994 | 0.600 / 8.0 | 8.0 | 0.88 |
+| gen | ≈ 156 k | 0.00164 | 854 | 0.4076 | 7.994 | 0.600 / 8.0 | 8.0 | 1.08 |
+
+Utility (500 held-out docs per domain; base public 24.651, resp 24.353, cardio 25.268, gen 27.293, PubMed 22.178):
+
+| model | public | resp | cardio | gen | PubMed |
+|---|---|---|---|---|---|
+| standalone resp | 30.43 (+23.4%) | 2.191 | 8.858 | 10.767 | 30.16 |
+| standalone cardio | 30.70 (+24.5%) | 13.329 | 1.870 | 16.775 | 32.35 |
+| standalone gen | 29.92 (+21.4%) | 9.109 | 8.522 | 2.182 | 32.99 |
+| four-expert merge | 38.50 (+56.2%) | 4.171 | 3.220 | 4.325 | 54.22 |
+
+- **More data helps the expert under DP**: with about six times the records, the sampling rate drops and σ falls from 0.60 to 0.41 at the same ε, and own-text perplexity improves from 2.9 / 2.7 (two-hospital data, 10 epochs) to 2.2 / 1.9 / 2.2 in 1.4 epochs.
+- **The router trained under DP-SGD is not usable here.** Before calibration the trained bias sends public text to the expert (public ppl 128–145 against a base of 24.4); the public-quantile calibration brings that to +21–24% at the tightest grid point (q = 0.9999) and does not meet the 3% tolerance. Standalone, the own expert gets 0.48–0.49 of the gate mass on its own text and the public expert 0.75 on public text.
+- **In the four-expert merge the router carries no information about the hospital**: on any hospital's text the gate mass is ≈ 0.27 public and ≈ 0.24 on each of the three experts (top-1 accuracy 0.20 / 0.30 / 0.26, uniform is 0.25), and on public text the public expert has 0.50. Public cost +56%, merge gaps 2.0 / 1.4 / 2.1 ppl. The one-quantile merge calibration cannot help (tolerance not met, no change).
+- This is the same failure as on the two-hospital data, stronger with three experts sharing the mass. Recipe v4 has not been run on the three-hospital data; given the two-hospital result above it is the obvious next run there, and the expected remaining problem is again hospital-vs-hospital separation.
+
 ## Interface change proposals (2026-11-22, additive)
 - `meta.json` of a release may carry `bias_calibration` (method, q, tolerance, public ppl before/after, per-layer bias). `router.safetensors` keeps its keys; the bias values are the calibrated ones, and `router_trained.safetensors` (same keys) holds the bias as trained. Loaders that ignore unknown files and meta keys are unaffected.
 - (2026-11-23) Merge-calibrated copies of releases (`<release>-mc_<tag>`): same keys in `router.safetensors` (bias set with one common quantile at merge time), the previous file kept as `router_pre_merge_cal.safetensors`, choice recorded in `meta.json["bias_calibration_merge"]`. Additive; loaders that ignore unknown files and meta keys are unaffected.

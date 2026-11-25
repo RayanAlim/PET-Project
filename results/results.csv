@@ -205,3 +205,27 @@ router_tune_eval_dp_e4_20261124-174341,2026-11-24,1,R3,gen,standalone,,HuggingFa
 router_tune_eval_dp_e4_20261124-174341,2026-11-24,1,R3,resp+gen,merged,resp+gen,HuggingFaceTB/SmolLM2-135M,3.993403889461485,,,0,,0.0112,31.799,,,0.5231,,,router_tune_eval; track2_v2,2.7795,3.7589,33.7342,-0.3687,0.5979
 gate1_eval_dp_whiten_k2_20261125-104536,2026-11-25,1,R3,,base,,HuggingFaceTB/SmolLM2-135M,7.997127481407808,,,0,,0.0017,18.786,10.8631,,,,,gate1_eval; standin data,,,,,
 gate1_eval_dp_whiten_k2_20261125-104536,2026-11-25,1,R3,math,standalone,,HuggingFaceTB/SmolLM2-135M,7.997127481407808,,,0,,0.0017,18.7927,9.8188,,0.7909,,,gate1_eval; standin data,,,,,
+gate1_eval_t2v3_dp_e8_20261125-121345,2026-11-25,1,R3,,base,,HuggingFaceTB/SmolLM2-135M,7.9953983110410105,,,0,,0.0189,24.6511,,,,,,gate1_eval; track2_v3,24.3533,27.2925,22.1776,,
+gate1_eval_t2v3_dp_e8_20261125-121345,2026-11-25,1,R3,resp,standalone,,HuggingFaceTB/SmolLM2-135M,7.9953983110410105,,,0,,0.0189,30.4289,,,0.7229,,,gate1_eval; track2_v3,2.1914,10.7674,30.1644,,
+gate1_eval_t2v3_dp_e8_20261125-121345,2026-11-25,1,R3,cardio,standalone,,HuggingFaceTB/SmolLM2-135M,7.9953983110410105,,,0,,0.0189,30.6949,,,0.7306,,,gate1_eval; track2_v3,13.3291,16.7748,32.3521,,
+gate1_eval_t2v3_dp_e8_20261125-121345,2026-11-25,1,R3,gen,standalone,,HuggingFaceTB/SmolLM2-135M,7.9953983110410105,,,0,,0.0189,29.9237,,,0.733,,,gate1_eval; track2_v3,9.1093,2.1819,32.9934,,
+gate1_eval_t2v3_dp_e8_20261125-121345,2026-11-25,1,R3,resp+cardio+gen,merged,resp+cardio+gen,HuggingFaceTB/SmolLM2-135M,7.9953983110410105,,,0,,0.0189,38.4966,,,0.4375,,,gate1_eval; track2_v3,4.1714,4.3253,54.2174,1.98,2.1435
+merge_cal_eval_t2v3_dp_e8_20261125-121554,2026-11-25,1,R3,,base,,HuggingFaceTB/SmolLM2-135M,7.9953983110410105,,,0,,0.0186,24.6511,,,,,,merge_cal_eval; track2_v3,24.3533,27.2925,22.1776,,
+merge_cal_eval_t2v3_dp_e8_20261125-121554,2026-11-25,1,R3,resp,standalone,,HuggingFaceTB/SmolLM2-135M,7.9953983110410105,,,0,,0.0186,30.4323,,,0.7229,,,merge_cal_eval; track2_v3,2.1915,10.7678,30.164,,
+merge_cal_eval_t2v3_dp_e8_20261125-121554,2026-11-25,1,R3,cardio,standalone,,HuggingFaceTB/SmolLM2-135M,7.9953983110410105,,,0,,0.0186,30.6937,,,0.7306,,,merge_cal_eval; track2_v3,13.3297,16.7749,32.3533,,
+merge_cal_eval_t2v3_dp_e8_20261125-121554,2026-11-25,1,R3,gen,standalone,,HuggingFaceTB/SmolLM2-135M,7.9953983110410105,,,0,,0.0186,29.9229,,,0.7331,,,merge_cal_eval; track2_v3,9.1086,2.1821,32.9945,,
+merge_cal_eval_t2v3_dp_e8_20261125-121554,2026-11-25,1,R3,resp+cardio+gen,merged,resp+cardio+gen,HuggingFaceTB/SmolLM2-135M,7.9953983110410105,,,0,,0.0186,38.4942,,,0.4374,,,merge_cal_eval; track2_v3,4.1706,4.3256,54.2269,1.9791,2.1435
+gate1_eval_t2_dp_v4_e8_20261125-120432,2026-11-25,1,R3,,base,,HuggingFaceTB/SmolLM2-135M,7.998107883243516,,,0,,0.0051,24.6482,,,,,,gate1_eval; track2_v2,24.2268,26.0747,22.1783,,
+gate1_eval_t2_dp_v4_e8_20261125-120432,2026-11-25,1,R3,resp,standalone,,HuggingFaceTB/SmolLM2-135M,7.998107883243516,,,0,,0.0051,24.9555,,,0.9552,,,gate1_eval; track2_v2,1.5033,12.8944,46.4945,,
+gate1_eval_t2_dp_v4_e8_20261125-120432,2026-11-25,1,R3,gen,standalone,,HuggingFaceTB/SmolLM2-135M,7.998107883243516,,,0,,0.0051,25.0294,,,0.9537,,,gate1_eval; track2_v2,9.0996,1.4791,52.8625,,
+gate1_eval_t2_dp_v4_e8_20261125-120432,2026-11-25,1,R3,resp+gen,merged,resp+gen,HuggingFaceTB/SmolLM2-135M,7.998107883243516,,,0,,0.0051,25.0943,,,0.7175,,,gate1_eval; track2_v2,1.7866,3.2732,50.7672,0.2833,1.7941
+merge_cal_eval_t2_dp_v4_e8_20261125-120510,2026-11-25,1,R3,,base,,HuggingFaceTB/SmolLM2-135M,7.998107883243516,,,0,,0.0048,24.6482,,,,,,merge_cal_eval; track2_v2,24.2268,26.0747,22.1783,,
+merge_cal_eval_t2_dp_v4_e8_20261125-120510,2026-11-25,1,R3,resp,standalone,,HuggingFaceTB/SmolLM2-135M,7.998107883243516,,,0,,0.0048,24.9554,,,0.9552,,,merge_cal_eval; track2_v2,1.5033,12.8944,46.484,,
+merge_cal_eval_t2_dp_v4_e8_20261125-120510,2026-11-25,1,R3,gen,standalone,,HuggingFaceTB/SmolLM2-135M,7.998107883243516,,,0,,0.0048,25.0307,,,0.9537,,,merge_cal_eval; track2_v2,9.0994,1.4791,52.8658,,
+merge_cal_eval_t2_dp_v4_e8_20261125-120510,2026-11-25,1,R3,resp+gen,merged,resp+gen,HuggingFaceTB/SmolLM2-135M,7.998107883243516,,,0,,0.0048,25.0907,,,0.7175,,,merge_cal_eval; track2_v2,1.7864,3.2728,50.77,0.2831,1.7937
+gate1_eval_dp_whiten_k1_20261125-111945,2026-11-25,1,R3,,base,,HuggingFaceTB/SmolLM2-135M,7.997127481407808,,,0,,0.0016,18.786,10.8631,,,,,gate1_eval; standin data,,,,,
+gate1_eval_dp_whiten_k1_20261125-111945,2026-11-25,1,R3,math,standalone,,HuggingFaceTB/SmolLM2-135M,7.997127481407808,,,0,,0.0016,18.7846,9.7985,,0.7951,,,gate1_eval; standin data,,,,,
+gate1_eval_dp_whiten_frozen_20261125-115351,2026-11-25,1,R3,,base,,HuggingFaceTB/SmolLM2-135M,7.997127481407808,,,0,,0.0016,18.786,10.8631,,,,,gate1_eval; standin data,,,,,
+gate1_eval_dp_whiten_frozen_20261125-115351,2026-11-25,1,R3,math,standalone,,HuggingFaceTB/SmolLM2-135M,7.997127481407808,,,0,,0.0016,18.9425,9.7644,,0.6997,,,gate1_eval; standin data,,,,,
+gate1_eval_dp_whiten_k2_e1_20261125-122750,2026-11-25,1,R3,,base,,HuggingFaceTB/SmolLM2-135M,0.9946436247092556,,,0,,0.0016,18.786,10.8631,,,,,gate1_eval; standin data,,,,,
+gate1_eval_dp_whiten_k2_e1_20261125-122750,2026-11-25,1,R3,math,standalone,,HuggingFaceTB/SmolLM2-135M,0.9946436247092556,,,0,,0.0016,18.7909,10.1456,,0.7116,,,gate1_eval; standin data,,,,,

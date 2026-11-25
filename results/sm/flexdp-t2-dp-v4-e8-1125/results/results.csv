@@ -1,0 +1,9 @@
+run_id,date,track,recipe,owner,model_kind,merged_with,base_model,eps,delta,eps_total_per_owner,seed,tokens,gpu_hours,ppl_public,ppl_math,ppl_code,routing_acc_mean,merge_gap_math,merge_gap_code,notes,ppl_resp,ppl_gen,ppl_pubmed,merge_gap_resp,merge_gap_gen
+gate1_eval_t2_dp_v4_e8_20261125-120432,2026-11-25,1,R3,,base,,HuggingFaceTB/SmolLM2-135M,7.998107883243516,,,0,,0.0051,24.6482,,,,,,gate1_eval; track2_v2,24.2268,26.0747,22.1783,,
+gate1_eval_t2_dp_v4_e8_20261125-120432,2026-11-25,1,R3,resp,standalone,,HuggingFaceTB/SmolLM2-135M,7.998107883243516,,,0,,0.0051,24.9555,,,0.9552,,,gate1_eval; track2_v2,1.5033,12.8944,46.4945,,
+gate1_eval_t2_dp_v4_e8_20261125-120432,2026-11-25,1,R3,gen,standalone,,HuggingFaceTB/SmolLM2-135M,7.998107883243516,,,0,,0.0051,25.0294,,,0.9537,,,gate1_eval; track2_v2,9.0996,1.4791,52.8625,,
+gate1_eval_t2_dp_v4_e8_20261125-120432,2026-11-25,1,R3,resp+gen,merged,resp+gen,HuggingFaceTB/SmolLM2-135M,7.998107883243516,,,0,,0.0051,25.0943,,,0.7175,,,gate1_eval; track2_v2,1.7866,3.2732,50.7672,0.2833,1.7941
+merge_cal_eval_t2_dp_v4_e8_20261125-120510,2026-11-25,1,R3,,base,,HuggingFaceTB/SmolLM2-135M,7.998107883243516,,,0,,0.0048,24.6482,,,,,,merge_cal_eval; track2_v2,24.2268,26.0747,22.1783,,
+merge_cal_eval_t2_dp_v4_e8_20261125-120510,2026-11-25,1,R3,resp,standalone,,HuggingFaceTB/SmolLM2-135M,7.998107883243516,,,0,,0.0048,24.9554,,,0.9552,,,merge_cal_eval; track2_v2,1.5033,12.8944,46.484,,
+merge_cal_eval_t2_dp_v4_e8_20261125-120510,2026-11-25,1,R3,gen,standalone,,HuggingFaceTB/SmolLM2-135M,7.998107883243516,,,0,,0.0048,25.0307,,,0.9537,,,merge_cal_eval; track2_v2,9.0994,1.4791,52.8658,,
+merge_cal_eval_t2_dp_v4_e8_20261125-120510,2026-11-25,1,R3,resp+gen,merged,resp+gen,HuggingFaceTB/SmolLM2-135M,7.998107883243516,,,0,,0.0048,25.0907,,,0.7175,,,merge_cal_eval; track2_v2,1.7864,3.2728,50.77,0.2831,1.7937
