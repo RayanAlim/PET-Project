@@ -163,7 +163,7 @@ def train_dp(cfg, model, train_ds, pad, lora_p, router_p, tracker, rdir, info, d
     info.update({"steps": step, "tokens": tokens_seen, "epochs": step * q, "wall_s": time.time() - t0,
                  "logical_batch": logical, "dp_eps": eps, "dp_eps_rdp": eps_rdp, "dp_delta": delta, "noise_multiplier": sigma, "max_grad_norm": C,
                  "sample_rate": q, "accountant": cal["accountant"], "n_train_docs": N, "calibration": cal,
-                 "private_params": (["router_init"] if init_private else []) + (["lora", "router"] if router_private else ["lora"]),
+                 "private_params": (["router_init"] if init_private else []) + (["lora", "router"] if router_private and router_p else ["lora"]),
                  "accountant_history": [list(h) for h in pe.accountant.history[:len(prior)]] + [[sigma, q, step]],
                  "complete": init_private and router_private,
                  "recipe_note": {"R1": "incomplete by design: router trained non-privately",
