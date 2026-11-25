@@ -193,7 +193,7 @@ Account details, spend and approvals are kept out of this repo (see CLAUDE.md). 
   - DP sensitivity ep4: expert done; eval lost.
   - DP sensitivity b1024 and 1B fixed-bias: never started.
   - All four were rerun on 2026-11-10 (results above). Everything else had completed. Local repo, data and caches were intact at the last commit, and the tests passed after the restore.
-- **GPU-hours:** cumulative Track 1 ≈68.8 (billable job time, all instance types) through `flexdp-t2-dp-v4-e4-1125` (2026-11-25 so far: recipe v4 at ε = 4 `flexdp-t2-dp-v4-e4-1125` 3.24; ε = ∞ comparator for recipe v4 `flexdp-t2-v4-inf-1125` 4.07; `flexdp-t2-dp-v4p-e8-1125` 0.33, stopped by hand 20 minutes in, no results; recipe v4 at ε = 1 `flexdp-t2-dp-v4-e1-1125` 3.21; matched ε = ∞ baseline `flexdp-t2-v3-inf-1125` 3.87; stand-in router comparison `flexdp-dp-whiten-standin-1125` 2.92; recipe v4 at ε = 8 `flexdp-t2-dp-v4-e8-1125` 1.63; three hospitals `flexdp-t2v3-dp-e8-1125` 3.26; before that ≈46.3 through `flexdp-t2-dp-v3-e4-1124b`: 4.27; `flexdp-t2-dp-v3-e1-harness-1124b` 1.65; a first attempt that failed its packaging check 0.05; `flexdp-t2-dp-v3-e1-1124` 3.33; sweep `flexdp-dp-sweep-1124` 3.22; probe `flexdp-t2v3-probe-1123` 4.55).
+- **GPU-hours:** cumulative Track 1 ≈74.9 (billable job time, all instance types) through `flexdp-t2-1b-v4-1125` (2026-11-25, 28.6 in nine jobs: 1B `flexdp-t2-1b-v4-1125` 6.07; recipe v4 at ε = 4 `flexdp-t2-dp-v4-e4-1125` 3.24; ε = ∞ comparator for recipe v4 `flexdp-t2-v4-inf-1125` 4.07; `flexdp-t2-dp-v4p-e8-1125` 0.33, stopped by hand 20 minutes in, no results; recipe v4 at ε = 1 `flexdp-t2-dp-v4-e1-1125` 3.21; matched ε = ∞ baseline `flexdp-t2-v3-inf-1125` 3.87; stand-in router comparison `flexdp-dp-whiten-standin-1125` 2.92; recipe v4 at ε = 8 `flexdp-t2-dp-v4-e8-1125` 1.63; three hospitals `flexdp-t2v3-dp-e8-1125` 3.26; before that ≈46.3 through `flexdp-t2-dp-v3-e4-1124b`: 4.27; `flexdp-t2-dp-v3-e1-harness-1124b` 1.65; a first attempt that failed its packaging check 0.05; `flexdp-t2-dp-v3-e1-1124` 3.33; sweep `flexdp-dp-sweep-1124` 3.22; probe `flexdp-t2v3-probe-1123` 4.55).
   - 2026-11-22 `flexdp-t2-gate1-dev-1122`: 1× ml.g5.2xlarge (A10G), 72.6 billable min = 1.21 GPU-h. One job, no retries, 1.5 h cap.
   - 2026-11-22 `flexdp-t2-gate1-dev-fixed-1122`: 1× ml.g5.2xlarge (A10G), 72.6 billable min = 1.21 GPU-h. One job, no retries, 1.5 h cap.
   - 2026-11-22 `flexdp-t2-dev-oracle-sweep-1122`: 1× ml.g5.2xlarge (A10G), 139.9 billable min = 2.33 GPU-h. One job, no retries, 2.75 h cap.
@@ -1129,6 +1129,30 @@ Job `flexdp-t2-dp-v4-e4-1125` at commit 9f7070e (`scripts/sm/jobs/t2_dp_dev_v4_e
 - **Exposure of the ×100 secrets falls monotonically with ε** (4.2 / 3.3 → 2.6 / 2.7 → 2.3 / 2.2 → 1.6 / 1.6 bits) and reaches the never-inserted reference at ε = 1. This is the one empirical leakage measurement with headroom under recipe v4 (the random-canary audit has none, see above): 10 secrets per level, one seed.
 - **The audit rows at ε = 4** are at chance like every other recipe-v4 row (lower bounds ≤ 0.07, AUC 0.47–0.52, MIA 0.50–0.51) and carry no information for the reason given above.
 - **The gen expert loses its content in the merge at every ε, the non-private one included** (diagnosis accuracy 0.20–0.30 against 0.50–0.90 standalone): hospital against hospital, not DP.
+
+### 1B model (OLMo-2-0425-1B), two-hospital data: recipe v4 at ε = 8 works; the trained non-private router does not survive calibration
+
+Job `flexdp-t2-1b-v4-1125` at commit 7311aa4 (`configs/t2_1b_v3_inf.yaml`, `configs/t2_dp_1b_v4.yaml`, `scripts/sm/jobs/t2_1b_v4.sh`), completed, exit 0, 6.07 GPU-h (L40S; expert training 1.37 + 1.58 non-private, 1.25 + 1.51 under DP). Raw results in `results/sm/flexdp-t2-1b-v4-1125/`. Two parts, same splits as on the dev model: (a) ε = ∞ with the trained router (recipe v3 splits, 10 epochs, per-release and merge calibration), (b) recipe v4 at ε = 8 (whitened frozen router from the DP init, κ = 2, q = 0.99, shrink 0.05; the dev-model settings carried over unchanged, nothing tuned at 1B). Utility and routing only: Track 2's harness was not run at 1B, so there is no leakage measurement here.
+
+Mechanisms for (b) (δ = 1e-5, record-level, C = 1): DP init σ 0.600, ε 8.0; DP-SGD on the LoRA, resp σ 0.6046, q 0.0122, 818 steps, ε 7.998; gen σ 0.592, q 0.0107, 939 steps, ε 7.998. Total 8.0 per owner.
+
+| 1B model (base public 19.221, resp 20.946, gen 23.853, PubMed 12.985) | ε = ∞, trained router | recipe v4, ε = 8 | dev model, recipe v4, ε = 8 |
+|---|---|---|---|
+| standalone resp / gen, own text | 3.586 / 3.903 | **1.422 / 1.391** | 1.503 / 1.479 |
+| standalone public cost, resp / gen | +1.6% / +1.9% | +0.6% / +1.0% | +1.2% / +1.5% |
+| release calibration (public ppl as trained or built → calibrated, q chosen; base 19.002) | 35.03 / 48.94 → 19.24 / 19.30, q = 0.999 | 19.60 / 19.73 → 19.23 / 19.29, q = 0.99 | 25.14 / 25.04 → 24.91 / 24.86 (base 24.406) |
+| standalone top-1 share of the own expert on own text | 0.16 / 0.21 | 0.91 / 0.90 | 0.92 / 0.92 |
+| merged public cost | +3.6% | +1.1% | +1.8% |
+| merged resp / gen (merge gaps) | 4.600 / 3.250 (1.01 / −0.65) | 1.740 / 3.388 (0.32 / 2.00) | 1.787 / 3.273 (0.28 / 1.79) |
+| merged top-1 share of the right expert on resp / gen text | 0.04 / 0.20 | 0.61 / 0.64 | 0.59 / 0.58 |
+| PubMed cost, standalone resp / gen and merge | +3% / +7% / +10% | +51% / +89% / +75% | +110% / +138% / +129% |
+
+- **Recipe v4 carries over to the 1B model with the dev-model settings.** At ε = 8 the experts reach 1.42 / 1.39 on their own text (base 20.9 / 23.9) for a public cost of +0.6% / +1.0% standalone and +1.1% merged; the tolerance is met at q = 0.99; the own expert takes 0.91 / 0.90 of its own text.
+- **The trained non-private router fails at 1B after calibration.** As trained it sends public text to the expert (public ppl 35 / 49 against 19.0); the public-quantile calibration repairs that at q = 0.999 but closes the gate on the owner's own text too (top-1 share 0.16 / 0.21), so the standalone model only reaches 3.6 / 3.9 and the merge 4.6 / 3.3. On the dev model the same recipe kept 0.60 / 0.56 of own text and reached 1.44 / 1.35. So at 1B the trained router's rows do not separate owner from public text well enough for one bias to do both jobs, even without DP. (The earlier 1B Gate 1 runs on the stand-in data used a fixed bias, not this calibration.)
+- **Consequence for the comparison: at 1B the DP run of recipe v4 is better than the non-private baseline we have**, which is a statement about the router, not about DP. A recipe-v4 ε = ∞ run at 1B is the missing comparator for the cost of DP on the LoRA at this scale; it has not been run.
+- **The merge is lopsided as on the dev model** (gaps 0.32 / 2.00): hospital against hospital.
+- **Related public text is hurt less than on the dev model but still clearly** (PubMed +51% / +89% standalone); the PubMed-aware variant has not been run at either scale.
+- Cost for planning: one DP expert at 1B on this data is ≈ 1.3–1.5 GPU-h (L40S, 10 epochs' worth of Poisson steps), about the same as a non-private one.
 
 ## Interface change proposals (2026-11-22, additive)
 - `meta.json` of a release may carry `bias_calibration` (method, q, tolerance, public ppl before/after, per-layer bias). `router.safetensors` keeps its keys; the bias values are the calibrated ones, and `router_trained.safetensors` (same keys) holds the bias as trained. Loaders that ignore unknown files and meta keys are unaffected.

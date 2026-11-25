@@ -1,0 +1,18 @@
+{
+  "run_id": "gate1_eval_t2_1b_dp_v4_e8_20261125-190314",
+  "kind": "eval",
+  "releases": [
+    "/opt/repo/releases/train_expert_resp_R3_t2_1b_dp_v4_e8_20261125-161617",
+    "/opt/repo/releases/train_expert_gen_R3_t2_1b_dp_v4_e8_20261125-173204"
+  ],
+  "base_model": "allenai/OLMo-2-0425-1B",
+  "git_commit": "7311aa46178fb8be3a985a72de2c035a3cee3bf0-dirty",
+  "hardware": "1x NVIDIA L40S",
+  "wall_s": 68.98769664764404,
+  "gpu_hours": 0.019163249068790012,
+  "merge": {
+    "top_k": -1,
+    "softmax_mode": "all_then_topk",
+    "renorm": false
+  }
+}
