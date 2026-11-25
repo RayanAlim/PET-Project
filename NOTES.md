@@ -865,14 +865,28 @@ so on public tokens the gap to the public row has standard deviation κ and its 
 - **The whitened direction survives the DP noise on hospital data, at ε = 1 as well as at ε = 8**: without retraining and at no privacy cost, the public-text penalty of the merge falls from +39% / +49% to about +8% at κ = 2 (and to +1.4% at κ = 4 for ε = 1).
 - The owner side is mixed after a post-hoc swap, as expected from the stand-in: resp improves at ε = 8, gen gets worse at both ε. On gen text the resp expert takes 0.3–0.4 of the gate mass; whitening against the public covariance sharpens "clinical vs public", not "resp vs gen" (the two-similar-owners problem of 2026-11-22).
 
-**Training-time version on the stand-in (GPU, `flexdp-dp-whiten-standin-1125`, first run read mid-job).** DP init on a hash-carved split at ε = 8, whitened and standardised (κ = 2, q = 0.99), router frozen, DP-SGD on the LoRA only (σ 0.614, 742 steps, ε 7.997; total 8.0 by the max rule):
+**Training-time version on the stand-in (GPU, `flexdp-dp-whiten-standin-1125` at commit 257c1c1).** DP init on a hash-carved split at ε = 8, whitened and standardised (κ = 2, q = 0.99), router frozen, DP-SGD on the LoRA only (σ 0.614, 742 steps, ε 7.997; total 8.0 by the max rule):
 
 | stand-in math, ε = 8 | public ppl (base 18.79) | math ppl (base 10.87) | router gap owner / public, mean over layers | calibration |
 |---|---|---|---|---|
 | trained router (sweep base run, non-private init) | 18.972 (+1.0%) | 9.704 (−10.7%) | separation ≈ 0.54 | q = 0.9 |
 | whitened, frozen router (κ = 2) | 18.793 (+0.04%) | 9.819 (−9.6%) | +5.50 / −6.52 | q = 0.99, met with the trained bias |
 
-- Separation goes from about half a logit to about twelve; the public cost disappears and the in-domain gain is essentially kept (−9.6% against −10.7%). On this evidence the candidate went to the hospital data once at ε = 8 with κ = 2 (`scripts/sm/jobs/t2_dp_dev_v4_e8.sh`, job `flexdp-t2-dp-v4-e8-1125`); the remaining stand-in runs (κ = 1, frozen plain init, κ = 2 at ε = 1, κ = 4) are sensitivity checks.
+All five runs of the job (completed, exit 0, 2.92 GPU-h on an L4; 0.56 GPU-h per run; base public 18.786, math 10.863; every run met the 3% tolerance at q = 0.99):
+
+| stand-in math | ε | public ppl | math ppl | gate mass: public expert on public / own expert on math | router gap owner / public, init → final |
+|---|---|---|---|---|---|
+| DP init, frozen, not whitened | 8 | 18.943 (+0.8%) | 9.764 (−10.1%) | 0.62 / 0.49 | +0.29 / −0.18 → +0.31 / −0.16 |
+| whitened, frozen, κ = 1 | 8 | 18.785 (−0.0%) | 9.799 (−9.8%) | 0.96 / 0.61 | +2.32 / −3.29 → +2.83 / −3.18 |
+| whitened, frozen, κ = 2 | 8 | 18.793 (+0.04%) | 9.819 (−9.6%) | 0.99 / 0.60 | +4.65 / −6.57 → +5.50 / −6.52 |
+| whitened, frozen, κ = 4 | 8 | 18.802 (+0.1%) | 9.821 (−9.6%) | 0.99 / 0.59 | +9.29 / −13.14 → +10.90 / −13.08 |
+| whitened, frozen, κ = 2 | 1 | 18.791 (+0.03%) | 10.146 (−6.6%) | 0.98 / 0.44 | +0.91 / −5.87 → +1.36 / −5.86 |
+
+- **Freezing alone is not the fix; the whitening is.** The plain DP init, frozen, behaves like the trained router (separation half a logit, public +0.8%). Whitened, the public cost is zero to within noise at every κ.
+- **κ is not a sensitive setting** on the stand-in (κ = 1, 2, 4 within 0.2% of each other on both columns), so κ = 2 stays.
+- **At ε = 1 the public side holds** (the bias quantile is set on public tokens, which carry no privacy noise) **and the owner side weakens**: the init noise (σ 3.73 against 0.60) pulls the mean owner gap from +4.65 to +0.91, the expert gets 0.44 of the mass on math text, and the in-domain gain is −6.6% against −9.6%. The gap can move although the router is frozen because the hidden states under it change as the LoRA trains.
+
+- Separation goes from about half a logit to about twelve; the public cost disappears and the in-domain gain is essentially kept (−9.6% against −10.7%). On this evidence the candidate went to the hospital data once at ε = 8 with κ = 2 (`scripts/sm/jobs/t2_dp_dev_v4_e8.sh`, job `flexdp-t2-dp-v4-e8-1125`); the remaining stand-in runs are in the table below the first comparison.
 
 ### Recipe v4 on the two-hospital data at ε = 8 (dev model, κ = 2): the public-text penalty is gone and the in-domain loss is close to non-private
 

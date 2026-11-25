@@ -1,0 +1,17 @@
+{
+  "run_id": "gate1_eval_dp_whiten_k4_20261125-130157",
+  "kind": "eval",
+  "releases": [
+    "/opt/repo/releases/train_expert_math_R3_dp_whiten_k4_20261125-122800"
+  ],
+  "base_model": "HuggingFaceTB/SmolLM2-135M",
+  "git_commit": "257c1c1c9d951f5565ce73c0c448105fde89ccd6",
+  "hardware": "1x NVIDIA L4",
+  "wall_s": 5.873210668563843,
+  "gpu_hours": 0.0016314474079344007,
+  "merge": {
+    "top_k": -1,
+    "softmax_mode": "all_then_topk",
+    "renorm": false
+  }
+}
