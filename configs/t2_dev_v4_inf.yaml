@@ -1,0 +1,11 @@
+# eps = inf comparator for recipe v4 (configs/t2_dp_dev_v4.yaml): the same splits, public router, whitened and
+# standardised frozen router (shrink 0.05, q 0.99, kappa 2) and release calibration, but nothing is private:
+#   - router init = plain mean of the router_init split (no clipping, no noise), then the same public post-processing
+#   - LoRA trained on the train split with the non-private settings of configs/t2_dev_v3_inf.yaml
+# Purpose: the eps = inf row for recipe v4 differs from its DP rows only in privacy, not also in the router.
+_base: t2_dev_v3_inf.yaml
+tag: t2_v4_inf
+router_init: {method: public_hidden_mean, whiten: {shrink: 0.05, q: 0.99, kappa: 2.0, n_public_docs: 400}}
+train_router: false
+release: {calibrate_bias: {q_grid: [0.99, 0.999, 0.9999]}}
+hyperparam_source: "non-private settings of configs/t2_dev_v3_inf.yaml; router settings identical to recipe v4 (shrink/q a priori, kappa from the stand-in comparison)"
