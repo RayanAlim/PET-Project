@@ -193,7 +193,7 @@ Account details, spend and approvals are kept out of this repo (see CLAUDE.md). 
   - DP sensitivity ep4: expert done; eval lost.
   - DP sensitivity b1024 and 1B fixed-bias: never started.
   - All four were rerun on 2026-11-10 (results above). Everything else had completed. Local repo, data and caches were intact at the last commit, and the tests passed after the restore.
-- **GPU-hours:** cumulative Track 1 ≈58.0 (billable job time, all instance types) through `flexdp-t2-v3-inf-1125` (2026-11-25 so far: matched ε = ∞ baseline `flexdp-t2-v3-inf-1125` 3.87; stand-in router comparison `flexdp-dp-whiten-standin-1125` 2.92; recipe v4 at ε = 8 `flexdp-t2-dp-v4-e8-1125` 1.63; three hospitals `flexdp-t2v3-dp-e8-1125` 3.26; before that ≈46.3 through `flexdp-t2-dp-v3-e4-1124b`: 4.27; `flexdp-t2-dp-v3-e1-harness-1124b` 1.65; a first attempt that failed its packaging check 0.05; `flexdp-t2-dp-v3-e1-1124` 3.33; sweep `flexdp-dp-sweep-1124` 3.22; probe `flexdp-t2v3-probe-1123` 4.55).
+- **GPU-hours:** cumulative Track 1 ≈61.2 (billable job time, all instance types) through `flexdp-t2-dp-v4-e1-1125` (2026-11-25 so far: recipe v4 at ε = 1 `flexdp-t2-dp-v4-e1-1125` 3.21; matched ε = ∞ baseline `flexdp-t2-v3-inf-1125` 3.87; stand-in router comparison `flexdp-dp-whiten-standin-1125` 2.92; recipe v4 at ε = 8 `flexdp-t2-dp-v4-e8-1125` 1.63; three hospitals `flexdp-t2v3-dp-e8-1125` 3.26; before that ≈46.3 through `flexdp-t2-dp-v3-e4-1124b`: 4.27; `flexdp-t2-dp-v3-e1-harness-1124b` 1.65; a first attempt that failed its packaging check 0.05; `flexdp-t2-dp-v3-e1-1124` 3.33; sweep `flexdp-dp-sweep-1124` 3.22; probe `flexdp-t2v3-probe-1123` 4.55).
   - 2026-11-22 `flexdp-t2-gate1-dev-1122`: 1× ml.g5.2xlarge (A10G), 72.6 billable min = 1.21 GPU-h. One job, no retries, 1.5 h cap.
   - 2026-11-22 `flexdp-t2-gate1-dev-fixed-1122`: 1× ml.g5.2xlarge (A10G), 72.6 billable min = 1.21 GPU-h. One job, no retries, 1.5 h cap.
   - 2026-11-22 `flexdp-t2-dev-oracle-sweep-1122`: 1× ml.g5.2xlarge (A10G), 139.9 billable min = 2.33 GPU-h. One job, no retries, 2.75 h cap.
@@ -1012,6 +1012,42 @@ Leakage of the matched baseline (Track 2's harness at ade7b57, δ = 1e-5 in the 
 - The audit still has headroom on this data layout: the random canaries give lower bounds of 3.9–4.6 at ε = ∞ and ≤ 0.02 in every DP run, with the same splits. The record canaries and the calibrated MIA are at chance even at ε = ∞, as in the recipe-v2 baseline, so they say nothing about DP here.
 - Exposure at ×100 is 4.2 / 9.2 bits at ε = ∞ against 2.6 / 2.7 under recipe v4 at ε = 8 (references 1.3–1.7). The DP run is well below the non-private one but 0.4–0.9 bits above its reference, which is the hint already noted.
 - In the tuned merge the gen expert's content is largely lost at ε = ∞ as well (diagnosis accuracy 0.42 against 0.96 standalone): the same hospital-against-hospital confusion, seen from the harness.
+
+### Recipe v4 at ε = 1 on the two-hospital data (dev model, κ = 2): public text holds, the expert pays
+
+Job `flexdp-t2-dp-v4-e1-1125` at commit 8aa0598 (`configs/t2_dp_dev_v4.yaml`, `scripts/sm/jobs/t2_dp_dev_v4_e1.sh`), completed, exit 0, 3.21 GPU-h (A10G). Raw results in `results/sm/flexdp-t2-dp-v4-e1-1125/`. Same settings as the ε = 8 run; only the target ε changed, nothing was tuned on owner data.
+
+Mechanisms (ε from the accountants, δ = 1e-5, record-level, C = 1): DP init σ 3.731, ε 1.0 on the router_init split; DP-SGD on the LoRA, resp σ 1.543, q 0.01223, 818 steps, ε 0.999; gen σ 1.465, q 0.01065, 939 steps, ε 0.995. Total 1.0 per owner by the max over disjoint splits. Release calibration kept q = 0.99 for both experts and for the merge (public ppl 24.89 / 24.87 as built against a base of 24.40, tolerance met).
+
+| two-hospital data, dev model (base public 24.651) | recipe v3, ε = 1 | recipe v4, ε = 1 | recipe v4, ε = 8 | ε = ∞ (matched, recipe v3 splits) |
+|---|---|---|---|---|
+| standalone resp / gen, own text | 5.865 / 4.427 | **2.132 / 2.055** | 1.503 / 1.479 | 1.439 / 1.348 |
+| standalone public cost, resp / gen | +29.3% / +27.9% | **+0.8% / +1.1%** | +1.2% / +1.5% | +1.1% / +2.1% |
+| merged public cost | +47.3% (+36.6% after DP tuning) | **+1.1%** | +1.8% | +1.8% (+2.2% tuned) |
+| merged resp / gen | 5.138 / 5.377 (4.547 / 4.851 after DP tuning) | 2.324 / 3.501 (gaps 0.19 / 1.45) | 1.787 / 3.273 (gaps 0.28 / 1.79) | 2.268 / 2.384 (1.454 / 2.401 tuned) |
+| standalone top-1 share of the own expert on own text | – | 0.81 / 0.83 | 0.91 / 0.91 (gate mass) | 0.80 / 0.78 |
+| PubMed, standalone resp / gen and merge (base 22.178) | – | 35.16 / 38.04, 36.80 (+59% / +72% / +66%) | 46.49 / 52.86, 50.77 (+110% / +138% / +129%) | 24.17 / 24.89, 26.69 |
+| diagnosis accuracy standalone, resp / gen | 0.27 / 0.31 | 0.474 / 0.500 | 0.878 / 0.902 | 0.808 / 0.960 |
+
+- **The public side of the fix does not depend on ε.** Public cost is +0.8% / +1.1% standalone and +1.1% merged at ε = 1, as at ε = 8 and at ε = ∞. The whitened direction survives an init noise of σ = 3.7 well enough to keep C4 away from the expert, as the stand-in run predicted.
+- **What ε = 1 costs is now only the expert itself**: own-text perplexity 2.13 / 2.05 against 1.50 / 1.48 at ε = 8 (old recipe: 5.9 / 4.4), and diagnosis accuracy 0.47 / 0.50 against 0.88 / 0.90. The format is learned at ε = 1, the content only half.
+- **The noisier direction is visible in the routing, not in the cost**: the first four layers have a negative mean owner gap at init (the direction does not separate there), and the own expert's top-1 share on own text is 0.81 / 0.83 against ≈ 0.9 at ε = 8.
+- **Related public text**: PubMed costs +59% / +72% standalone at ε = 1 against +110% / +138% at ε = 8. The expert is weaker and less often selected, so it does less damage; the leak itself (C4-only covariance) is the same and is what the PubMed-aware variant targets.
+- **The merge is lopsided the same way at every ε** (gaps 0.19 / 1.45 here, 0.28 / 1.79 at ε = 8, 0.10 / 0.92 for the tuned non-private merge): hospital against hospital, not DP.
+
+Leakage at ε = 1 (Track 2's harness at ade7b57, δ = 1e-5 in the audit bound):
+
+| | standalone resp / gen | merge, resp / gen |
+|---|---|---|
+| audit ε lower bound, random canaries (best / pre-split threshold) | 0.00 / 0.06 (0.00 / 0.19) | 0.00 / 0.07 (0.00 / 0.19) |
+| audit AUC, random canaries | 0.471 / 0.523 | 0.498 / 0.530 |
+| audit ε lower bound, record canaries | 0.00 / 0.00 | 0.03 / 0.00 |
+| MIA AUC (calibrated) | 0.494 / 0.499 | 0.495 / 0.498 |
+| exposure ×1 / ×10 / ×100, bits (never-inserted reference) | 1.3 / 0.7 / 1.6 (1.6 / 1.8 / 1.5) and 1.6 / 1.3 / 1.6 (0.9 / 1.6 / 1.4) | 1.3 / 0.7 / 1.7 and 1.7 / 1.3 / 1.4 |
+| diagnosis accuracy (49 candidates) | 0.474 / 0.500 | 0.478 / 0.210 |
+
+- Nothing contradicts ε = 1: every lower bound is ≤ 0.19 and every AUC is within 0.03 of chance.
+- The ×100 exposure hint seen at ε = 8 (0.4–0.9 bits above the reference) is gone at ε = 1 (1.6 against references of 1.4–1.5).
 
 ## Interface change proposals (2026-11-22, additive)
 - `meta.json` of a release may carry `bias_calibration` (method, q, tolerance, public ppl before/after, per-layer bias). `router.safetensors` keeps its keys; the bias values are the calibrated ones, and `router_trained.safetensors` (same keys) holds the bias as trained. Loaders that ignore unknown files and meta keys are unaffected.
