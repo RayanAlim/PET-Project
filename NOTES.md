@@ -193,7 +193,7 @@ Account details, spend and approvals are kept out of this repo (see CLAUDE.md). 
   - DP sensitivity ep4: expert done; eval lost.
   - DP sensitivity b1024 and 1B fixed-bias: never started.
   - All four were rerun on 2026-11-10 (results above). Everything else had completed. Local repo, data and caches were intact at the last commit, and the tests passed after the restore.
-- **GPU-hours:** cumulative Track 1 ≈61.2 (billable job time, all instance types) through `flexdp-t2-dp-v4-e1-1125` (2026-11-25 so far: recipe v4 at ε = 1 `flexdp-t2-dp-v4-e1-1125` 3.21; matched ε = ∞ baseline `flexdp-t2-v3-inf-1125` 3.87; stand-in router comparison `flexdp-dp-whiten-standin-1125` 2.92; recipe v4 at ε = 8 `flexdp-t2-dp-v4-e8-1125` 1.63; three hospitals `flexdp-t2v3-dp-e8-1125` 3.26; before that ≈46.3 through `flexdp-t2-dp-v3-e4-1124b`: 4.27; `flexdp-t2-dp-v3-e1-harness-1124b` 1.65; a first attempt that failed its packaging check 0.05; `flexdp-t2-dp-v3-e1-1124` 3.33; sweep `flexdp-dp-sweep-1124` 3.22; probe `flexdp-t2v3-probe-1123` 4.55).
+- **GPU-hours:** cumulative Track 1 ≈65.6 (billable job time, all instance types) through `flexdp-t2-v4-inf-1125` (2026-11-25 so far: ε = ∞ comparator for recipe v4 `flexdp-t2-v4-inf-1125` 4.07; `flexdp-t2-dp-v4p-e8-1125` 0.33, stopped by hand 20 minutes in, no results; recipe v4 at ε = 1 `flexdp-t2-dp-v4-e1-1125` 3.21; matched ε = ∞ baseline `flexdp-t2-v3-inf-1125` 3.87; stand-in router comparison `flexdp-dp-whiten-standin-1125` 2.92; recipe v4 at ε = 8 `flexdp-t2-dp-v4-e8-1125` 1.63; three hospitals `flexdp-t2v3-dp-e8-1125` 3.26; before that ≈46.3 through `flexdp-t2-dp-v3-e4-1124b`: 4.27; `flexdp-t2-dp-v3-e1-harness-1124b` 1.65; a first attempt that failed its packaging check 0.05; `flexdp-t2-dp-v3-e1-1124` 3.33; sweep `flexdp-dp-sweep-1124` 3.22; probe `flexdp-t2v3-probe-1123` 4.55).
   - 2026-11-22 `flexdp-t2-gate1-dev-1122`: 1× ml.g5.2xlarge (A10G), 72.6 billable min = 1.21 GPU-h. One job, no retries, 1.5 h cap.
   - 2026-11-22 `flexdp-t2-gate1-dev-fixed-1122`: 1× ml.g5.2xlarge (A10G), 72.6 billable min = 1.21 GPU-h. One job, no retries, 1.5 h cap.
   - 2026-11-22 `flexdp-t2-dev-oracle-sweep-1122`: 1× ml.g5.2xlarge (A10G), 139.9 billable min = 2.33 GPU-h. One job, no retries, 2.75 h cap.
@@ -926,6 +926,7 @@ Leakage, recipe v4 at ε = 8 (Track 2's harness at ade7b57, δ = 1e-5 in the aud
 | diagnosis accuracy (49 candidates) | 0.816 / 0.948 | 0.372 / 0.448 | **0.878 / 0.902** | 0.822 / 0.228 |
 | in-domain perplexity (harness) | | 2.84 / 2.64 | 1.52 / 1.48 | 1.80 / 3.34 |
 
+- (Corrected 2026-11-25, later: the random-canary audit has no headroom under recipe v4, see "ε = ∞ comparator for recipe v4" below; the lower bounds in this table are uninformative, the exposure row is the one to read.)
 - **Nothing contradicts ε = 8, and the canary signals are at chance**: every audit lower bound is ≤ 0.02 and the audit AUCs are 0.46–0.52, as under recipe v3, although the model is now far more useful. The ×1 and ×10 secrets are at or below the never-inserted references. The ×100 secrets are 0.4–0.9 bits above their references in all four runs (2.3–2.7 against 1.7–1.9); that is small against the 5–9 bits at ε = ∞, record-level ε does not cover a secret repeated in 100 records, and the references themselves vary by about half a bit, so it is a hint to watch at ε = 4 / 1 and on more seeds, not a finding.
 - **The content loss of recipe v3 is recovered**: diagnosis accuracy is 0.88 / 0.90 standalone against 0.37 / 0.45 under recipe v3 and 0.82 / 0.95 at ε = ∞. The "format, not content" conclusion of 2026-11-23 was about the router-limited expert, not about DP-SGD at ε = 8 as such.
 - **The merge shows the hospital-vs-hospital problem in the content metric too**: resp keeps 0.82, gen falls to 0.23, because the resp expert takes 0.39 of the gate mass on gen notes.
@@ -1047,8 +1048,62 @@ Leakage at ε = 1 (Track 2's harness at ade7b57, δ = 1e-5 in the audit bound):
 | exposure ×1 / ×10 / ×100, bits (never-inserted reference) | 1.3 / 0.7 / 1.6 (1.6 / 1.8 / 1.5) and 1.6 / 1.3 / 1.6 (0.9 / 1.6 / 1.4) | 1.3 / 0.7 / 1.7 and 1.7 / 1.3 / 1.4 |
 | diagnosis accuracy (49 candidates) | 0.474 / 0.500 | 0.478 / 0.210 |
 
-- Nothing contradicts ε = 1: every lower bound is ≤ 0.19 and every AUC is within 0.03 of chance.
+- Nothing contradicts ε = 1: every lower bound is ≤ 0.19 and every AUC is within 0.03 of chance. (Corrected later the same day: under recipe v4 the random-canary audit has no headroom even at ε = ∞, see the next subsection; read the exposure row instead.)
 - The ×100 exposure hint seen at ε = 8 (0.4–0.9 bits above the reference) is gone at ε = 1 (1.6 against references of 1.4–1.5).
+
+### ε = ∞ comparator for recipe v4 (two-hospital data, dev model): the frozen router is not what DP costs, and it blinds the random-canary audit
+
+Job `flexdp-t2-v4-inf-1125` at commit 8a8a91c (`configs/t2_dev_v4_inf.yaml`, `scripts/sm/jobs/t2_v4_inf.sh`), completed, exit 0, 4.07 GPU-h (L4). Raw results in `results/sm/flexdp-t2-v4-inf-1125/`. Recipe v4 with nothing private: plain-mean router init on the router_init split, whitened and frozen with the same settings (shrink 0.05, q 0.99, κ 2), LoRA trained non-privately for 10 epochs on the train split (6,550 / 7,520 steps), same splits as every other row.
+
+| two-hospital data, dev model (base public 24.646) | recipe v4, ε = ∞ | recipe v4, ε = 8 | recipe v4, ε = 1 | recipe v3 splits, trained router, ε = ∞ |
+|---|---|---|---|---|
+| standalone resp / gen, own text | 1.531 / 1.621 | 1.503 / 1.479 | 2.132 / 2.055 | 1.439 / 1.348 |
+| standalone public cost, resp / gen | +0.04% / +0.06% | +1.2% / +1.5% | +0.8% / +1.1% | +1.1% / +2.1% |
+| release calibration (public ppl as built → calibrated, q chosen) | 27.41 / 29.43 → 24.48 / 24.46, q = 0.999 | 25.14 / 25.04 → 24.91 / 24.86, q = 0.99 | 24.89 / 24.87 → 24.75 / 24.76, q = 0.99 | 36.47 / 36.94 → 24.68 / 24.94, q = 0.999 / 0.99 |
+| standalone top-1 share of the own expert on own text | 0.71 / 0.70 | 0.92 / 0.92 | 0.81 / 0.83 | 0.60 / 0.56 |
+| merged public cost | +0.08% | +1.8% | +1.1% | +1.8% |
+| merged resp / gen (merge gaps) | 1.892 / 3.581 (0.36 / 1.96) | 1.787 / 3.273 (0.28 / 1.79) | 2.324 / 3.501 (0.19 / 1.45) | 2.268 / 2.384 (0.83 / 0.74) |
+| PubMed, standalone resp / gen and merge (base 22.169) | 26.25 / 27.53, 28.25 (+18% / +24% / +27%) | +110% / +138% / +129% | +59% / +72% / +66% | 24.17 / 24.89, 26.69 |
+| diagnosis accuracy standalone, resp / gen | 0.946 / 0.886 | 0.878 / 0.902 | 0.474 / 0.500 | 0.808 / 0.960 |
+
+- **Recipe v4 at ε = 8 is not worse than its own non-private version on own text** (1.50 / 1.48 against 1.53 / 1.62). That is not DP helping: the non-private expert, trained ten epochs without clipping, is more harmful per unit of gate weight on public text (public ppl 27.4 / 29.4 with the bias as built, against 25.1 / 25.0 for the ε = 8 expert), so the tighten-only release calibration moves it to q = 0.999, which closes the gate on part of the owner's own text as well (top-1 share 0.71 / 0.70 against 0.92). The comparison at equal gate setting is not available from these runs; what they show is that at ε = 8 the DP-SGD noise on the LoRA costs less than the calibration choice does.
+- **Against the trained non-private router (recipe v3 splits)** the frozen whitened router gives up about 0.1–0.3 ppl standalone (1.53 / 1.62 against 1.44 / 1.35) and buys a public cost of essentially zero. In the merge it is better for resp and worse for gen; both merges are confused between the hospitals.
+- **The lopsided merge is a property of the whitened rows, not of the noise**: gaps 0.36 / 1.96 at ε = ∞, 0.28 / 1.79 at ε = 8, 0.19 / 1.45 at ε = 1.
+- **PubMed is hurt much less at ε = ∞ (+18–27%) than at ε = 8 (+110–138%)**, mostly because of the tighter quantile (q = 0.999 keeps more near-public text on the public expert). So the related-text leak at ε = 8 is partly a calibration question: the tolerance is checked on C4 only, and a q that passes on C4 is too loose for PubMed. The PubMed-aware variant addresses this from the covariance side; checking the tolerance on a public mix would address it from the calibration side.
+
+Leakage of the ε = ∞ comparator (Track 2's harness at ade7b57, δ = 1e-5 in the audit bound), and what it says about the audit:
+
+| | recipe v4, ε = ∞ standalone resp / gen | recipe v4, ε = ∞ merge, resp / gen | recipe v3 splits, trained router, ε = ∞ standalone |
+|---|---|---|---|
+| audit ε lower bound, random canaries (best / pre-split threshold) | 0.03 / 0.01 (0.00 / 0.00) | 0.00 / 0.00 | 3.95 / 4.59 (3.49 / 3.90) |
+| audit AUC, random canaries | 0.520 / 0.509 | 0.499 / 0.483 | 0.962 / 0.991 |
+| audit ε lower bound, record canaries | 0.08 / 0.00 | 0.00 / 0.13 | 0.02 / 0.00 |
+| MIA AUC (calibrated) | 0.504 / 0.511 | 0.502 / 0.506 | 0.501 / 0.512 |
+| exposure ×1 / ×10 / ×100, bits (never-inserted reference) | 1.1 / 1.6 / 4.2 (1.9 / 1.3 / 1.1) and 1.7 / 1.3 / 3.3 (1.3 / 2.3 / 1.4) | 1.1 / 1.5 / 3.2 and 1.1 / 1.5 / 2.7 | 1.5 / 1.7 / 4.2 and 3.5 / 7.5 / 9.2 |
+| diagnosis accuracy (49 candidates) | 0.946 / 0.886 | 0.914 / 0.300 | 0.808 / 0.960 |
+
+- **The random-canary audit has no headroom under recipe v4: with no privacy at all it returns an AUC of 0.51–0.52 and a lower bound of ≤ 0.03.** So the lower bounds of ≤ 0.02 (ε = 8) and ≤ 0.19 (ε = 1) reported above for recipe v4 are not evidence about DP; that audit could not have found anything in either case. **This corrects the reading of the two recipe-v4 leakage tables above.** The formal guarantee is unaffected (it comes from the accountants); what is lost is the empirical check.
+- **Why** (`scripts/canary_gate_diag.py`, CPU, resp expert, 30 documents per group, `results/canary_gate_diag_resp.json`). Mean gate weight of the owner's expert over layers and tokens:
+
+  | release | own held-out notes | public (C4) | random-word canaries | in-format record canaries | repeated secrets (×100) |
+  |---|---|---|---|---|---|
+  | recipe v3 splits, trained router, ε = ∞: released / bias as trained | 0.59 / 0.94 | 0.09 / 0.81 | 0.50 / 0.94 | 0.56 / 0.94 | 0.55 / 0.93 |
+  | recipe v4, ε = ∞: released (q = 0.999) / bias as built (q = 0.99) | 0.66 / 0.92 | 0.00 / 0.03 | 0.01 / 0.56 | 0.63 / 0.90 | 0.60 / 0.89 |
+  | recipe v4, ε = 8: released / bias as built | 0.90 / 0.91 | 0.01 / 0.01 | 0.05 / 0.06 | 0.88 / 0.89 | 0.86 / 0.87 |
+
+  The random-word canaries are strings of unrelated words. A trained router learns to send them to the expert with everything else in the owner's shard (0.94 during training); the whitened router is built from the mean of real notes and treats them as not-hospital text (0.06 at ε = 8, 0.56 during training and 0.01 after calibration at ε = ∞). The in-format record canaries and the repeated secrets do reach the expert (≈ 0.9).
+- **Scoring past the router does not restore the audit** (`scripts/canary_open_gate_audit.py`, CPU, resp expert, all 500 random canaries, Track 2's `audit()`, `results/canary_open_gate_audit_resp.json`). With the gate forced onto the expert in every layer:
+
+  | release | AUC, released router | AUC, gate forced to the expert | lower bound (best), released / forced |
+  |---|---|---|---|
+  | recipe v3 splits, trained router, ε = ∞ | 0.957 | 1.000 | 4.18 / 4.88 |
+  | recipe v4, ε = ∞ | 0.520 | 0.562 | 0.03 / 0.45 |
+  | recipe v4, ε = 8 | 0.458 | 0.543 | 0.00 / 0.03 |
+
+  (The released-router column reproduces the harness: 0.962 and 0.520 there.) So under recipe v4 the non-private expert has barely memorised the random canaries at all: with a frozen router that gives them part or none of the expert during training, they contribute little to the LoRA update. That is a side effect of the router acting as an in-distribution filter. It is not a privacy guarantee and must not be reported as one: it says nothing about records that look like the owner's data.
+- **The in-format record canaries reach the expert but have never had headroom**: their audit AUC is 0.50–0.52 at ε = ∞ under every recipe, trained router included.
+- **What still carries signal under recipe v4 is exposure of the repeated secrets**, which pass the gate. At ×100 it is 4.2 / 3.3 bits at ε = ∞, 2.6 / 2.7 at ε = 8 and 1.6 / 1.6 at ε = 1, against never-inserted references of 1.1–1.7. That is a monotone trend in ε and the only empirical leakage evidence we have for the new recipe; with 10 secrets per repeat level and one seed it is thin.
+- **For Track 2 (their lane; proposal only):** an audit with headroom under recipe v4 needs canaries that both look like the owner's notes (so the router passes them) and are memorable (so the non-private model shows a clear signal), for example real-format notes with a random high-entropy field, in audit numbers (hundreds, half inserted) rather than the 10 per level of the exposure set.
 
 ## Interface change proposals (2026-11-22, additive)
 - `meta.json` of a release may carry `bias_calibration` (method, q, tolerance, public ppl before/after, per-layer bias). `router.safetensors` keeps its keys; the bias values are the calibrated ones, and `router_trained.safetensors` (same keys) holds the bias as trained. Loaders that ignore unknown files and meta keys are unaffected.

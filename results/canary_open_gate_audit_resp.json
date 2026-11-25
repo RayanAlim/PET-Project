@@ -1,0 +1,62 @@
+{
+ "args": {
+  "base": "HuggingFaceTB/SmolLM2-135M",
+  "public_router": "public_routers/HuggingFaceTB__SmolLM2-135M_t2v2_c10.safetensors",
+  "release": [
+   "v3_inf_resp=results/sm/flexdp-t2-v3-inf-1125/releases/train_expert_resp_R3_t2_v3_inf_20261125-112141",
+   "v4_inf_resp=results/sm/flexdp-t2-v4-inf-1125/releases/train_expert_resp_R3_t2_v4_inf_20261125-135707",
+   "v4_e8_resp=results/sm/flexdp-t2-dp-v4-e8-1125/releases/train_expert_resp_R3_t2_dp_v4_e8_20261125-110635"
+  ],
+  "data": "data/track2_v2",
+  "seq_len": 256,
+  "delta": 1e-05,
+  "kinds": [
+   "audit_random"
+  ],
+  "out": "results/canary_open_gate_audit_resp.json"
+ },
+ "audit": {
+  "v3_inf_resp": {
+   "audit_random": {
+    "released router": {
+     "auc": 0.957,
+     "eps_lb_split": 3.486,
+     "eps_lb_best": 4.18
+    },
+    "gate forced to the expert": {
+     "auc": 1.0,
+     "eps_lb_split": 2.78,
+     "eps_lb_best": 4.877
+    }
+   }
+  },
+  "v4_inf_resp": {
+   "audit_random": {
+    "released router": {
+     "auc": 0.52,
+     "eps_lb_split": 0.0,
+     "eps_lb_best": 0.025
+    },
+    "gate forced to the expert": {
+     "auc": 0.562,
+     "eps_lb_split": 0.0,
+     "eps_lb_best": 0.452
+    }
+   }
+  },
+  "v4_e8_resp": {
+   "audit_random": {
+    "released router": {
+     "auc": 0.458,
+     "eps_lb_split": 0.0,
+     "eps_lb_best": 0.0
+    },
+    "gate forced to the expert": {
+     "auc": 0.543,
+     "eps_lb_split": 0.0,
+     "eps_lb_best": 0.027
+    }
+   }
+  }
+ }
+}
