@@ -851,6 +851,29 @@ so on public tokens the gap to the public row has standard deviation κ and its 
 - The whitened direction does what the trained DP router cannot: 0.98 of the gate mass stays on the public expert on public text.
 - **Swapping the router after training does not work, and the reason matters for the design**: the FFN output is public FFN + w · (LoRA update), and the update was learned at the gate weight w the expert saw in training (≈ 0.55 here). At the natural LDA scale the gate is nearly 0 or 1 per token, so the update is applied at about twice its trained weight where the gate opens; the math perplexity returns to the base model's (the quadratic picture: 2× the trained step lands back at the starting loss). Matching the trained owner gap from the released rows is biased by the noise self-term in d·d and under-opens the gate. Hence the training-time version: fix the router first, train the expert under it.
 
+**The same post-hoc swap on the existing hospital merges (CPU, exploratory).** Rows rebuilt from the released ε = 8 and ε = 1 recipe-v3 experts (resp + gen merge, 48 held-out docs per domain, base public 25.817 / resp 23.793 / gen 26.868; "wstd" = whitened direction standardised on public tokens, shrink 0.05, q 0.99; outputs `results/whiten_router_whatif_t2_e8.json`, `…_e1.json`). The public columns depend only on released experts and public text; the owner columns are shown to judge the idea, not to pick a setting.
+
+| merge | router | public ppl | gate mass on the public expert, public text | resp ppl | gen ppl |
+|---|---|---|---|---|---|
+| ε = 8 | released | 35.929 (+39.2%) | 0.60 | 3.044 | 3.614 |
+| ε = 8 | wstd κ = 1 | 30.528 (+18.2%) | 0.78 | 2.444 | 4.404 |
+| ε = 8 | wstd κ = 2 | 28.006 (+8.5%) | 0.93 | 2.735 | 5.119 |
+| ε = 1 | released | 38.490 (+49.1%) | 0.59 | 4.962 | 5.514 |
+| ε = 1 | wstd κ = 2 | 27.792 (+7.6%) | 0.94 | 5.409 | 8.209 |
+| ε = 1 | wstd κ = 4 | 26.170 (+1.4%) | 0.98 | 6.620 | 9.643 |
+
+- **The whitened direction survives the DP noise on hospital data, at ε = 1 as well as at ε = 8**: without retraining and at no privacy cost, the public-text penalty of the merge falls from +39% / +49% to about +8% at κ = 2 (and to +1.4% at κ = 4 for ε = 1).
+- The owner side is mixed after a post-hoc swap, as expected from the stand-in: resp improves at ε = 8, gen gets worse at both ε. On gen text the resp expert takes 0.3–0.4 of the gate mass; whitening against the public covariance sharpens "clinical vs public", not "resp vs gen" (the two-similar-owners problem of 2026-11-22).
+
+**Training-time version on the stand-in (GPU, `flexdp-dp-whiten-standin-1125`, first run read mid-job).** DP init on a hash-carved split at ε = 8, whitened and standardised (κ = 2, q = 0.99), router frozen, DP-SGD on the LoRA only (σ 0.614, 742 steps, ε 7.997; total 8.0 by the max rule):
+
+| stand-in math, ε = 8 | public ppl (base 18.79) | math ppl (base 10.87) | router gap owner / public, mean over layers | calibration |
+|---|---|---|---|---|
+| trained router (sweep base run, non-private init) | 18.972 (+1.0%) | 9.704 (−10.7%) | separation ≈ 0.54 | q = 0.9 |
+| whitened, frozen router (κ = 2) | 18.793 (+0.04%) | 9.819 (−9.6%) | +5.50 / −6.52 | q = 0.99, met with the trained bias |
+
+- Separation goes from about half a logit to about twelve; the public cost disappears and the in-domain gain is essentially kept (−9.6% against −10.7%). On this evidence the candidate went to the hospital data once at ε = 8 with κ = 2 (`scripts/sm/jobs/t2_dp_dev_v4_e8.sh`, job `flexdp-t2-dp-v4-e8-1125`); the remaining stand-in runs (κ = 1, frozen plain init, κ = 2 at ε = 1, κ = 4) are sensitivity checks.
+
 ## Interface change proposals (2026-11-22, additive)
 - `meta.json` of a release may carry `bias_calibration` (method, q, tolerance, public ppl before/after, per-layer bias). `router.safetensors` keeps its keys; the bias values are the calibrated ones, and `router_trained.safetensors` (same keys) holds the bias as trained. Loaders that ignore unknown files and meta keys are unaffected.
 - (2026-11-23) Merge-calibrated copies of releases (`<release>-mc_<tag>`): same keys in `router.safetensors` (bias set with one common quantile at merge time), the previous file kept as `router_pre_merge_cal.safetensors`, choice recorded in `meta.json["bias_calibration_merge"]`. Additive; loaders that ignore unknown files and meta keys are unaffected.
