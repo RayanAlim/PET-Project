@@ -1,0 +1,164 @@
+{
+ "args": {
+  "base": "HuggingFaceTB/SmolLM2-135M",
+  "public_router": "public_routers/HuggingFaceTB__SmolLM2-135M_t2v2_c10.safetensors",
+  "release": [
+   "v4_resp_released=results/sm/flexdp-t2-dp-v4-e8-1125/releases/train_expert_resp_R3_t2_dp_v4_e8_20261125-110635",
+   "v4_resp_q999=<recalibrated copy, q_grid=[0.999]> v4q999/resp",
+   "v4p_resp_released=results/sm/flexdp-t2-dp-v4p-e8-1126/releases/train_expert_resp_R3_t2_dp_v4p_e8_20261126-024410",
+   "v4_gen_released=results/sm/flexdp-t2-dp-v4-e8-1125/releases/train_expert_gen_R3_t2_dp_v4_e8_20261125-113332",
+   "v4_gen_q999=<recalibrated copy, q_grid=[0.999]> v4q999/gen",
+   "v4p_gen_released=results/sm/flexdp-t2-dp-v4p-e8-1126/releases/train_expert_gen_R3_t2_dp_v4p_e8_20261126-034254"
+  ],
+  "data": "data/track2_v2",
+  "n": 50,
+  "seq_len": 256
+ },
+ "ppl_and_expert_gate_weight": {
+  "base": {
+   "c4": 24.405,
+   "pubmed": 25.241
+  },
+  "v4_resp_released": {
+   "own": [
+    1.56,
+    0.9
+   ],
+   "c4": [
+    24.569,
+    0.013
+   ],
+   "pubmed": [
+    54.265,
+    0.382
+   ]
+  },
+  "v4_resp_as built": {
+   "own": [
+    1.557,
+    0.905
+   ],
+   "c4": [
+    24.67,
+    0.016
+   ],
+   "pubmed": [
+    60.864,
+    0.404
+   ]
+  },
+  "v4_resp_q999": {
+   "own": [
+    2.483,
+    0.68
+   ],
+   "c4": [
+    24.411,
+    0.0
+   ],
+   "pubmed": [
+    30.828,
+    0.09
+   ]
+  },
+  "v4p_resp_released": {
+   "own": [
+    1.939,
+    0.726
+   ],
+   "c4": [
+    24.437,
+    0.002
+   ],
+   "pubmed": [
+    25.962,
+    0.01
+   ]
+  },
+  "v4p_resp_as built": {
+   "own": [
+    1.469,
+    0.879
+   ],
+   "c4": [
+    24.694,
+    0.015
+   ],
+   "pubmed": [
+    27.364,
+    0.049
+   ]
+  },
+  "v4_gen_released": {
+   "own": [
+    1.581,
+    0.874
+   ],
+   "c4": [
+    24.521,
+    0.015
+   ],
+   "pubmed": [
+    62.06,
+    0.456
+   ]
+  },
+  "v4_gen_as built": {
+   "own": [
+    1.579,
+    0.88
+   ],
+   "c4": [
+    24.593,
+    0.018
+   ],
+   "pubmed": [
+    68.549,
+    0.483
+   ]
+  },
+  "v4_gen_q999": {
+   "own": [
+    4.087,
+    0.589
+   ],
+   "c4": [
+    24.407,
+    0.0
+   ],
+   "pubmed": [
+    31.383,
+    0.104
+   ]
+  },
+  "v4p_gen_released": {
+   "own": [
+    2.352,
+    0.637
+   ],
+   "c4": [
+    24.462,
+    0.002
+   ],
+   "pubmed": [
+    26.187,
+    0.012
+   ]
+  },
+  "v4p_gen_as built": {
+   "own": [
+    1.533,
+    0.816
+   ],
+   "c4": [
+    24.717,
+    0.016
+   ],
+   "pubmed": [
+    28.502,
+    0.054
+   ]
+  }
+ },
+ "note": "v4_*_q999: the recipe-v4 eps=8 release recalibrated with scripts/calibrate_release.py configs/t2_dp_dev_v4.yaml <release> <copy> 'release.calibrate_bias.q_grid=[0.999]'. Base perplexities added from a separate pass over the same docs."
+}

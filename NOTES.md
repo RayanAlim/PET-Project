@@ -193,7 +193,7 @@ Account details, spend and approvals are kept out of this repo (see CLAUDE.md). 
   - DP sensitivity ep4: expert done; eval lost.
   - DP sensitivity b1024 and 1B fixed-bias: never started.
   - All four were rerun on 2026-11-10 (results above). Everything else had completed. Local repo, data and caches were intact at the last commit, and the tests passed after the restore.
-- **GPU-hours:** cumulative Track 1 ≈74.9 (billable job time, all instance types) through `flexdp-t2-1b-v4-1125` (2026-11-25, 28.6 in nine jobs: 1B `flexdp-t2-1b-v4-1125` 6.07; recipe v4 at ε = 4 `flexdp-t2-dp-v4-e4-1125` 3.24; ε = ∞ comparator for recipe v4 `flexdp-t2-v4-inf-1125` 4.07; `flexdp-t2-dp-v4p-e8-1125` 0.33, stopped by hand 20 minutes in, no results; recipe v4 at ε = 1 `flexdp-t2-dp-v4-e1-1125` 3.21; matched ε = ∞ baseline `flexdp-t2-v3-inf-1125` 3.87; stand-in router comparison `flexdp-dp-whiten-standin-1125` 2.92; recipe v4 at ε = 8 `flexdp-t2-dp-v4-e8-1125` 1.63; three hospitals `flexdp-t2v3-dp-e8-1125` 3.26; before that ≈46.3 through `flexdp-t2-dp-v3-e4-1124b`: 4.27; `flexdp-t2-dp-v3-e1-harness-1124b` 1.65; a first attempt that failed its packaging check 0.05; `flexdp-t2-dp-v3-e1-1124` 3.33; sweep `flexdp-dp-sweep-1124` 3.22; probe `flexdp-t2v3-probe-1123` 4.55).
+- **GPU-hours:** cumulative Track 1 ≈78.1 (billable job time, all instance types) through `flexdp-t2-dp-v4p-e8-1126` (2026-11-26: PubMed-aware whitening at ε = 8, 3.22; 2026-11-25, 28.6 in nine jobs: 1B `flexdp-t2-1b-v4-1125` 6.07; recipe v4 at ε = 4 `flexdp-t2-dp-v4-e4-1125` 3.24; ε = ∞ comparator for recipe v4 `flexdp-t2-v4-inf-1125` 4.07; `flexdp-t2-dp-v4p-e8-1125` 0.33, stopped by hand 20 minutes in, no results; recipe v4 at ε = 1 `flexdp-t2-dp-v4-e1-1125` 3.21; matched ε = ∞ baseline `flexdp-t2-v3-inf-1125` 3.87; stand-in router comparison `flexdp-dp-whiten-standin-1125` 2.92; recipe v4 at ε = 8 `flexdp-t2-dp-v4-e8-1125` 1.63; three hospitals `flexdp-t2v3-dp-e8-1125` 3.26; before that ≈46.3 through `flexdp-t2-dp-v3-e4-1124b`: 4.27; `flexdp-t2-dp-v3-e1-harness-1124b` 1.65; a first attempt that failed its packaging check 0.05; `flexdp-t2-dp-v3-e1-1124` 3.33; sweep `flexdp-dp-sweep-1124` 3.22; probe `flexdp-t2v3-probe-1123` 4.55).
   - 2026-11-22 `flexdp-t2-gate1-dev-1122`: 1× ml.g5.2xlarge (A10G), 72.6 billable min = 1.21 GPU-h. One job, no retries, 1.5 h cap.
   - 2026-11-22 `flexdp-t2-gate1-dev-fixed-1122`: 1× ml.g5.2xlarge (A10G), 72.6 billable min = 1.21 GPU-h. One job, no retries, 1.5 h cap.
   - 2026-11-22 `flexdp-t2-dev-oracle-sweep-1122`: 1× ml.g5.2xlarge (A10G), 139.9 billable min = 2.33 GPU-h. One job, no retries, 2.75 h cap.
@@ -943,7 +943,7 @@ Base-model router inputs, 40 held-out docs per domain, 200 C4 + 200 PubMed publi
 | released rows, bias tightened to the 0.99 quantile of a C4 + PubMed mix | 0.001 / 0.001 | 0.033 / 0.033 | 0.63 / 0.58 | 0.926 / 0.908 |
 | direction re-whitened with the covariance of the C4 + PubMed mix, standardised on the mix | 0.020 / 0.020 | 0.035 / 0.036 | 0.84 / 0.79 | 0.977 / 0.966 |
 
-- **Putting public medical text into the covariance fixes the PubMed leak at the level of the gate**: the expert's weight on PubMed falls from 0.31–0.37 to 0.035 while it keeps 0.79–0.84 on its own text (0.89 before). Moving only the bias does not work (own-text weight drops to about 0.6): the direction has to change, which is what the covariance does. This needs retraining under the new gate to be a result; the variant is `configs/t2_dp_dev_v4p.yaml` (`router_init.whiten.extra_public`), same ledger.
+- **Putting public medical text into the covariance fixes the PubMed leak at the level of the gate**: the expert's weight on PubMed falls from 0.31–0.37 to 0.035 while it keeps 0.79–0.84 on its own text (0.89 before). Moving only the bias does not work (own-text weight drops to about 0.6): the direction has to change, which is what the covariance does. This needs retraining under the new gate to be a result; the variant is `configs/t2_dp_dev_v4p.yaml` (`router_init.whiten.extra_public`), same ledger. (Run on 2026-11-26: see "PubMed-aware whitening at ε = 8" below.)
 
 (2) Hospital against hospital in the merge, from the released rows: AUC of (gap_resp − gap_gen) for resp text against gen text, mean over layers:
 
@@ -1166,6 +1166,45 @@ Track 3 added `accounting_budget.md` and `threat_model.md` to the team repositor
 4. **δ on data v3**: see the three-hospital subsection (our one run used 1e-5; their rule gives 1e-6; re-accounted ε ≈ 9.8).
 5. **Public text.** Their threat model lists D_pub as C4 plus PubMed, so using PubMed in the whitening sample (the v4p variant) is inside the stated assumptions. It still removes PubMed as an independent test of related public text.
 6. **Fields logged per run**: their list includes C_tune, σ_tune, ε_tune and the audited ε; under recipe v4 the tuning fields are absent, and the audited ε from the random canaries is uninformative (see the comparator subsection).
+
+### PubMed-aware whitening at ε = 8 ("recipe v4p", two-hospital data, dev model): the router is better, the release calibration over-tightens it
+
+Job `flexdp-t2-dp-v4p-e8-1126` at commit 3aa70b3 (`scripts/sm/jobs/t2_dp_dev_v4p_e8.sh`, `configs/t2_dp_dev_v4p.yaml`), completed, exit 0, 3.22 GPU-h (A10G), Track 2's harness at ade7b57. Raw results in `results/sm/flexdp-t2-dp-v4p-e8-1126/`. The only change from recipe v4 is the public sample behind the whitening (covariance, gap scale, bias quantile): 200 C4 + 200 PubMed docs instead of 400 C4 docs, never the PubMed evaluation slice. Mechanisms and ledger as in recipe v4 at ε = 8 (δ = 1e-5, DP init σ 0.600; DP-SGD on the LoRA, resp σ 0.6046, 818 steps, ε 7.998; gen σ 0.592, 939 steps, ε 7.998). One seed. (The first launch, `flexdp-t2-dp-v4p-e8-1125`, was stopped after 20 minutes with no results.)
+
+| ε = 8, 500 held-out docs per domain (base public 24.651, PubMed 22.178), resp / gen | recipe v4 (C4 only) | recipe v4p (C4 + PubMed) |
+|---|---|---|
+| release quantile chosen by the calibration | 0.99 | 0.999 |
+| standalone own text | 1.503 / 1.479 | 1.691 / 1.784 |
+| standalone public (C4) cost | +1.2% / +1.5% | +0.15% / +0.30% |
+| PubMed cost, standalone and merge | +110% / +138% / +129% | +1.6% / +2.1% / +2.5% |
+| standalone top-1 share of the own expert on own text | 0.92 / 0.92 | 0.75 / 0.75 |
+| merged public cost | +1.8% | +0.35% |
+| merged resp / gen (gaps) | 1.787 / 3.273 (0.28 / 1.79) | 2.172 / 3.084 (0.48 / 1.30) |
+| merged top-1 share on own text | | 0.44 / 0.56 |
+| diagnosis accuracy standalone | 0.878 / 0.902 | 0.670 / 0.744 |
+| diagnosis accuracy in the merge | 0.822 / 0.228 | 0.582 / 0.280 |
+| exposure ×100, bits (never-inserted reference) | 2.6 / 2.7 (1.7 / 1.7) | 2.0 / 1.5 (1.6 / 1.2) |
+
+Audit and MIA rows are at chance as in every recipe-v4 row (lower bounds ≤ 0.06, AUC 0.46–0.52, MIA 0.49–0.51) and carry no information (no audit headroom under the frozen router, see the comparator subsection).
+
+- **The PubMed leak is gone**: +110–138% → about +2%, and C4 cost falls as well. Read alone, the table says this costs 12–21% of own-text perplexity and 16–21 points of diagnosis accuracy.
+- **That reading is confounded**: the two columns were released at different gate tightness (q = 0.99 against 0.999), because of the release calibration, not because of the router direction. Separated on CPU below.
+
+Same tightness, and the gate the expert was trained under (`scripts/release_gate_diag.py`, CPU, exploratory, first 50 docs per file, output `results/release_gate_diag_t2_v4p_e8.json`; base C4 24.405, PubMed 25.241 on these docs; the 50-doc samples are harder than the 500-doc evaluation, compare within the table only). Perplexity (mean gate weight of the expert), resp / gen:
+
+| standalone release | own text | C4 | PubMed |
+|---|---|---|---|
+| v4 as released (q = 0.99 on C4) | 1.56 (0.90) / 1.58 (0.87) | 24.57 / 24.52 | 54.3 (0.38) / 62.1 (0.46) |
+| v4 recalibrated to q = 0.999 | 2.48 (0.68) / 4.09 (0.59) | 24.41 / 24.41 | 30.8 (0.09) / 31.4 (0.10) |
+| v4p with the bias as built (q = 0.99 on the C4 + PubMed mix; what the LoRA was trained under) | 1.47 (0.88) / 1.53 (0.82) | 24.69 / 24.72 | 27.4 (0.05) / 28.5 (0.05) |
+| v4p as released (q = 0.999 on C4) | 1.94 (0.73) / 2.35 (0.64) | 24.44 / 24.46 | 26.0 (0.01) / 26.2 (0.01) |
+
+- **The PubMed-aware direction is better at any tightness.** As built it matches or beats recipe v4 on own text (1.47 / 1.53 against 1.56 / 1.58) with PubMed at +8% / +13% instead of +115% / +146% and about the same C4 cost (+1.2% / +1.3% against +0.7% / +0.5%). At q = 0.999 recipe v4's own-text perplexity is 2.48 / 4.09 where v4p's is 1.94 / 2.35, and v4 still leaks PubMed (+22% / +24% against +3% / +4%). This confirms the gate-level prediction of `scripts/router_gap_diag.py`.
+- **The own-text loss of the released v4p experts comes from the release calibration**, in two ways (`bias_calibration` in the release meta):
+  1. *The first grid point loosens the gate.* The calibration takes its quantile on C4 only; the build takes q = 0.99 on the C4 + PubMed mix, which is tighter on C4 than C4's own 0.99 quantile. So "q = 0.99" at release has mean bias −4.46 against −5.02 as built, and public perplexity +14.1%. Recipe v4's "tighten only" property rested on the two samples being the same; it is not enforced in `flexdp/merge/calibrate.py`. Here the loosened gate failed the tolerance, so nothing wrong was released, but the property should be enforced (per-layer minimum with the trained bias).
+  2. *The grid is coarse.* The bias as built costs +4.3% public perplexity on the calibration validation docs, over the 3% tolerance (recipe v4 as built: +3.0%, also just over). The next grid point, 0.999, has mean bias −8.14 and costs +0.6%: three logits tighter than as built, far inside the tolerance, and the expert was never trained under that gate.
+- **Not done:** a v4p release at the loosest gate that meets the public tolerance (between as built and q = 0.999). That is post-processing of the existing releases on public data (no training, no privacy cost), so it needs no GPU; the choice of gate must come from the public tolerance, not from the own-text columns above.
+- **Merge:** the gen gap shrinks (1.79 → 1.30) and the resp gap grows (0.28 → 0.48); the gen expert still loses its content in the merge (diagnosis accuracy 0.28). The hospital-against-hospital confusion is unchanged by this variant, as expected.
 
 ## Interface change proposals (2026-11-22, additive)
 - `meta.json` of a release may carry `bias_calibration` (method, q, tolerance, public ppl before/after, per-layer bias). `router.safetensors` keeps its keys; the bias values are the calibrated ones, and `router_trained.safetensors` (same keys) holds the bias as trained. Loaders that ignore unknown files and meta keys are unaffected.
