@@ -1,0 +1,80 @@
+{
+ "args": {
+  "base": "HuggingFaceTB/SmolLM2-135M",
+  "public_router": "public_routers/HuggingFaceTB__SmolLM2-135M_t2v2_c10.safetensors",
+  "release": [
+   "v4p_resp_fine=<recalibrated copy of the released v4p expert> v4pfine/resp",
+   "v4p_gen_fine=<recalibrated copy of the released v4p expert> v4pfine/gen"
+  ],
+  "data": "data/track2_v2",
+  "n": 50,
+  "seq_len": 256
+ },
+ "ppl_and_expert_gate_weight": {
+  "base": {
+   "c4": 24.405,
+   "pubmed": 25.241
+  },
+  "v4p_resp_fine": {
+   "own": [
+    1.49,
+    0.864
+   ],
+   "c4": [
+    24.634,
+    0.011
+   ],
+   "pubmed": [
+    27.076,
+    0.039
+   ]
+  },
+  "v4p_gen_fine": {
+   "own": [
+    1.529,
+    0.804
+   ],
+   "c4": [
+    24.748,
+    0.014
+   ],
+   "pubmed": [
+    28.467,
+    0.049
+   ]
+  }
+ },
+ "calibration": {
+  "resp": {
+   "q": 0.995,
+   "q_grid": [
+    0.995,
+    0.997,
+    0.998,
+    0.999
+   ],
+   "tol_pct": 3.0,
+   "public_ppl_base": 24.39,
+   "public_ppl_calibrated": 24.972,
+   "bias_calibrated_mean": -5.412,
+   "layers_looser_than_as_built": 0,
+   "max_loosening_logits": -0.03
+  },
+  "gen": {
+   "q": 0.995,
+   "q_grid": [
+    0.995,
+    0.997,
+    0.998,
+    0.999
+   ],
+   "tol_pct": 3.0,
+   "public_ppl_base": 24.39,
+   "public_ppl_calibrated": 24.995,
+   "bias_calibrated_mean": -5.343,
+   "layers_looser_than_as_built": 12,
+   "max_loosening_logits": 0.29
+  }
+ },
+ "note": "v4p_*_fine: the recipe-v4p eps=8 release recalibrated with scripts/calibrate_release.py configs/t2_dp_dev_v4p.yaml <release> <copy> 'release.calibrate_bias.q_grid=[0.995,0.997,0.998,0.999]' (CPU, fp32)."
+}
