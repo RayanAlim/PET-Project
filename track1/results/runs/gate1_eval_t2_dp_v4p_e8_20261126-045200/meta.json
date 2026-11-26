@@ -1,0 +1,18 @@
+{
+  "run_id": "gate1_eval_t2_dp_v4p_e8_20261126-045200",
+  "kind": "eval",
+  "releases": [
+    "releases/train_expert_resp_R3_t2_dp_v4p_e8_20261126-024410",
+    "releases/train_expert_gen_R3_t2_dp_v4p_e8_20261126-034254"
+  ],
+  "base_model": "HuggingFaceTB/SmolLM2-135M",
+  "git_commit": "3aa70b3be5f29dc1ccd5e4790111ef60f01cbc9a",
+  "hardware": "1x NVIDIA A10G",
+  "wall_s": 41.299580335617065,
+  "gpu_hours": 0.011472105648782519,
+  "merge": {
+    "top_k": -1,
+    "softmax_mode": "all_then_topk",
+    "renorm": false
+  }
+}
