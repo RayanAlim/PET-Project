@@ -16,5 +16,5 @@ router_init: {method: dp_gauss, clip_quantile: 0.9, whiten: {shrink: 0.05, q: 0.
 train_router: false
 # The expert is trained under the q = 0.99 gate, so the release-time calibration may only tighten it (a looser bias
 # than the one trained with would give the expert more weight than its update was learned at).
-release: {calibrate_bias: {q_grid: [0.99, 0.999, 0.9999]}}
+release: {calibrate_bias: {q_grid: [0.99, 0.999, 0.9999], tighten_only: true}}
 hyperparam_source: "DP regime of the surrogate sweep's base run; whitening shrink/q a priori"

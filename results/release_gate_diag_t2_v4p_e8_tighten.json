@@ -1,0 +1,90 @@
+{
+ "args": {
+  "base": "HuggingFaceTB/SmolLM2-135M",
+  "public_router": "public_routers/HuggingFaceTB__SmolLM2-135M_t2v2_c10.safetensors",
+  "release": [
+   "v4p_resp_tight=<recalibrated copy of the released v4p expert, tighten_only> v4ptight/resp",
+   "v4p_gen_tight=<recalibrated copy of the released v4p expert, tighten_only> v4ptight/gen"
+  ],
+  "data": "data/track2_v2",
+  "n": 50,
+  "seq_len": 256
+ },
+ "ppl_and_expert_gate_weight": {
+  "base": {
+   "c4": 24.405,
+   "pubmed": 25.241
+  },
+  "v4p_resp_tight": {
+   "own": [
+    1.469,
+    0.879
+   ],
+   "c4": [
+    24.694,
+    0.015
+   ],
+   "pubmed": [
+    27.364,
+    0.049
+   ]
+  },
+  "v4p_gen_tight": {
+   "own": [
+    1.533,
+    0.816
+   ],
+   "c4": [
+    24.717,
+    0.016
+   ],
+   "pubmed": [
+    28.502,
+    0.054
+   ]
+  }
+ },
+ "calibration": {
+  "resp": {
+   "q": 0.99,
+   "q_grid": [
+    0.99,
+    0.995,
+    0.997,
+    0.998,
+    0.999
+   ],
+   "tol_pct": 3.0,
+   "tighten_only": true,
+   "tighten_reference": "router_trained.safetensors",
+   "n_layers_kept_at_reference": 30,
+   "public_ppl_base": 24.39,
+   "public_ppl_calibrated": 25.071,
+   "bias_calibrated_mean": -5.02
+  },
+  "gen": {
+   "q": 0.99,
+   "q_grid": [
+    0.99,
+    0.995,
+    0.997,
+    0.998,
+    0.999
+   ],
+   "tol_pct": 3.0,
+   "tighten_only": true,
+   "tighten_reference": "router_trained.safetensors",
+   "n_layers_kept_at_reference": 30,
+   "public_ppl_base": 24.39,
+   "public_ppl_calibrated": 24.957,
+   "bias_calibrated_mean": -5.194
+  }
+ },
+ "precision_check": {
+  "what": "standalone resp model, bias as trained, 40 public docs (c4.jsonl lines 1000-1039), CPU",
+  "ppl_fp32": 31.707,
+  "ppl_bf16_autocast": 32.272,
+  "router_rows_dtype_in_bf16_model": "float32"
+ },
+ "note": "scripts/calibrate_release.py configs/t2_dp_dev_v4p.yaml <release> <copy> 'release.calibrate_bias.q_grid=[0.99,0.995,0.997,0.998,0.999]' with tighten_only from the config (CPU, fp32)."
+}

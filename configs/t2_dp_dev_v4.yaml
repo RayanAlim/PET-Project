@@ -10,5 +10,5 @@ _base: t2_dp_dev_v3.yaml
 tag: t2_dev_dp_v4
 router_init: {method: dp_gauss, clip_quantile: 0.9, whiten: {shrink: 0.05, q: 0.99, kappa: 2.0, n_public_docs: 400}}
 train_router: false
-release: {calibrate_bias: {q_grid: [0.99, 0.999, 0.9999]}}
+release: {calibrate_bias: {q_grid: [0.99, 0.999, 0.9999], tighten_only: true}}   # enforced per layer since 2026-11-26 (flexdp/merge/calibrate.py)
 hyperparam_source: "recipe v3's a-priori DP settings; whitening shrink 0.05 and q 0.99 a priori, kappa from the stand-in comparison (dp_whiten_standin.sh)"
