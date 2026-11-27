@@ -113,7 +113,8 @@ def run_calibrate_bias(cfg, rel_dir, cb):
                         renorm=g.get("renorm", False), dtype=dtype, device=dev)
     info = calibrate_release(model, rel_dir, part(0, n_cal), part(n_cal, len(pub)), pad, q_grid=tuple(cb.get("q_grid", (0.9, 0.99, 0.999, 0.9999))),
                              tol_pct=cb.get("tol_pct", 3.0), batch_size=cfg.get("eval", {}).get("batch_size", 16), device=dev, amp=amp,
-                             extra_meta={"public_data": cfg["data"]["public"], "seed": cb.get("seed", 0)})
+                             extra_meta={"public_data": cfg["data"]["public"], "seed": cb.get("seed", 0)},
+                             tighten_only=bool(cb.get("tighten_only", False)))
     print(f"bias calibration: q={info['q']} public ppl base {info['public_ppl_base']:.3f} trained-bias {info['public_ppl_trained_bias']:.3f} "
           f"calibrated {info['public_ppl_calibrated']:.3f} (tolerance met: {info['met_tolerance']})")
     del model
@@ -139,7 +140,8 @@ def run_calibrate_merge(cfg, rel_dirs, cb):
                         renorm=mk.get("renorm", False), dtype=dtype, device=dev)
     info = calibrate_merge(model, rel_dirs, part(0, n_cal), part(n_cal, len(pub)), pad, q_grid=tuple(cb.get("q_grid", (0.9, 0.99, 0.999, 0.9999))),
                            tol_pct=cb.get("tol_pct", 3.0), batch_size=cfg.get("eval", {}).get("batch_size", 16), device=dev, amp=amp,
-                           extra_meta={"public_data": cfg["data"]["public"], "seed": cb.get("seed", 0)})
+                           extra_meta={"public_data": cfg["data"]["public"], "seed": cb.get("seed", 0)},
+                           tighten_only=bool(cb.get("tighten_only", False)))
     print(f"merge bias calibration: common q={info['q']} merged public ppl base {info['public_ppl_base']:.3f} before "
           f"{info['public_ppl_merged_before']:.3f} calibrated {info['public_ppl_merged_calibrated']:.3f} (tolerance met: {info['met_tolerance']})")
     del model

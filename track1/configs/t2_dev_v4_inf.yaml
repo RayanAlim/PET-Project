@@ -7,5 +7,5 @@ _base: t2_dev_v3_inf.yaml
 tag: t2_v4_inf
 router_init: {method: public_hidden_mean, whiten: {shrink: 0.05, q: 0.99, kappa: 2.0, n_public_docs: 400}}
 train_router: false
-release: {calibrate_bias: {q_grid: [0.99, 0.999, 0.9999]}}
+release: {calibrate_bias: {q_grid: [0.99, 0.999, 0.9999], tighten_only: true}}
 hyperparam_source: "non-private settings of configs/t2_dev_v3_inf.yaml; router settings identical to recipe v4 (shrink/q a priori, kappa from the stand-in comparison)"

@@ -10,6 +10,13 @@ public data only, per layer:
 so at most (1-q) of public tokens prefer the expert at any layer. q is chosen from a grid as the smallest value whose
 standalone model keeps public perplexity within `tol_pct` of the base model, measured on public validation docs.
 
+Tighten only (`tighten_only=True`): the calibrated bias is never looser than the bias the expert was trained under,
+per layer: b_l = min(b_trained,l, -quantile_q(gap_l)). For a frozen router (recipe v4) the LoRA has only been trained
+under that gate; a looser gate would route tokens to it that it never saw. Without this the property only holds when the
+calibration sample and the sample the bias was built on are the same (it failed for a C4 + PubMed build, NOTES.md
+2026-11-26). The reference is router_trained.safetensors when the release has one (so a re-calibration of a calibrated
+release still refers to the trained bias), otherwise the bias in the release.
+
 Privacy: the inputs are the released router rows and public text. For a DP release this is post-processing and costs
 no extra epsilon. Nothing here reads owner data.
 """
@@ -69,13 +76,18 @@ def quantile_bias(gaps, q):
 
 
 def calibrate_release(model, release_dir, cal_ds, val_ds, pad_id, q_grid=(0.9, 0.99, 0.999, 0.9999), tol_pct=3.0,
-                      batch_size=16, device="cpu", amp=False, extra_meta=None):
+                      batch_size=16, device="cpu", amp=False, extra_meta=None, tighten_only=False):
     """`model` = load_merged(base, public_router, [release_dir]) (the standalone two-expert model).
     Rewrites <release_dir>/router.safetensors with the calibrated bias (the trained file is kept as
     router_trained.safetensors) and records the choice in meta.json["bias_calibration"]."""
     mods = moe_modules(model)
     assert len(mods[0].routers) == 1, "calibrate one release at a time (standalone model)"
     trained = torch.tensor([[float(m.routers[0].bias)] for m in mods])
+    keep = os.path.join(release_dir, "router_trained.safetensors")
+    ref, ref_src = trained, "bias in the release"
+    if tighten_only and os.path.exists(keep):                   # re-calibration: refer to the bias as trained
+        kt = load_file(keep)
+        ref, ref_src = torch.stack([kt[f"layers.{l}.router.bias"].float().reshape(1) for l in range(len(mods))]), "router_trained.safetensors"
     kw = dict(batch_size=batch_size, device=device, amp=amp)
     gaps = public_gaps(model, cal_ds, pad_id, **kw)             # leaves the expert off
     base_ppl = eval_domain(model, val_ds, pad_id, **kw)["ppl"]
@@ -84,6 +96,8 @@ def calibrate_release(model, release_dir, cal_ds, val_ds, pad_id, q_grid=(0.9, 0
     tried, chosen = [], None
     for q in sorted(q_grid):
         bias = quantile_bias(gaps, q)
+        if tighten_only:
+            bias = torch.minimum(bias, ref)
         set_bias(mods, bias)
         ppl = eval_domain(model, val_ds, pad_id, **kw)["ppl"]
         tried.append({"q": q, "public_ppl": ppl, "public_ppl_change_pct": 100 * (ppl / base_ppl - 1), "bias_mean": float(bias.mean())})
@@ -93,7 +107,6 @@ def calibrate_release(model, release_dir, cal_ds, val_ds, pad_id, q_grid=(0.9, 0
     q, bias, ppl = chosen
     set_bias(mods, bias)
     rp = os.path.join(release_dir, "router.safetensors")
-    keep = os.path.join(release_dir, "router_trained.safetensors")
     if not os.path.exists(keep):
         shutil.copyfile(rp, keep)
     t = load_file(rp)
@@ -106,6 +119,8 @@ def calibrate_release(model, release_dir, cal_ds, val_ds, pad_id, q_grid=(0.9, 0
             "public_ppl_base": base_ppl, "public_ppl_trained_bias": trained_ppl, "public_ppl_calibrated": ppl,
             "bias_trained_mean": float(trained.mean()), "bias_calibrated_mean": float(bias.mean()),
             "bias_calibrated_by_layer": [round(float(b), 4) for b in bias[:, 0]], "tried": tried,
+            "tighten_only": bool(tighten_only),
+            **({"tighten_reference": ref_src, "n_layers_kept_at_reference": int((bias >= ref).sum())} if tighten_only else {}),
             "privacy": "post-processing of the released router rows with public data only", **(extra_meta or {})}
     mp = os.path.join(release_dir, "meta.json")
     meta = json.load(open(mp))
@@ -116,7 +131,7 @@ def calibrate_release(model, release_dir, cal_ds, val_ds, pad_id, q_grid=(0.9, 0
 
 
 def calibrate_merge(model, release_dirs, cal_ds, val_ds, pad_id, q_grid=(0.9, 0.99, 0.999, 0.9999), tol_pct=3.0,
-                    batch_size=16, device="cpu", amp=False, extra_meta=None):
+                    batch_size=16, device="cpu", amp=False, extra_meta=None, tighten_only=False):
     """Merge-time version: ONE q for all owners, chosen on the merged model.
 
     Why: `calibrate_release` picks q per owner against its own standalone model, so two owners can end up at different
@@ -127,6 +142,9 @@ def calibrate_merge(model, release_dirs, cal_ds, val_ds, pad_id, q_grid=(0.9, 0.
 
     `model` = load_merged(base, public_router, release_dirs). Rewrites each release's router.safetensors bias (the
     previous file is kept as router_pre_merge_cal.safetensors) and records meta.json["bias_calibration_merge"].
+    `tighten_only`: no owner's bias gets looser than the one in the release it came with (per layer, per owner). If the
+    owners arrive at different quantiles, the tighter one stays tighter, so the biases are then NOT at one common q;
+    meta records how many layers each owner kept (`n_layers_kept_at_reference`).
     Privacy: released router rows + public text only (post-processing)."""
     mods = moe_modules(model)
     n = len(mods[0].routers)
@@ -140,6 +158,8 @@ def calibrate_merge(model, release_dirs, cal_ds, val_ds, pad_id, q_grid=(0.9, 0.
     tried, chosen = [], None
     for q in sorted(q_grid):
         bias = quantile_bias(gaps, q)
+        if tighten_only:
+            bias = torch.minimum(bias, before)
         set_bias(mods, bias)
         ppl = eval_domain(model, val_ds, pad_id, **kw)["ppl"]
         tried.append({"q": q, "public_ppl": ppl, "public_ppl_change_pct": 100 * (ppl / base_ppl - 1),
@@ -154,7 +174,8 @@ def calibrate_merge(model, release_dirs, cal_ds, val_ds, pad_id, q_grid=(0.9, 0.
             "merged_with": [os.path.basename(d.rstrip("/")) for d in release_dirs],
             "n_cal_docs": len(cal_ds), "n_cal_tokens": int(gaps.shape[1]), "n_val_docs": len(val_ds),
             "public_ppl_base": base_ppl, "public_ppl_merged_before": before_ppl, "public_ppl_merged_calibrated": ppl,
-            "tried": tried, "privacy": "post-processing of the released router rows with public data only", **(extra_meta or {})}
+            "tried": tried, "tighten_only": bool(tighten_only),
+            "privacy": "post-processing of the released router rows with public data only", **(extra_meta or {})}
     for i, d in enumerate(release_dirs):
         rp = os.path.join(d, "router.safetensors")
         keep = os.path.join(d, "router_pre_merge_cal.safetensors")
@@ -167,6 +188,7 @@ def calibrate_merge(model, release_dirs, cal_ds, val_ds, pad_id, q_grid=(0.9, 0.
         mp = os.path.join(d, "meta.json")
         meta = json.load(open(mp))
         meta["bias_calibration_merge"] = {**info, "bias_before_mean": float(before[:, i].mean()), "bias_calibrated_mean": float(bias[:, i].mean()),
+                                          **({"n_layers_kept_at_reference": int((bias[:, i] >= before[:, i]).sum())} if tighten_only else {}),
                                           "bias_calibrated_by_layer": [round(float(b), 4) for b in bias[:, i]]}
         with open(mp, "w") as f:
             json.dump(meta, f, indent=2, default=str)

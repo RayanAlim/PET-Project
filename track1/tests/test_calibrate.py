@@ -138,3 +138,65 @@ def test_merge_calibration_uses_one_q_for_all_owners(tmp_path):
     # a reachable tolerance stops at the first q that meets it
     info2 = calibrate_merge(load_merged(None, pub, rels, base_model=copy.deepcopy(base)), rels, cal, val, 0, q_grid=(0.5, 0.9), tol_pct=1e9, batch_size=4)
     assert info2["q"] == 0.5 and info2["met_tolerance"] is True
+
+
+def test_tighten_only_never_loosens_the_trained_bias(setup):
+    """tighten_only: per layer the calibrated bias is min(trained bias, public-quantile bias). Layers trained under a
+    tighter gate than the quantile keep it; a re-calibration of the calibrated release still refers to the trained bias
+    (router_trained.safetensors), not to the bias of the first calibration."""
+    base, pub, rel = setup
+    from safetensors.torch import save_file
+    rp = os.path.join(rel, "router.safetensors")
+    t = load_file(rp)
+    L = sum(k.endswith("router.bias") for k in t)
+    for l in range(0, L, 2):                                   # every other layer was trained under a very tight gate
+        t[f"layers.{l}.router.bias"] = torch.full((1,), -50.0)
+    save_file(t, rp)
+    trained = torch.stack([t[f"layers.{l}.router.bias"] for l in range(L)])[:, 0]
+    cal, val = docs(24, 1), docs(12, 2)
+    want = quantile_bias(public_gaps(load_merged(None, pub, [rel], base_model=copy.deepcopy(base)), cal, 0, batch_size=4), 0.5)[:, 0]
+    assert (want[0::2] > -50.0).all() and (want[1::2] < trained[1::2]).any()        # the quantile would loosen the even layers
+    info = calibrate_release(load_merged(None, pub, [rel], base_model=copy.deepcopy(base)), rel, cal, val, 0,
+                             q_grid=(0.5,), tol_pct=1e9, batch_size=4, tighten_only=True)
+    got = torch.stack([load_file(rp)[f"layers.{l}.router.bias"] for l in range(L)])[:, 0]
+    assert torch.allclose(got, torch.minimum(trained, want), atol=1e-5) and (got <= trained + 1e-6).all()
+    assert torch.equal(got[0::2], trained[0::2])
+    assert info["tighten_only"] is True and info["tighten_reference"] == "bias in the release"
+    assert info["n_layers_kept_at_reference"] == int((trained <= want).sum())
+    # second calibration at a looser quantile: the reference is still the trained bias, so nothing gets looser than it,
+    # and layers the first calibration tightened may relax back, but only as far as min(trained, new quantile)
+    want2 = quantile_bias(public_gaps(load_merged(None, pub, [rel], base_model=copy.deepcopy(base)), cal, 0, batch_size=4), 0.1)[:, 0]
+    info2 = calibrate_release(load_merged(None, pub, [rel], base_model=copy.deepcopy(base)), rel, cal, val, 0,
+                              q_grid=(0.1,), tol_pct=1e9, batch_size=4, tighten_only=True)
+    got2 = torch.stack([load_file(rp)[f"layers.{l}.router.bias"] for l in range(L)])[:, 0]
+    assert info2["tighten_reference"] == "router_trained.safetensors"
+    assert torch.allclose(got2, torch.minimum(trained, want2), atol=1e-5)
+    # without the option the quantile replaces the trained bias, tighter or not (the behaviour of every earlier run)
+    calibrate_release(load_merged(None, pub, [rel], base_model=copy.deepcopy(base)), rel, cal, val, 0, q_grid=(0.5,), tol_pct=1e9, batch_size=4)
+    got3 = torch.stack([load_file(rp)[f"layers.{l}.router.bias"] for l in range(L)])[:, 0]
+    assert torch.allclose(got3, want, atol=1e-5) and (got3[0::2] > trained[0::2]).all()
+
+
+def test_merge_calibration_tighten_only(tmp_path):
+    """calibrate_merge(tighten_only=True): no owner's bias gets looser than the one in the release it came with."""
+    from flexdp.merge.calibrate import calibrate_merge
+    base = make_model("tiny-olmo2")
+    rels, pub = [], str(tmp_path / "pub.safetensors")
+    for o, s, b in (("resp", 0, -50.0), ("gen", 1, 0.0)):       # resp arrives with a very tight gate, gen with an open one
+        m = train_few_steps(two_expert(copy.deepcopy(base), o, s), slot=1, steps=3)
+        with torch.no_grad():
+            for mm in moe_modules(m):
+                mm.routers[0].weight.mul_(20.0); mm.routers[0].bias.fill_(b)
+        if not rels:
+            dump_public_router(m, pub)
+        rels.append(release_expert(m, 1, str(tmp_path / o), {"owner": o, "lora": {"rank": 8, "alpha": 16}}))
+    cal, val = docs(24, 1), docs(12, 2)
+    model = load_merged(None, pub, rels, base_model=copy.deepcopy(base))
+    L = len(moe_modules(model))
+    want = quantile_bias(public_gaps(load_merged(None, pub, rels, base_model=copy.deepcopy(base)), cal, 0, batch_size=4), 0.5)
+    info = calibrate_merge(model, rels, cal, val, 0, q_grid=(0.5,), tol_pct=1e9, batch_size=4, tighten_only=True)
+    got = [torch.stack([load_file(os.path.join(r, "router.safetensors"))[f"layers.{l}.router.bias"] for l in range(L)])[:, 0] for r in rels]
+    assert torch.equal(got[0], torch.full((L,), -50.0))                               # kept: the quantile would have loosened it
+    assert torch.allclose(got[1], torch.minimum(torch.zeros(L), want[:, 1]), atol=1e-5)
+    metas = [json.load(open(os.path.join(r, "meta.json")))["bias_calibration_merge"] for r in rels]
+    assert info["tighten_only"] is True and metas[0]["n_layers_kept_at_reference"] == L

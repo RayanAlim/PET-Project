@@ -12,5 +12,5 @@ router_init: {method: dp_gauss, clip_quantile: 0.9, whiten: {shrink: 0.05, q: 0.
 train_router: false
 dp: {enabled: true, target_eps: 8.0, delta: 1.0e-5, accountant: prv, max_grad_norm: 1.0, logical_batch: 256, physical_batch: 16}
 train: {epochs: 10, lr: 1.0e-3, router_lr: 1.0e-3, log_every: 5, warmup_frac: 0.05, grad_checkpointing: false}
-release: {calibrate_bias: {enabled: true, q_grid: [0.99, 0.999, 0.9999], tol_pct: 3.0, n_cal: 1000, n_val: 500, seed: 0}}
+release: {calibrate_bias: {enabled: true, q_grid: [0.99, 0.999, 0.9999], tol_pct: 3.0, n_cal: 1000, n_val: 500, seed: 0, tighten_only: true}}
 hyperparam_source: "a-priori DP settings of the dev recipe-v3/v4 runs (lr 1e-3, clip 1, logical batch 256, 10 epochs, delta 1e-5, PRV); whitening shrink/q a priori, kappa from the stand-in comparison on the dev model; nothing tuned on the 1B model or on owner data"
